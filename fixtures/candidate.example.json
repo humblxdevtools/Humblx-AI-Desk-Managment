@@ -1,0 +1,69 @@
+{
+  "schema_version": "1.0.0",
+  "language_tag": "en-IN",
+  "intent": "CREATE_REQUEST",
+  "referenced_ticket": null,
+  "tasks": [
+    {
+      "task_key": "t1",
+      "service_code": "LINEN_DELIVERY",
+      "request_summary": "Deliver three clean bedsheets and two blankets",
+      "reported_location": {
+        "candidate_id": "loc-bed-3b-12",
+        "reported_label": "Ward 3B bed 12"
+      },
+      "destination": {
+        "candidate_id": null,
+        "reported_label": null
+      },
+      "items": [
+        {
+          "item_code": "BEDSHEET",
+          "reported_name": "bedsheets",
+          "quantity": 3,
+          "unit": "piece"
+        },
+        {
+          "item_code": "BLANKET",
+          "reported_name": "blanket",
+          "quantity": 2,
+          "unit": "piece"
+        }
+      ],
+      "requested_urgency": null,
+      "requested_time_text": null,
+      "requested_at_iso": null,
+      "instructions": [],
+      "evidence_quotes": [
+        "Ward 3B bed 12 needs three bedsheets and two blankets"
+      ],
+      "uncertainties": [],
+      "proposed_attributes": []
+    },
+    {
+      "task_key": "t2",
+      "service_code": "ENG_AC_REPAIR",
+      "request_summary": "Inspect AC that is not cooling",
+      "reported_location": {
+        "candidate_id": "loc-bed-3b-12",
+        "reported_label": "Ward 3B bed 12"
+      },
+      "destination": {
+        "candidate_id": null,
+        "reported_label": null
+      },
+      "items": [],
+      "requested_urgency": null,
+      "requested_time_text": null,
+      "requested_at_iso": null,
+      "instructions": [],
+      "evidence_quotes": [
+        "the AC is not cooling"
+      ],
+      "uncertainties": [],
+      "proposed_attributes": []
+    }
+  ],
+  "excluded_or_negated_requests": [],
+  "conversation_uncertainties": []
+}

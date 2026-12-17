@@ -1,0 +1,132 @@
+{
+  "classification": "SYNTHETIC_DEMO_ONLY",
+  "site_name": "P4 Synthetic Demo Hospital",
+  "description": "Request vocabulary for existing service tasks. These are service aliases, not counted delivery stock, clinical advice or new routing rules.",
+  "services": [
+    {
+      "service_code": "CLINICAL_REVIEW",
+      "display_name": "Clinical review",
+      "aliases": [
+        "nursing review",
+        "nurse assistance",
+        "request a nurse",
+        "clinical assessment",
+        "patient needs a clinical check",
+        "nurse check requested"
+      ]
+    },
+    {
+      "service_code": "ENG_AC_REPAIR",
+      "display_name": "Air conditioning repair",
+      "aliases": [
+        "AC repair",
+        "air conditioner not cooling",
+        "AC not working",
+        "air conditioning fault",
+        "AC leaking",
+        "AC making noise",
+        "room too hot",
+        "room too cold"
+      ]
+    },
+    {
+      "service_code": "ENG_ELECTRICAL",
+      "display_name": "Electrical maintenance",
+      "aliases": [
+        "light not working",
+        "flickering light",
+        "bulb replacement",
+        "switch fault",
+        "power socket not working",
+        "electrical outlet fault",
+        "power failure",
+        "ceiling fan not working"
+      ]
+    },
+    {
+      "service_code": "ENG_PLUMBING",
+      "display_name": "Plumbing repair",
+      "aliases": [
+        "leaking tap",
+        "dripping faucet",
+        "pipe leak",
+        "blocked sink",
+        "blocked toilet",
+        "toilet not flushing",
+        "no water from tap",
+        "shower not working",
+        "drain blockage"
+      ]
+    },
+    {
+      "service_code": "HK_CLEAN",
+      "display_name": "Room cleaning",
+      "aliases": [
+        "room cleaning",
+        "floor cleaning",
+        "bathroom cleaning",
+        "toilet cleaning",
+        "dusting",
+        "dirty room",
+        "clean the room",
+        "empty the room bin"
+      ]
+    },
+    {
+      "service_code": "HK_SPILL_BIO",
+      "display_name": "Blood or body-fluid spill cleanup",
+      "aliases": [
+        "blood spill",
+        "body fluid spill",
+        "vomit spill",
+        "urine spill",
+        "faeces spill",
+        "feces spill",
+        "blood on floor",
+        "body fluid cleanup"
+      ]
+    },
+    {
+      "service_code": "HK_SPILL_NON_HAZARDOUS",
+      "display_name": "Non-hazardous spill cleanup",
+      "aliases": [
+        "water spill",
+        "spilled drinking water",
+        "spilled tea",
+        "spilled coffee",
+        "spilled juice",
+        "non-hazardous spill",
+        "plain water on floor",
+        "clean up spilled water"
+      ]
+    },
+    {
+      "service_code": "IT_SUPPORT",
+      "display_name": "IT support",
+      "aliases": [
+        "Wi-Fi not working",
+        "internet not working",
+        "network connection problem",
+        "computer not working",
+        "printer not printing",
+        "login problem",
+        "password reset help",
+        "hospital portal not opening"
+      ]
+    },
+    {
+      "service_code": "PORTER_TRANSFER",
+      "display_name": "Patient transfer",
+      "aliases": [
+        "patient transfer",
+        "patient transport",
+        "ward transfer",
+        "transfer to another ward",
+        "transport patient to scan",
+        "wheelchair patient transfer",
+        "bed patient transfer",
+        "trolley patient transfer"
+      ]
+    }
+  ]
+}

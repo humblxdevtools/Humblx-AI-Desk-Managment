@@ -1,0 +1,413 @@
+{
+  "classification": "SYNTHETIC_EXPECTATIONS",
+  "cases": [
+    {
+      "id": "F1-01",
+      "flow": "F1",
+      "scenario": "Manual linen: Room 203, towel, quantity 2; complete lifecycle",
+      "expected": "One confirmed request, linen task and eligible owner; ACK/start/resolve; staff completed; current catalog unit supplied without caller question",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "F1-02",
+      "flow": "F1",
+      "scenario": "Manual towel with missing room and quantity",
+      "expected": "Only actual blockers; no premature commit; current flow asks room/quantity and never internal count unit",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "F1-03",
+      "flow": "F1",
+      "scenario": "Change quantity/location after preview, review then cancel",
+      "expected": "Stale preview invalidated; revised facts shown; discard creates no ticket",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "F1-04",
+      "flow": "F1",
+      "scenario": "Manual AC not cooling in Room 204",
+      "expected": "HVAC engineering task; no linen item quantity; real eligible engineer and completed lifecycle",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "F2-01",
+      "flow": "F2",
+      "scenario": "need 2 towls pls in my room; trusted Room 203 QR",
+      "expected": "Towel/2/Room203; known unit inferred; caller Submit auto-commits exactly once; completion survives reload",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "F2-02",
+      "flow": "F2",
+      "scenario": "please bring towels; trusted Room 203",
+      "expected": "Ask only quantity; answer 2; retain room/catalog unit; auto-save on final valid answer then runner completion",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "F2-03",
+      "flow": "F2",
+      "scenario": "I need something → a blanket → actually three blankets",
+      "expected": "Ask item/service, re-extract, protect latest corrected blanket/3 facts, complete",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "F2-04",
+      "flow": "F2",
+      "scenario": "AC is not cooling in my room",
+      "expected": "HVAC repair, QR location, no unrelated count; correct available engineering owner and completion",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "F2-05",
+      "flow": "F2",
+      "scenario": "Two towels and the AC is not cooling",
+      "expected": "Separate service tasks and eligible owners; partial aggregate until both complete; no lost sibling task",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "F2-06",
+      "flow": "F2",
+      "scenario": "Busy eligible runners with more pending requests",
+      "expected": "Save and assign to a load-balanced runner queue; expose owner/position; start one at a time, complete then next. Retain eligibility/review exceptions.",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "F2-07",
+      "flow": "F2",
+      "scenario": "“I need two drinking water bottles for my room”; trusted Annex QR; ordinary priority",
+      "expected": "Extract WATER_BOTTLE/2 as HK_ROOM_SUPPLY_DELIVERY; auto-save without caller review; route to eligible Annex Housekeeping runner and show real team/person. If unavailable, leave unassigned, notify desk roles and allow team-first manual choice. If quantity is missing, ask only quantity. Mark urgent remains available after save.",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "F3-01",
+      "flow": "F3",
+      "scenario": "Record towel request; manually Stop; play; edit transcript; Submit",
+      "expected": "Audible caller preview; final edited text reaches shared draft; once required facts are complete save automatically and show tracking",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "F3-02",
+      "flow": "F3",
+      "scenario": "No recognition for 10 seconds during recording",
+      "expected": "Auto-stop on defined inactivity, release mic and enter review; distinguish audio/no-audio and transcript/no-transcript",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "F3-03",
+      "flow": "F3",
+      "scenario": "Audio captured, no recognized text",
+      "expected": "Keep Play; type request before enabled Submit; preserve recorded media association",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "F3-04",
+      "flow": "F3",
+      "scenario": "Mic denied/unsupported or recorder failure; transcript available where possible",
+      "expected": "Honest recovery; preserve useful text; no false recording; type path usable",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "F3-05",
+      "flow": "F3",
+      "scenario": "Recording upload fails, retry with same media identity",
+      "expected": "Independent upload failure, local preview retained, stable-ID retry; no duplicate ticket or false saved-media state",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "F3-06",
+      "flow": "F3",
+      "scenario": "Record switch/cancel/unmount then late callback",
+      "expected": "Release tracks/timers and ignore old result; guard discard; no mic competition or surprise draft overwrite",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "F3-07",
+      "flow": "F3",
+      "scenario": "Confirm recorded request; refresh desk; replay original audio",
+      "expected": "Durable association and audible actual original recording; wrong site/caller/staff denied",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "F3-08",
+      "flow": "F3",
+      "scenario": "Recorded towel request missing quantity then full fulfilment",
+      "expected": "One visible/spoken quantity question when speech works; answer 2; auto-save/dispatch/runner/track; original+corrected transcript retained",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "F4-01",
+      "flow": "F4",
+      "scenario": "Start Call; I need towels; answer two; verified Room203",
+      "expected": "Greeting and controlled speak/listen; two-second pause tolerance; quantity only, no repeated QR room question; End call flushes final speech/audio, then complete facts save once and show actual tracking.",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "F4-02",
+      "flow": "F4",
+      "scenario": "Correct a missing-field answer before it validates; e.g. two, no, three blankets",
+      "expected": "Apply correction to the active field/revision; do not save an ambiguous/stale answer; complete facts save only after End call intent.",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "F4-03",
+      "flow": "F4",
+      "scenario": "Assistant speaks, echo/late STT result arrives",
+      "expected": "Recognition paused while speaking; obsolete turn ignored; assistant audio is not reinterpreted as caller request or duplicate action",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "F4-04",
+      "flow": "F4",
+      "scenario": "Silence/denied/unsupported speech; use text instead",
+      "expected": "Retain active question/conversation/draft; retry only supported path; no false speech success",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "F4-05",
+      "flow": "F4",
+      "scenario": "End call during final speech, answer/understanding or saved-result announcement",
+      "expected": "End call retains the final active words/answer and recording, releases resources, and saves once if required facts are complete. Missing facts stay in the draft; cancel/unmount ignore obsolete callbacks; a saved request survives.",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "F4-06",
+      "flow": "F4",
+      "scenario": "Save response lost after End call and complete required facts; retry/reload",
+      "expected": "Reconcile the same stable key; exactly one saved request; no request duplication or false success",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "F4-07",
+      "flow": "F4",
+      "scenario": "Replay completed caller+assistant conversation after refresh",
+      "expected": "Actual original audio for both sides, aligned turns and scoped access; native TTS text alone fails strict archive",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "F4-08",
+      "flow": "F4",
+      "scenario": "Call requests towels and AC; runner fulfilment",
+      "expected": "Separate tasks/owners, no promised delivery before facts, actual partial/final tracking and archive integrity",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "X01",
+      "flow": "SHARED",
+      "scenario": "Towels with no quantity; typo/transliteration input as enabled",
+      "expected": "Ask one short quantity question; known canonical unit inferred with provenance; no default quantity",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "X02",
+      "flow": "SHARED",
+      "scenario": "Need something; unknown item or negative/no-action wording",
+      "expected": "Clarify unknown non-negated request; do not invent task; no-action remains no-action; preserve source",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "X03",
+      "flow": "SHARED",
+      "scenario": "Repair request has equipment context but no linen item count",
+      "expected": "Only service-relevant blockers; never ask towel quantity/unit for AC repair",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "X04",
+      "flow": "SHARED",
+      "scenario": "QR Room203 with explicit Room204; invalid/revoked QR; missing manual location",
+      "expected": "Conflict preserved and blocked; invalid QR rejected; manual location resolves within permitted scope",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "X05",
+      "flow": "SHARED",
+      "scenario": "Change item/quantity/location after review; stale answer/confirm",
+      "expected": "Expected revision/active task/path enforced; preserve user correction; no stale commit or unrelated task overwrite",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "X06",
+      "flow": "SHARED",
+      "scenario": "Provider error/timeout or interrupted save",
+      "expected": "Preserve text and actionable short error; distinguish no draft vs uncertain commit; same-key reconciliation",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "X07",
+      "flow": "SHARED",
+      "scenario": "Double confirm/retry/reload or two tasks reserve last slot",
+      "expected": "One durable commit result; atomically bounded capacity, no duplicate owner/reservation",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "X08",
+      "flow": "SHARED",
+      "scenario": "Compound request correction/partial completion",
+      "expected": "Preserve sibling tasks; actual child owner/status; parent completes only when all required work completes",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "D01",
+      "flow": "DISPATCH",
+      "scenario": "Linen versus engineering request with mixed eligibility; ordinary spill across zones; water delivery, electrical and IT requests across zones",
+      "expected": "Correct department/skill; auto-assign when eligible; team-first manual selection if unmapped/unavailable; exclude wrong site/zone/shift/break/stale/expired; busy eligible staff may queue",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "D02",
+      "flow": "DISPATCH",
+      "scenario": "Eligible same-coverage staff with differing normalized load and stable tie",
+      "expected": "Deterministic reviewed policy winner; score/exclusions/as-of visible; no simple raw-count shortcut",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "D03",
+      "flow": "DISPATCH",
+      "scenario": "Concurrent requests beyond runner workload weights",
+      "expected": "Balance owned queues atomically, keep one owner per task and one running task per runner; completion makes the next queued task startable.",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "D04",
+      "flow": "DISPATCH",
+      "scenario": "Manual assign/reassign with stale version and old owner attempting completion",
+      "expected": "Authorized eligible selection only; reason/version persisted; old owner loses authority; stand-down and capacity consistent",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "D05",
+      "flow": "DISPATCH",
+      "scenario": "Runner ACK/start/resolve, hold/unable; compound request",
+      "expected": "Actual task lifecycle and outcome; unauthorized transitions rejected; caller matches durable facts",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "D06",
+      "flow": "DISPATCH",
+      "scenario": "Delivery retry/read/no-ack and supervisor exception",
+      "expected": "In-app transport/read distinct from human ack; dedup retries; synthetic policy labelled; no external-send claim",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "O01",
+      "flow": "OPS",
+      "scenario": "Admin/Supervisor/Operator/Runner/caller direct route/API access",
+      "expected": "Permission/site/caller/media/current-owner scope; ordinary login and guarded demo behavior",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "O02",
+      "flow": "OPS",
+      "scenario": "Card/list/board/detail for manual/typed/record/call and auto/manual/unrecorded assignment",
+      "expected": "Request summary/department/owner/location/status/source/timing hierarchy; source evidence independent; no fabricated owner",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "O03",
+      "flow": "OPS",
+      "scenario": "SLA due/reminder/breach/hold/close/reopen/restart and timezone boundary",
+      "expected": "Versioned approved-or-synthetic policy, correct clocks/idempotency/cohorts; honest external recipient state",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "O04",
+      "flow": "OPS",
+      "scenario": "Policy absent versus synthetic versus approved; recording/help settings",
+      "expected": "Unavailable urgent-help with no invented contact; actual notice/retention; normal synthetic requests continue",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "O05",
+      "flow": "OPS",
+      "scenario": "Dashboard empty/populated/partial/complete; filter/drill-down",
+      "expected": "Coherent counts/partition/cohort; individual resolution versus aggregate MTTR; no fake metric/action",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "L01",
+      "flow": "LOCALE",
+      "scenario": "Every target locale across UI/extraction/STT/TTS/browser/provider",
+      "expected": "Layer-specific sample count/result/provenance/reviewer/threshold; unsupported visibly explicit; no picker=readiness",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "L02",
+      "flow": "LOCALE",
+      "scenario": "Translated question/long strings/RTL/fonts/keyboard/mobile viewport",
+      "expected": "Same visible/spoken meaning and usable layout/focus; preference persists; text fallback remains",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "L03",
+      "flow": "DEVICE",
+      "scenario": "Actual Android Chrome/iOS Safari, QR and network/audio interruption",
+      "expected": "Physical evidence for enabled modes/locales and secure-context/permission/background/recovery; scoped pilot gate",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "X09",
+      "flow": "SHARED",
+      "scenario": "Model marks items[0].quantity uncertain; reject zero, accept 2; keep unrelated review flags",
+      "expected": "Valid quantity clears only its resolved uncertainty; invalid required facts stay blocked; remaining instructions/uncertainties persist as staff-attention flags while complete caller facts allow confirmation. No automatic durable commit by clarification alone.",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    },
+    {
+      "id": "O06",
+      "flow": "OPERATIONS",
+      "scenario": "Open QR Link from any location card or active-binding row",
+      "expected": "Reuse this tab's cached link or issue/open an additional QR for that location when the old token is unavailable; caller shows the correct bound location; every active binding retains an explicit revoke action; older bindings are not silently revoked",
+      "owner_uat": "PENDING",
+      "rebuild_result": "NOT_RUN"
+    }
+  ]
+}

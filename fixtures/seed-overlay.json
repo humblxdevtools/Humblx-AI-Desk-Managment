@@ -1,0 +1,31 @@
+{
+  "classification": "SYNTHETIC_REFERENCE_ONLY",
+  "site": {"code": "p4-synthetic-demo", "name": "P4 Synthetic Demo Hospital", "timezone": "Asia/Kolkata"},
+  "locations": [
+    {"code": "ROOM-203", "parent": "MAIN-2", "kind": "ROOM", "label": "Room 203", "aliases": ["203"], "zone": "MAIN-LOWER", "active": true},
+    {"code": "ROOM-204", "parent": "MAIN-2", "kind": "ROOM", "label": "Room 204", "aliases": ["204"], "zone": "MAIN-LOWER", "active": true},
+    {"code": "ROOM-205", "parent": "MAIN-2", "kind": "ROOM", "label": "Room 205", "aliases": ["205"], "zone": "MAIN-LOWER", "active": true},
+    {"code": "GENERAL_DESK", "kind": "SERVICE_POINT", "label": "General Desk", "active": true, "requires_room_selection": true}
+  ],
+  "delivery_items": [
+    {"code": "TOWEL", "label": "Towel", "service": "LINEN_DELIVERY", "aliases": ["towels", "bath towel", "bath towels", "towls"]},
+    {"code": "GAMCHHA", "label": "Gamchha", "service": "LINEN_DELIVERY", "aliases": ["gamchha", "gamcha", "gamchhas", "gamchas"]},
+    {"code": "BEDSHEET", "label": "Bedsheet", "service": "LINEN_DELIVERY", "aliases": ["bedsheets", "bed sheet", "bed sheets", "linen", "sheet", "sheets"]},
+    {"code": "BLANKET", "label": "Blanket", "service": "LINEN_DELIVERY", "aliases": ["blankets"]},
+    {"code": "PILLOW", "label": "Pillow", "service": "LINEN_DELIVERY", "aliases": ["pillows"]},
+    {"code": "WHEELCHAIR", "label": "Wheelchair", "service": "PORTER_EQUIPMENT", "aliases": ["wheelchairs"]},
+    {"code": "WATER_BOTTLE", "label": "Drinking water bottle", "service": "HK_ROOM_SUPPLY_DELIVERY", "aliases": ["water bottle", "water bottles", "bottled water", "drinking water bottle", "drinking water bottles"]},
+    {"code": "SOAP", "label": "Soap", "service": "HK_ROOM_SUPPLY_DELIVERY", "aliases": ["soap", "soaps", "sabun", "saabun", "साबुन", "சோப்பு", "സോപ്പ്"]}
+  ],
+  "default_count_units": ["piece", "pieces", "unit", "units"],
+  "runtime_roster_overrides": [{"staff_name": "Demo Housekeeping A", "add_skills": ["ROOM_SUPPLY_DELIVERY"], "keep_existing_zones_and_duty": true}],
+  "fresh_login_aliases": [
+    {"role": "ADMIN", "username": "admin@deskfirework.test"},
+    {"role": "OPERATOR", "username": "operator@deskfirework.test"},
+    {"role": "SUPERVISOR", "username": "supervisor@deskfirework.test"},
+    {"role": "RUNNER", "username": "runner.linen.a@deskfirework.test", "staff_reference": "LN-01"}
+  ],
+  "credential_source": "Generate distinct local secrets during new project bootstrap and store them only in a local ignored secret store.",
+  "recording_policy": {"state": "UNCONFIGURED", "cleanup_enabled": false},
+  "synthetic_caller_idle_policy_hours": 24
+}

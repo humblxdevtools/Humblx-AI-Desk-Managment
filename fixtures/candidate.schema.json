@@ -1,0 +1,253 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "urn:hospital-ai-desk:extraction:1.0.0",
+  "title": "Hospital AI Desk candidate extraction v1.0.0",
+  "description": "Proposed model candidate facts only. Server validates catalog, evidence, intent, location, required fields and permissions. No inferred readiness or assignment authority.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "language_tag",
+    "intent",
+    "referenced_ticket",
+    "tasks",
+    "excluded_or_negated_requests",
+    "conversation_uncertainties"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "language_tag": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "intent": {
+      "enum": [
+        "CREATE_REQUEST",
+        "AMEND_REQUEST",
+        "CANCEL_REQUEST",
+        "CHECK_STATUS",
+        "INFORMATIONAL",
+        "NO_REQUEST",
+        "UNKNOWN"
+      ]
+    },
+    "referenced_ticket": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "tasks": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "task_key",
+          "service_code",
+          "request_summary",
+          "reported_location",
+          "destination",
+          "items",
+          "requested_urgency",
+          "requested_time_text",
+          "requested_at_iso",
+          "instructions",
+          "evidence_quotes",
+          "uncertainties",
+          "proposed_attributes"
+        ],
+        "properties": {
+          "task_key": {
+            "type": "string",
+            "pattern": "^t[1-9][0-9]*$"
+          },
+          "service_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "request_summary": {
+            "type": "string"
+          },
+          "reported_location": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "candidate_id",
+              "reported_label"
+            ],
+            "properties": {
+              "candidate_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "reported_label": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "destination": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "candidate_id",
+              "reported_label"
+            ],
+            "properties": {
+              "candidate_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "reported_label": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "item_code",
+                "reported_name",
+                "quantity",
+                "unit"
+              ],
+              "properties": {
+                "item_code": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "reported_name": {
+                  "type": "string"
+                },
+                "quantity": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "exclusiveMinimum": 0
+                },
+                "unit": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "For a catalog-supported discrete linen/equipment delivery, use the catalog's canonical count unit (piece in the current demo catalog) when the caller omits a unit. Never infer quantity. Leave null and flag uncertainty when item/unit semantics or catalog support are unclear."
+                }
+              }
+            }
+          },
+          "requested_urgency": {
+            "enum": [
+              null,
+              "ROUTINE",
+              "URGENT",
+              "POSSIBLE_HAZARD"
+            ]
+          },
+          "requested_time_text": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "requested_at_iso": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "instructions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "evidence_quotes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "uncertainties": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "field",
+                "reason"
+              ],
+              "properties": {
+                "field": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "proposed_attributes": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "key",
+                "value_text",
+                "evidence_quote"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "value_text": {
+                  "type": "string"
+                },
+                "evidence_quote": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "excluded_or_negated_requests": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "conversation_uncertainties": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

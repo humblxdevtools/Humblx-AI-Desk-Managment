@@ -1,0 +1,1089 @@
+{
+  "seed_id": "P4-SYNTHETIC-ASSIGNMENT-V2",
+  "classification": "SYNTHETIC_DEMO_ONLY",
+  "site": {
+    "code": "p4-synthetic-demo",
+    "name": "P4 Synthetic Demo Hospital",
+    "timezone": "Asia/Kolkata"
+  },
+  "locations": [
+    {
+      "code": "MAIN-1",
+      "building": "Demo Main",
+      "floor": 1,
+      "zone": "MAIN-LOWER"
+    },
+    {
+      "code": "MAIN-2",
+      "building": "Demo Main",
+      "floor": 2,
+      "zone": "MAIN-LOWER"
+    },
+    {
+      "code": "MAIN-3",
+      "building": "Demo Main",
+      "floor": 3,
+      "zone": "MAIN-UPPER"
+    },
+    {
+      "code": "MAIN-4",
+      "building": "Demo Main",
+      "floor": 4,
+      "zone": "MAIN-UPPER"
+    },
+    {
+      "code": "EAST-1",
+      "building": "Demo East Wing",
+      "floor": 1,
+      "zone": "EAST"
+    },
+    {
+      "code": "EAST-2",
+      "building": "Demo East Wing",
+      "floor": 2,
+      "zone": "EAST"
+    },
+    {
+      "code": "ANNEX-1",
+      "building": "Demo Annex",
+      "floor": 1,
+      "zone": "ANNEX"
+    },
+    {
+      "code": "ANNEX-2",
+      "building": "Demo Annex",
+      "floor": 2,
+      "zone": "ANNEX"
+    }
+  ],
+  "teams": [
+    {
+      "code": "LINEN",
+      "name": "Synthetic Linen Team",
+      "services": [
+        "LINEN_DELIVERY"
+      ],
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "EAST",
+        "ANNEX"
+      ]
+    },
+    {
+      "code": "HOUSEKEEPING",
+      "name": "Synthetic Housekeeping Team",
+      "services": [
+        "HK_CLEAN",
+        "HK_SPILL_NON_HAZARDOUS",
+        "HK_ROOM_SUPPLY_DELIVERY"
+      ],
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "EAST",
+        "ANNEX"
+      ]
+    },
+    {
+      "code": "ENGINEERING",
+      "name": "Synthetic Engineering Team",
+      "services": [
+        "ENG_AC_REPAIR",
+        "ENG_PLUMBING"
+      ],
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "EAST",
+        "ANNEX"
+      ]
+    },
+    {
+      "code": "ELECTRICAL",
+      "name": "Synthetic Electrical Team",
+      "services": [
+        "ENG_ELECTRICAL"
+      ],
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "EAST",
+        "ANNEX"
+      ]
+    },
+    {
+      "code": "IT_SUPPORT",
+      "name": "Synthetic IT Support Team",
+      "services": [
+        "IT_SUPPORT"
+      ],
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "EAST",
+        "ANNEX"
+      ]
+    },
+    {
+      "code": "PORTER",
+      "name": "Synthetic Porter Team",
+      "services": [
+        "PORTER_EQUIPMENT",
+        "PORTER_TRANSFER"
+      ],
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "EAST",
+        "ANNEX"
+      ]
+    },
+    {
+      "code": "CLINICAL_SUPPORT",
+      "name": "Synthetic Clinical Support Team",
+      "services": [
+        "CLINICAL_REVIEW"
+      ],
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "EAST",
+        "ANNEX"
+      ]
+    },
+    {
+      "code": "BIOHAZARD",
+      "name": "Synthetic Biohazard Team",
+      "services": [
+        "HK_SPILL_BIO"
+      ],
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "EAST",
+        "ANNEX"
+      ]
+    }
+  ],
+  "services": [
+    {
+      "code": "LINEN_DELIVERY",
+      "team": "LINEN",
+      "skill": "LINEN_HANDLING",
+      "required_fields": [
+        "location",
+        "item",
+        "quantity"
+      ]
+    },
+    {
+      "code": "HK_CLEAN",
+      "team": "HOUSEKEEPING",
+      "skill": "ROOM_CLEANING",
+      "required_fields": [
+        "location",
+        "area"
+      ]
+    },
+    {
+      "code": "HK_SPILL_NON_HAZARDOUS",
+      "team": "HOUSEKEEPING",
+      "skill": "SPILL_CLEANUP",
+      "required_fields": [
+        "location",
+        "spill_type"
+      ]
+    },
+    {
+      "code": "HK_ROOM_SUPPLY_DELIVERY",
+      "display_name": "Room supply delivery",
+      "team": "HOUSEKEEPING",
+      "skill": "ROOM_SUPPLY_DELIVERY",
+      "required_fields": [
+        "location",
+        "item",
+        "quantity"
+      ]
+    },
+    {
+      "code": "HK_SPILL_BIO",
+      "team": "BIOHAZARD",
+      "skill": "BIOHAZARD_RESPONSE",
+      "required_fields": [
+        "location",
+        "hazard_review"
+      ]
+    },
+    {
+      "code": "ENG_AC_REPAIR",
+      "team": "ENGINEERING",
+      "skill": "HVAC",
+      "required_fields": [
+        "location",
+        "equipment"
+      ]
+    },
+    {
+      "code": "ENG_PLUMBING",
+      "team": "ENGINEERING",
+      "skill": "PLUMBING",
+      "required_fields": [
+        "location",
+        "equipment"
+      ]
+    },
+    {
+      "code": "ENG_ELECTRICAL",
+      "display_name": "Electrical maintenance",
+      "team": "ELECTRICAL",
+      "skill": "ELECTRICAL",
+      "required_fields": [
+        "location",
+        "equipment"
+      ]
+    },
+    {
+      "code": "IT_SUPPORT",
+      "display_name": "IT support",
+      "team": "IT_SUPPORT",
+      "skill": "IT_SUPPORT",
+      "required_fields": [
+        "location",
+        "equipment_or_service"
+      ]
+    },
+    {
+      "code": "PORTER_EQUIPMENT",
+      "team": "PORTER",
+      "skill": "EQUIPMENT_TRANSPORT",
+      "required_fields": [
+        "location",
+        "item"
+      ]
+    },
+    {
+      "code": "PORTER_TRANSFER",
+      "team": "PORTER",
+      "skill": "PATIENT_TRANSFER",
+      "required_fields": [
+        "origin",
+        "destination"
+      ]
+    },
+    {
+      "code": "CLINICAL_REVIEW",
+      "team": "CLINICAL_SUPPORT",
+      "skill": "CLINICAL_REVIEW",
+      "required_fields": [
+        "location",
+        "human_review"
+      ]
+    }
+  ],
+  "staff": [
+    {
+      "id": "LN-01",
+      "name": "Demo Linen A",
+      "role": "RUNNER",
+      "team": "LINEN",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER"
+      ],
+      "skills": [
+        "LINEN_HANDLING"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 35,
+      "capacity": 3,
+      "reserved": 0,
+      "workload_minutes": 0,
+      "fairness_assignments_7d": 4
+    },
+    {
+      "id": "LN-02",
+      "name": "Demo Linen B",
+      "role": "RUNNER",
+      "team": "LINEN",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "EAST",
+        "ANNEX"
+      ],
+      "skills": [
+        "LINEN_HANDLING"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 42,
+      "capacity": 3,
+      "reserved": 1,
+      "workload_minutes": 18,
+      "fairness_assignments_7d": 2
+    },
+    {
+      "id": "LN-03",
+      "name": "Demo Linen C",
+      "role": "RUNNER",
+      "team": "LINEN",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "EAST",
+        "ANNEX"
+      ],
+      "skills": [
+        "LINEN_HANDLING"
+      ],
+      "shift": "BREAK",
+      "active": true,
+      "heartbeat_seconds": 20,
+      "capacity": 3,
+      "reserved": 0,
+      "workload_minutes": 0,
+      "fairness_assignments_7d": 0
+    },
+    {
+      "id": "HK-01",
+      "name": "Demo Housekeeping A",
+      "role": "RUNNER",
+      "team": "HOUSEKEEPING",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER"
+      ],
+      "skills": [
+        "ROOM_CLEANING",
+        "SPILL_CLEANUP"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 25,
+      "capacity": 4,
+      "reserved": 2,
+      "workload_minutes": 34,
+      "fairness_assignments_7d": 6
+    },
+    {
+      "id": "HK-02",
+      "name": "Demo Housekeeping B",
+      "role": "RUNNER",
+      "team": "HOUSEKEEPING",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "EAST",
+        "ANNEX"
+      ],
+      "skills": [
+        "ROOM_CLEANING",
+        "SPILL_CLEANUP",
+        "ROOM_SUPPLY_DELIVERY"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 48,
+      "capacity": 2,
+      "reserved": 0,
+      "workload_minutes": 0,
+      "fairness_assignments_7d": 1
+    },
+    {
+      "id": "HK-03",
+      "name": "Demo Housekeeping C",
+      "role": "RUNNER",
+      "team": "HOUSEKEEPING",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "MAIN-UPPER"
+      ],
+      "skills": [
+        "ROOM_CLEANING",
+        "SPILL_CLEANUP"
+      ],
+      "skill_valid_until": "2026-10-20",
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 20,
+      "capacity": 3,
+      "reserved": 0,
+      "workload_minutes": 0,
+      "fairness_assignments_7d": 2
+    },
+    {
+      "id": "ENG-01",
+      "name": "Demo Engineer A",
+      "role": "RUNNER",
+      "team": "ENGINEERING",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "EAST"
+      ],
+      "skills": [
+        "HVAC"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 28,
+      "capacity": 2,
+      "reserved": 2,
+      "workload_minutes": 75,
+      "fairness_assignments_7d": 5
+    },
+    {
+      "id": "ENG-02",
+      "name": "Demo Engineer B",
+      "role": "RUNNER",
+      "team": "ENGINEERING",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "EAST",
+        "MAIN-LOWER"
+      ],
+      "skills": [
+        "HVAC",
+        "PLUMBING"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 30,
+      "capacity": 3,
+      "reserved": 0,
+      "workload_minutes": 0,
+      "fairness_assignments_7d": 3
+    },
+    {
+      "id": "ENG-03",
+      "name": "Demo Engineer C",
+      "role": "RUNNER",
+      "team": "ENGINEERING",
+      "site": "p4-other-demo",
+      "zones": [
+        "ANNEX"
+      ],
+      "skills": [
+        "HVAC",
+        "PLUMBING",
+        "ELECTRICAL"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 15,
+      "capacity": 4,
+      "reserved": 0,
+      "workload_minutes": 0,
+      "fairness_assignments_7d": 0
+    },
+    {
+      "id": "PT-01",
+      "name": "Demo Porter A",
+      "role": "RUNNER",
+      "team": "PORTER",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "MAIN-LOWER",
+        "EAST"
+      ],
+      "skills": [
+        "EQUIPMENT_TRANSPORT",
+        "PATIENT_TRANSFER"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 30,
+      "capacity": 3,
+      "reserved": 1,
+      "workload_minutes": 14,
+      "fairness_assignments_7d": 3
+    },
+    {
+      "id": "PT-02",
+      "name": "Demo Porter B",
+      "role": "RUNNER",
+      "team": "PORTER",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "ANNEX"
+      ],
+      "skills": [
+        "EQUIPMENT_TRANSPORT",
+        "PATIENT_TRANSFER"
+      ],
+      "shift": "OFF_DUTY",
+      "active": true,
+      "heartbeat_seconds": 22,
+      "capacity": 3,
+      "reserved": 0,
+      "workload_minutes": 0,
+      "fairness_assignments_7d": 1
+    },
+    {
+      "id": "CS-01",
+      "name": "Demo Clinical Support A",
+      "role": "RUNNER",
+      "team": "CLINICAL_SUPPORT",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "EAST",
+        "ANNEX"
+      ],
+      "skills": [
+        "CLINICAL_REVIEW"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 18,
+      "capacity": 2,
+      "reserved": 0,
+      "workload_minutes": 0,
+      "fairness_assignments_7d": 1
+    },
+    {
+      "id": "BH-01",
+      "name": "Demo Biohazard A",
+      "role": "RUNNER",
+      "team": "BIOHAZARD",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "EAST",
+        "ANNEX"
+      ],
+      "skills": [
+        "BIOHAZARD_RESPONSE"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 19,
+      "capacity": 2,
+      "reserved": 0,
+      "workload_minutes": 0,
+      "fairness_assignments_7d": 2
+    },
+    {
+      "id": "BH-02",
+      "name": "Demo Biohazard B",
+      "role": "RUNNER",
+      "team": "BIOHAZARD",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "MAIN-UPPER",
+        "EAST"
+      ],
+      "skills": [
+        "BIOHAZARD_RESPONSE"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 28,
+      "capacity": 2,
+      "reserved": 1,
+      "workload_minutes": 12,
+      "fairness_assignments_7d": 0
+    },
+    {
+      "id": "HK-04",
+      "name": "Demo Housekeeping D",
+      "role": "RUNNER",
+      "team": "HOUSEKEEPING",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "ANNEX"
+      ],
+      "skills": [
+        "SPILL_CLEANUP"
+      ],
+      "shift": "ON_DUTY",
+      "active": false,
+      "heartbeat_seconds": 16,
+      "capacity": 3,
+      "reserved": 0,
+      "workload_minutes": 0,
+      "fairness_assignments_7d": 0
+    },
+    {
+      "id": "LN-04",
+      "name": "Demo Linen D",
+      "role": "RUNNER",
+      "team": "LINEN",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "MAIN-LOWER"
+      ],
+      "skills": [
+        "LINEN_HANDLING"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 240,
+      "capacity": 3,
+      "reserved": 0,
+      "workload_minutes": 0,
+      "fairness_assignments_7d": 0
+    },
+    {
+      "id": "ENG-04",
+      "name": "Demo Engineer D",
+      "role": "RUNNER",
+      "team": "ENGINEERING",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "EAST"
+      ],
+      "skills": [
+        "PLUMBING"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 24,
+      "capacity": 1,
+      "reserved": 1,
+      "workload_minutes": 0,
+      "fairness_assignments_7d": 0
+    },
+    {
+      "id": "PT-03",
+      "name": "Demo Porter C",
+      "role": "RUNNER",
+      "team": "PORTER",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "ANNEX"
+      ],
+      "skills": [
+        "PATIENT_TRANSFER"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 32,
+      "capacity": 3,
+      "reserved": 0,
+      "workload_minutes": 0,
+      "fairness_assignments_7d": 0
+    },
+    {
+      "id": "CS-02",
+      "name": "Demo Clinical Support B",
+      "role": "RUNNER",
+      "team": "CLINICAL_SUPPORT",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "MAIN-UPPER"
+      ],
+      "skills": [
+        "CLINICAL_REVIEW"
+      ],
+      "shift": "BREAK",
+      "active": true,
+      "heartbeat_seconds": 21,
+      "capacity": 2,
+      "reserved": 0,
+      "workload_minutes": 0,
+      "fairness_assignments_7d": 0
+    },
+    {
+      "id": "HK-05",
+      "name": "Demo Housekeeping E",
+      "role": "RUNNER",
+      "team": "HOUSEKEEPING",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "ANNEX"
+      ],
+      "skills": [
+        "ROOM_CLEANING",
+        "SPILL_CLEANUP",
+        "ROOM_SUPPLY_DELIVERY"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 22,
+      "capacity": 3,
+      "reserved": 0,
+      "workload_minutes": 0,
+      "fairness_assignments_7d": 0
+    },
+    {
+      "id": "ENG-05",
+      "name": "Demo Engineer Annex A",
+      "role": "RUNNER",
+      "team": "ENGINEERING",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "ANNEX"
+      ],
+      "skills": [
+        "HVAC",
+        "PLUMBING"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 18,
+      "capacity": 3,
+      "reserved": 0,
+      "workload_minutes": 0,
+      "fairness_assignments_7d": 1
+    },
+    {
+      "id": "ENG-06",
+      "name": "Demo Engineer Annex B",
+      "role": "RUNNER",
+      "team": "ENGINEERING",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "ANNEX"
+      ],
+      "skills": [
+        "HVAC",
+        "PLUMBING"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 23,
+      "capacity": 3,
+      "reserved": 1,
+      "workload_minutes": 20,
+      "fairness_assignments_7d": 2
+    },
+    {
+      "id": "EL-01",
+      "name": "Demo Electrical Annex A",
+      "role": "RUNNER",
+      "team": "ELECTRICAL",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "ANNEX"
+      ],
+      "skills": [
+        "ELECTRICAL"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 19,
+      "capacity": 3,
+      "reserved": 0,
+      "workload_minutes": 0,
+      "fairness_assignments_7d": 1
+    },
+    {
+      "id": "EL-02",
+      "name": "Demo Electrical Annex B",
+      "role": "RUNNER",
+      "team": "ELECTRICAL",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "ANNEX"
+      ],
+      "skills": [
+        "ELECTRICAL"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 26,
+      "capacity": 3,
+      "reserved": 1,
+      "workload_minutes": 16,
+      "fairness_assignments_7d": 2
+    },
+    {
+      "id": "IT-01",
+      "name": "Demo IT Support Annex A",
+      "role": "RUNNER",
+      "team": "IT_SUPPORT",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "ANNEX",
+        "EAST"
+      ],
+      "skills": [
+        "IT_SUPPORT"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 20,
+      "capacity": 3,
+      "reserved": 0,
+      "workload_minutes": 0,
+      "fairness_assignments_7d": 1
+    },
+    {
+      "id": "IT-02",
+      "name": "Demo IT Support Annex B",
+      "role": "RUNNER",
+      "team": "IT_SUPPORT",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "ANNEX",
+        "MAIN-LOWER"
+      ],
+      "skills": [
+        "IT_SUPPORT"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 24,
+      "capacity": 3,
+      "reserved": 1,
+      "workload_minutes": 12,
+      "fairness_assignments_7d": 2
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "ASG-01",
+      "service": "LINEN_DELIVERY",
+      "location": "MAIN-2",
+      "urgency": "ROUTINE",
+      "expected_owner": "LN-01",
+      "excluded": {
+        "LN-03": "ON_BREAK"
+      }
+    },
+    {
+      "id": "ASG-02",
+      "service": "LINEN_DELIVERY",
+      "location": "EAST-2",
+      "urgency": "ROUTINE",
+      "expected_owner": "LN-02",
+      "excluded": {
+        "LN-01": "ZONE_MISMATCH",
+        "LN-03": "ON_BREAK"
+      }
+    },
+    {
+      "id": "ASG-03",
+      "service": "ENG_AC_REPAIR",
+      "location": "EAST-1",
+      "urgency": "URGENT",
+      "expected_owner": "ENG-02",
+      "excluded": {
+        "ENG-01": "CAPACITY_FULL",
+        "ENG-03": "SITE_MISMATCH"
+      }
+    },
+    {
+      "id": "ASG-04",
+      "service": "HK_CLEAN",
+      "location": "MAIN-3",
+      "urgency": "ROUTINE",
+      "expected_owner": "HK-01",
+      "excluded": {
+        "HK-02": "ZONE_MISMATCH",
+        "HK-03": "SKILL_EXPIRED",
+        "HK-04": "INACTIVE"
+      }
+    },
+    {
+      "id": "ASG-05",
+      "service": "HK_SPILL_BIO",
+      "location": "ANNEX-1",
+      "urgency": "STAT_SPILL",
+      "expected_owner": "BH-01",
+      "excluded": {
+        "BH-02": "ZONE_MISMATCH"
+      },
+      "requires_human_review": true
+    },
+    {
+      "id": "ASG-06",
+      "service": "PORTER_EQUIPMENT",
+      "location": "MAIN-1",
+      "urgency": "ROUTINE",
+      "expected_owner": "PT-01",
+      "excluded": {
+        "PT-02": "OFF_DUTY"
+      }
+    },
+    {
+      "id": "ASG-07",
+      "service": "PORTER_TRANSFER",
+      "location": "ANNEX-2",
+      "urgency": "URGENT",
+      "expected_owner": "PT-03",
+      "excluded": {
+        "PT-01": "ZONE_MISMATCH",
+        "PT-02": "OFF_DUTY"
+      }
+    },
+    {
+      "id": "ASG-08",
+      "service": "CLINICAL_REVIEW",
+      "location": "MAIN-4",
+      "urgency": "URGENT",
+      "expected_owner": "CS-01",
+      "excluded": {
+        "CS-02": "ON_BREAK"
+      },
+      "requires_human_review": true
+    },
+    {
+      "id": "ASG-09",
+      "service": "ENG_ELECTRICAL",
+      "location": "EAST-2",
+      "urgency": "URGENT",
+      "expected_owner": "UNASSIGNED",
+      "excluded": {
+        "ENG-01": "TEAM_MISMATCH",
+        "ENG-03": "SITE_MISMATCH",
+        "ENG-04": "TEAM_MISMATCH",
+        "EL-01": "ZONE_MISMATCH",
+        "EL-02": "ZONE_MISMATCH"
+      }
+    },
+    {
+      "id": "ASG-10",
+      "service": "LINEN_DELIVERY",
+      "location": "MAIN-1",
+      "urgency": "ROUTINE",
+      "expected_owner": "LN-01",
+      "expected_tie_break": "LOWEST_SCORE_THEN_STABLE_STAFF_ID"
+    },
+    {
+      "id": "ASG-11",
+      "service": "UNKNOWN_SERVICE",
+      "location": "MAIN-1",
+      "urgency": "ROUTINE",
+      "expected_owner": "UNASSIGNED",
+      "expected_reason": "UNMAPPED_SERVICE"
+    },
+    {
+      "id": "ASG-12",
+      "service": "LINEN_DELIVERY",
+      "location": "MAIN-1",
+      "urgency": "ROUTINE",
+      "expected_owner": "UNASSIGNED",
+      "expected_reason": "NO_ELIGIBLE_STAFF",
+      "simulated_override": "All linen staff unavailable"
+    },
+    {
+      "id": "ASG-13",
+      "service": "LINEN_DELIVERY",
+      "location": "ANNEX-2",
+      "urgency": "URGENT",
+      "expected_owner": "LN-02",
+      "multi_task_group": "REQ-COMPOUND-01"
+    },
+    {
+      "id": "ASG-14",
+      "service": "ENG_PLUMBING",
+      "location": "MAIN-2",
+      "urgency": "ROUTINE",
+      "expected_owner": "ENG-02",
+      "multi_task_group": "REQ-COMPOUND-01"
+    },
+    {
+      "id": "ASG-15",
+      "service": "PORTER_EQUIPMENT",
+      "location": "EAST-1",
+      "urgency": "ROUTINE",
+      "expected_owner": "PT-01",
+      "expected_concurrency": "Two requests compete for PT-01 final available reservation; at most one succeeds"
+    },
+    {
+      "id": "ASG-16",
+      "service": "HK_SPILL_NON_HAZARDOUS",
+      "location": "ANNEX-1",
+      "urgency": "ROUTINE",
+      "input": "There is water spilled on the floor",
+      "expected_owner": "HK-05",
+      "excluded": {
+        "HK-01": "ZONE_MISMATCH",
+        "HK-03": "ZONE_MISMATCH",
+        "HK-04": "INACTIVE"
+      }
+    },
+    {
+      "id": "ASG-17",
+      "service": "HK_SPILL_NON_HAZARDOUS",
+      "location": "EAST-1",
+      "urgency": "ROUTINE",
+      "input": "Floor par paani gir gaya hai",
+      "expected_owner": "HK-02",
+      "excluded": {
+        "HK-01": "ZONE_MISMATCH"
+      }
+    },
+    {
+      "id": "ASG-18",
+      "service": "HK_SPILL_NON_HAZARDOUS",
+      "location": "MAIN-1",
+      "urgency": "ROUTINE",
+      "input": "Please mop the spilled drinking water",
+      "expected_owner": "HK-01"
+    },
+    {
+      "id": "ASG-19",
+      "service": "HK_ROOM_SUPPLY_DELIVERY",
+      "location": "ANNEX-1",
+      "urgency": "ROUTINE",
+      "input": "I need two drinking water bottles for my room",
+      "expected_owner": "HK-05",
+      "excluded": {
+        "HK-01": "ZONE_MISMATCH"
+      }
+    },
+    {
+      "id": "ASG-20",
+      "service": "ENG_AC_REPAIR",
+      "location": "ANNEX-2",
+      "urgency": "ROUTINE",
+      "input": "The AC is not cooling in room 203",
+      "expected_owner": "ENG-05",
+      "excluded": {
+        "ENG-01": "ZONE_MISMATCH",
+        "ENG-02": "ZONE_MISMATCH",
+        "ENG-03": "SITE_MISMATCH",
+        "ENG-04": "ZONE_MISMATCH"
+      }
+    },
+    {
+      "id": "ASG-21",
+      "service": "ENG_ELECTRICAL",
+      "location": "ANNEX-1",
+      "urgency": "ROUTINE",
+      "input": "The bedside light does not switch on",
+      "expected_owner": "EL-01"
+    },
+    {
+      "id": "ASG-22",
+      "service": "IT_SUPPORT",
+      "location": "ANNEX-1",
+      "urgency": "ROUTINE",
+      "input": "The Wi-Fi is not working in my room",
+      "expected_owner": "IT-01"
+    },
+    {
+      "id": "ASG-23",
+      "service": "IT_SUPPORT",
+      "location": "MAIN-2",
+      "urgency": "ROUTINE",
+      "input": "I cannot log in to the hospital portal",
+      "expected_owner": "IT-02"
+    },
+    {
+      "id": "ASG-24",
+      "service": "ENG_PLUMBING",
+      "location": "ANNEX-2",
+      "urgency": "ROUTINE",
+      "input": "The sink tap is leaking in room 203",
+      "expected_owner": "ENG-05",
+      "excluded": {
+        "ENG-01": "ZONE_MISMATCH",
+        "ENG-02": "ZONE_MISMATCH",
+        "ENG-03": "SITE_MISMATCH",
+        "ENG-04": "ZONE_MISMATCH"
+      }
+    }
+  ]
+}

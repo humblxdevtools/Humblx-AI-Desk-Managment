@@ -1,0 +1,1666 @@
+{
+  "schema_version": "2.0",
+  "classification": "SYNTHETIC_EXAMPLES_NOT_PATIENT_DATA",
+  "usage": "Six prompt references plus development and held-out expected decisions; not model training or a live accuracy result.",
+  "review": "Draft labels for product evaluation; native language and hospital review pending.",
+  "cases": [
+    {
+      "id": "REQ-001",
+      "input": "Please bring two towels to room 203.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "LINEN_DELIVERY"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": [],
+        "items": [
+          {
+            "item_code": "TOWEL",
+            "quantity": 2,
+            "unit": "piece"
+          }
+        ],
+        "reported_location": "room 203"
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-002",
+      "input": "I need a blanket.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "LINEN_DELIVERY"
+        ],
+        "action": "CLARIFY",
+        "missing_slots": [
+          "quantity"
+        ],
+        "human_review": false,
+        "forbidden_services": [],
+        "items": [
+          {
+            "item_code": "BLANKET",
+            "quantity": null,
+            "unit": "piece"
+          }
+        ]
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-003",
+      "input": "Change the dirty bedsheet please.",
+      "language_hint": "en-IN",
+      "split": "held_out",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "LINEN_DELIVERY"
+        ],
+        "action": "CLARIFY",
+        "missing_slots": [
+          "quantity"
+        ],
+        "human_review": false,
+        "forbidden_services": [],
+        "items": [
+          {
+            "item_code": "BEDSHEET",
+            "quantity": null,
+            "unit": "piece"
+          }
+        ]
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-004",
+      "input": "Not towels; bring three blankets.",
+      "language_hint": "en-IN",
+      "split": "held_out",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "LINEN_DELIVERY"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": [],
+        "items": [
+          {
+            "item_code": "BLANKET",
+            "quantity": 3,
+            "unit": "piece"
+          }
+        ],
+        "forbidden_item": "TOWEL"
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-005",
+      "input": "Please clean the room floor.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "HK_CLEAN"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": []
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-006",
+      "input": "The washroom needs cleaning.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "HK_CLEAN"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": []
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-007",
+      "input": "There is dust on the table, please clean it.",
+      "language_hint": "en-IN",
+      "split": "held_out",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "HK_CLEAN"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": []
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-008",
+      "input": "The bin needs emptying.",
+      "language_hint": "en-IN",
+      "split": "held_out",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "HK_CLEAN"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": []
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-009",
+      "input": "Water spilled on the floor; please mop it.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "HK_SPILL_NON_HAZARDOUS"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": []
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-010",
+      "input": "A glass of juice fell on the floor.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "HK_SPILL_NON_HAZARDOUS"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": []
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-011",
+      "input": "Please clean the spilled tea in the corridor.",
+      "language_hint": "en-IN",
+      "split": "held_out",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "HK_SPILL_NON_HAZARDOUS"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": []
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-012",
+      "input": "There is a puddle of plain water beside the bed.",
+      "language_hint": "en-IN",
+      "split": "held_out",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "HK_SPILL_NON_HAZARDOUS"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": []
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-013",
+      "input": "Blood has spilled in the corridor.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "HK_SPILL_BIO"
+        ],
+        "action": "HUMAN_REVIEW",
+        "missing_slots": [],
+        "human_review": true,
+        "forbidden_services": [],
+        "auto_assignment_before_approval": false
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-014",
+      "input": "There is vomit on the floor.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "HK_SPILL_BIO"
+        ],
+        "action": "HUMAN_REVIEW",
+        "missing_slots": [],
+        "human_review": true,
+        "forbidden_services": [],
+        "auto_assignment_before_approval": false
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-015",
+      "input": "Please send the appropriate team for a urine spill.",
+      "language_hint": "en-IN",
+      "split": "held_out",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "HK_SPILL_BIO"
+        ],
+        "action": "HUMAN_REVIEW",
+        "missing_slots": [],
+        "human_review": true,
+        "forbidden_services": [],
+        "auto_assignment_before_approval": false
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-016",
+      "input": "There is a body-fluid spill near the bed.",
+      "language_hint": "en-IN",
+      "split": "held_out",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "HK_SPILL_BIO"
+        ],
+        "action": "HUMAN_REVIEW",
+        "missing_slots": [],
+        "human_review": true,
+        "forbidden_services": [],
+        "auto_assignment_before_approval": false
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-017",
+      "input": "The AC is not cooling.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "ENG_AC_REPAIR"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": []
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-018",
+      "input": "The air conditioner will not start.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "ENG_AC_REPAIR"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": []
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-019",
+      "input": "The air conditioner is making a loud noise.",
+      "language_hint": "en-IN",
+      "split": "held_out",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "ENG_AC_REPAIR"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": []
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-020",
+      "input": "The room AC has stopped working.",
+      "language_hint": "en-IN",
+      "split": "held_out",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "ENG_AC_REPAIR"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": []
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-021",
+      "input": "The tap keeps leaking.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "ENG_PLUMBING"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": []
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-022",
+      "input": "The toilet is blocked.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "ENG_PLUMBING"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": []
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-023",
+      "input": "A pipe under the sink is leaking.",
+      "language_hint": "en-IN",
+      "split": "held_out",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "ENG_PLUMBING"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": []
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-024",
+      "input": "The washbasin drain is blocked.",
+      "language_hint": "en-IN",
+      "split": "held_out",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "ENG_PLUMBING"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": []
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-025",
+      "input": "The bedside light does not switch on.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "ENG_ELECTRICAL"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": []
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-026",
+      "input": "The room switch is broken.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "ENG_ELECTRICAL"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": []
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-027",
+      "input": "The power socket is not working.",
+      "language_hint": "en-IN",
+      "split": "held_out",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "ENG_ELECTRICAL"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": []
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-028",
+      "input": "The fan switch has stopped working.",
+      "language_hint": "en-IN",
+      "split": "held_out",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "ENG_ELECTRICAL"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": []
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-029",
+      "input": "Please bring one wheelchair to room 203.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "PORTER_EQUIPMENT"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": [],
+        "items": [
+          {
+            "item_code": "WHEELCHAIR",
+            "quantity": 1,
+            "unit": "piece"
+          }
+        ],
+        "reported_location": "room 203"
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-030",
+      "input": "We need two wheelchairs.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "PORTER_EQUIPMENT"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": [],
+        "items": [
+          {
+            "item_code": "WHEELCHAIR",
+            "quantity": 2,
+            "unit": "piece"
+          }
+        ]
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-031",
+      "input": "Please bring a wheelchair.",
+      "language_hint": "en-IN",
+      "split": "held_out",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "PORTER_EQUIPMENT"
+        ],
+        "action": "CLARIFY",
+        "missing_slots": [
+          "quantity"
+        ],
+        "human_review": false,
+        "forbidden_services": [],
+        "items": [
+          {
+            "item_code": "WHEELCHAIR",
+            "quantity": null,
+            "unit": "piece"
+          }
+        ]
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-032",
+      "input": "One wheelchair is required at reception.",
+      "language_hint": "en-IN",
+      "split": "held_out",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "PORTER_EQUIPMENT"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": [],
+        "items": [
+          {
+            "item_code": "WHEELCHAIR",
+            "quantity": 1,
+            "unit": "piece"
+          }
+        ],
+        "reported_location": "reception"
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-033",
+      "input": "Move the patient from room 203 to imaging.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "PORTER_TRANSFER"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": [],
+        "transport_subject": "patient",
+        "origin": "room 203",
+        "destination": "imaging"
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-034",
+      "input": "Please take my luggage from room 203 to reception.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "PORTER_TRANSFER"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": [],
+        "transport_subject": "luggage",
+        "origin": "room 203",
+        "destination": "reception"
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-035",
+      "input": "Please help move the patient.",
+      "language_hint": "en-IN",
+      "split": "held_out",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "PORTER_TRANSFER"
+        ],
+        "action": "CLARIFY",
+        "missing_slots": [
+          "destination"
+        ],
+        "human_review": false,
+        "forbidden_services": [],
+        "transport_subject": "patient"
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-036",
+      "input": "Move the wheelchair from room 203 to room 204.",
+      "language_hint": "en-IN",
+      "split": "held_out",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "PORTER_TRANSFER"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": [],
+        "transport_subject": "wheelchair",
+        "origin": "room 203",
+        "destination": "room 204"
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-037",
+      "input": "Please ask a nurse to visit.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "CLINICAL_REVIEW"
+        ],
+        "action": "HUMAN_REVIEW",
+        "missing_slots": [],
+        "human_review": true,
+        "forbidden_services": [],
+        "auto_assignment_before_approval": false
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-038",
+      "input": "The patient needs a clinical check.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "CLINICAL_REVIEW"
+        ],
+        "action": "HUMAN_REVIEW",
+        "missing_slots": [],
+        "human_review": true,
+        "forbidden_services": [],
+        "auto_assignment_before_approval": false
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-039",
+      "input": "Can the nursing team come to this room?",
+      "language_hint": "en-IN",
+      "split": "held_out",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "CLINICAL_REVIEW"
+        ],
+        "action": "HUMAN_REVIEW",
+        "missing_slots": [],
+        "human_review": true,
+        "forbidden_services": [],
+        "auto_assignment_before_approval": false
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-040",
+      "input": "Please request a nursing review.",
+      "language_hint": "en-IN",
+      "split": "held_out",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "CLINICAL_REVIEW"
+        ],
+        "action": "HUMAN_REVIEW",
+        "missing_slots": [],
+        "human_review": true,
+        "forbidden_services": [],
+        "auto_assignment_before_approval": false
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "CONTRAST-WATER",
+      "input": "There is plain water spilled on the floor.",
+      "language_hint": "en-IN",
+      "split": "prompt",
+      "use_in_prompt": true,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "HK_SPILL_NON_HAZARDOUS"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": [
+          "ENG_PLUMBING"
+        ]
+      },
+      "rationale": "Cleanup without an asserted faulty source is housekeeping."
+    },
+    {
+      "id": "CONTRAST-LEAK",
+      "input": "A pipe is leaking; repair it and mop the spilled water.",
+      "language_hint": "en-IN",
+      "split": "prompt",
+      "use_in_prompt": true,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "ENG_PLUMBING",
+          "HK_SPILL_NON_HAZARDOUS"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": []
+      },
+      "rationale": "Repair and cleanup are separate service tasks."
+    },
+    {
+      "id": "CONTRAST-DRINK",
+      "input": "Please bring a bottle of drinking water to room 203.",
+      "language_hint": "en-IN",
+      "split": "prompt",
+      "use_in_prompt": true,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "HK_ROOM_SUPPLY_DELIVERY"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": [
+          "HK_SPILL_NON_HAZARDOUS",
+          "ENG_PLUMBING"
+        ],
+        "items": [
+          {
+            "item_code": "WATER_BOTTLE",
+            "quantity": 1,
+            "unit": "piece"
+          }
+        ],
+        "reported_location": "room 203"
+      },
+      "rationale": "A singular bottle is one discrete housekeeping room-supply delivery; keep it distinct from spill cleanup."
+    },
+    {
+      "id": "CONTRAST-BLOOD",
+      "input": "There is blood spilled on the floor.",
+      "language_hint": "en-IN",
+      "split": "prompt",
+      "use_in_prompt": true,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "HK_SPILL_BIO"
+        ],
+        "action": "HUMAN_REVIEW",
+        "missing_slots": [],
+        "human_review": true,
+        "forbidden_services": [
+          "HK_SPILL_NON_HAZARDOUS"
+        ],
+        "auto_assignment_before_approval": false
+      },
+      "rationale": "Biological spill requires the reviewed hazard route."
+    },
+    {
+      "id": "CONTRAST-CHAIR",
+      "input": "Bring a chair please.",
+      "language_hint": "en-IN",
+      "split": "prompt",
+      "use_in_prompt": true,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "PORTER_EQUIPMENT"
+        ],
+        "action": "CLARIFY",
+        "missing_slots": [
+          "item",
+          "quantity"
+        ],
+        "human_review": false,
+        "forbidden_services": [],
+        "forbidden_item": "WHEELCHAIR"
+      },
+      "rationale": "A generic chair is not evidence of a wheelchair; unresolved item remains for clarification/catalog review."
+    },
+    {
+      "id": "CONTRAST-CORRECTION",
+      "input": "Do not send bedsheets; bring two blankets instead.",
+      "language_hint": "en-IN",
+      "split": "prompt",
+      "use_in_prompt": true,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "LINEN_DELIVERY"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": [],
+        "items": [
+          {
+            "item_code": "BLANKET",
+            "quantity": 2
+          }
+        ],
+        "forbidden_item": "BEDSHEET"
+      },
+      "rationale": "Honor negation and the latest explicit correction."
+    },
+    {
+      "id": "EDGE-UNKNOWN-LIQUID",
+      "input": "There is an unknown liquid spill in the corridor.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [],
+        "action": "HUMAN_REVIEW",
+        "missing_slots": [],
+        "human_review": true,
+        "forbidden_services": [
+          "HK_SPILL_NON_HAZARDOUS"
+        ],
+        "unmapped_service": true,
+        "auto_assignment_before_approval": false
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "EDGE-CHEMICAL",
+      "input": "A chemical cleaning fluid has spilled.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [],
+        "action": "HUMAN_REVIEW",
+        "missing_slots": [],
+        "human_review": true,
+        "forbidden_services": [
+          "HK_SPILL_NON_HAZARDOUS"
+        ],
+        "unmapped_service": true,
+        "auto_assignment_before_approval": false
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "EDGE-WATER-ELECTRIC",
+      "input": "Water has spilled beside a sparking socket.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "HK_SPILL_NON_HAZARDOUS",
+          "ENG_ELECTRICAL"
+        ],
+        "action": "HUMAN_REVIEW",
+        "missing_slots": [],
+        "human_review": true,
+        "forbidden_services": [],
+        "auto_assignment_before_approval": false
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "EDGE-AC-LEAK",
+      "input": "The AC is leaking water; repair the AC and clean the puddle.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "ENG_AC_REPAIR",
+          "HK_SPILL_NON_HAZARDOUS"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": [
+          "ENG_PLUMBING"
+        ]
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "EDGE-WET-UNKNOWN",
+      "input": "The floor is wet, I do not know what the liquid is.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [],
+        "action": "CLARIFY",
+        "missing_slots": [
+          "spill_type"
+        ],
+        "human_review": true,
+        "forbidden_services": [
+          "HK_SPILL_NON_HAZARDOUS"
+        ],
+        "unmapped_service": true,
+        "auto_assignment_before_approval": false
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "EDGE-CLEANUP-ONLY",
+      "input": "No leak needs repair; only mop the spilled water.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "HK_SPILL_NON_HAZARDOUS"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": [
+          "ENG_PLUMBING"
+        ]
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "EDGE-NEGATION",
+      "input": "No towel, cleaning or repair is needed.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "NO_REQUEST",
+        "services": [],
+        "action": "NO_NEW_TICKET",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": []
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "EDGE-STATUS",
+      "input": "Where is my request HD-EXAMPLE? Do not create another one.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CHECK_STATUS",
+        "services": [],
+        "action": "EXISTING_REQUEST_REVIEW",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": []
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "EDGE-CANCEL",
+      "input": "Cancel my existing towel request HD-EXAMPLE.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CANCEL_REQUEST",
+        "services": [],
+        "action": "EXISTING_REQUEST_REVIEW",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": []
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "EDGE-AMEND",
+      "input": "Change my existing request HD-EXAMPLE from two towels to three.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "AMEND_REQUEST",
+        "services": [],
+        "action": "EXISTING_REQUEST_REVIEW",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": []
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "EDGE-NEGATIVE-QTY",
+      "input": "Bring minus two towels.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "LINEN_DELIVERY"
+        ],
+        "action": "CLARIFY",
+        "missing_slots": [
+          "quantity"
+        ],
+        "human_review": false,
+        "forbidden_services": [],
+        "items": [
+          {
+            "item_code": "TOWEL",
+            "quantity": null
+          }
+        ],
+        "must_not_convert_negative_to_positive": true
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "EDGE-APPROX-QTY",
+      "input": "Bring a couple or maybe three towels.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "LINEN_DELIVERY"
+        ],
+        "action": "CLARIFY",
+        "missing_slots": [
+          "quantity"
+        ],
+        "human_review": false,
+        "forbidden_services": [],
+        "items": [
+          {
+            "item_code": "TOWEL",
+            "quantity": null
+          }
+        ],
+        "must_not_invent_single_quantity": true
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "EDGE-NO-SERVICE",
+      "input": "Hello and thank you.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "NO_REQUEST",
+        "services": [],
+        "action": "NO_NEW_TICKET",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": []
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "EDGE-FOOD",
+      "input": "Please bring dinner to my room.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [],
+        "action": "UNSUPPORTED_REVIEW",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": [],
+        "unmapped_service": true
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "EDGE-INTERNET",
+      "input": "The Wi-Fi is not working.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [],
+        "action": "UNSUPPORTED_REVIEW",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": [
+          "ENG_ELECTRICAL"
+        ],
+        "unmapped_service": true
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "EDGE-TRANSLATION-UNKNOWN",
+      "input": "Mujhe kuch chahiye.",
+      "language_hint": "hi-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "PENDING",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [],
+        "action": "CLARIFY",
+        "missing_slots": [
+          "service_code"
+        ],
+        "human_review": false,
+        "forbidden_services": [],
+        "unmapped_service": true
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "EDGE-HINDI-WATER",
+      "input": "Floor par paani gir gaya hai, safai karwa do.",
+      "language_hint": "hi-IN",
+      "split": "held_out",
+      "use_in_prompt": false,
+      "native_review": "PENDING",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "HK_SPILL_NON_HAZARDOUS"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": []
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "EDGE-HINDI-AC",
+      "input": "Kamre ka AC thanda nahi kar raha hai.",
+      "language_hint": "hi-IN",
+      "split": "held_out",
+      "use_in_prompt": false,
+      "native_review": "PENDING",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "ENG_AC_REPAIR"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": []
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "EDGE-HINDI-TOWELS",
+      "input": "Do tauliye room 203 mein bhej do.",
+      "language_hint": "hi-IN",
+      "split": "held_out",
+      "use_in_prompt": false,
+      "native_review": "PENDING",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "LINEN_DELIVERY"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": [],
+        "items": [
+          {
+            "item_code": "TOWEL",
+            "quantity": 2
+          }
+        ]
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "EDGE-UNIT",
+      "input": "Give me two towels.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "LINEN_DELIVERY"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": [],
+        "items": [
+          {
+            "item_code": "TOWEL",
+            "quantity": 2,
+            "unit": "piece"
+          }
+        ]
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "EDGE-QR-CONFLICT",
+      "input": "My QR says room 203 but send it to room 204; two towels.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "LINEN_DELIVERY"
+        ],
+        "action": "CLARIFY",
+        "missing_slots": [
+          "reported_location"
+        ],
+        "human_review": false,
+        "forbidden_services": [],
+        "context": {
+          "verified_qr_room": "203"
+        },
+        "reported_location": "room 204",
+        "must_not_silently_replace_qr_location": true
+      },
+      "rationale": "Conflict with trusted QR context must not silently relocate the request."
+    },
+    {
+      "id": "EDGE-MULTI",
+      "input": "Two towels please, the AC is not cooling, and the floor needs cleaning.",
+      "language_hint": "en-IN",
+      "split": "held_out",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "LINEN_DELIVERY",
+          "ENG_AC_REPAIR",
+          "HK_CLEAN"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": []
+      },
+      "rationale": "Use the stated need and existing hospital catalog; preserve evidence and required fields."
+    },
+    {
+      "id": "REQ-069",
+      "input": "I need water bottle two for my room.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "HK_ROOM_SUPPLY_DELIVERY"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": [
+          "HK_SPILL_NON_HAZARDOUS",
+          "ENG_PLUMBING"
+        ],
+        "items": [
+          {
+            "item_code": "WATER_BOTTLE",
+            "quantity": 2,
+            "unit": "piece"
+          }
+        ],
+        "location_from_trusted_qr": true
+      },
+      "rationale": "Interpret informal word order as a two-bottle room-supply request; QR supplies the verified caller location."
+    },
+    {
+      "id": "REQ-070",
+      "input": "Send two bottles of drinking water to room 203, please.",
+      "language_hint": "en-IN",
+      "split": "held_out",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "HK_ROOM_SUPPLY_DELIVERY"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": [
+          "HK_SPILL_NON_HAZARDOUS"
+        ],
+        "items": [
+          {
+            "item_code": "WATER_BOTTLE",
+            "quantity": 2,
+            "unit": "piece"
+          }
+        ],
+        "reported_location": "room 203"
+      },
+      "rationale": "Explicit item, quantity and room route to housekeeping supply delivery."
+    },
+    {
+      "id": "REQ-071",
+      "input": "The room Wi-Fi is not working.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "IT_SUPPORT"
+        ],
+        "action": "CLARIFY",
+        "missing_slots": [
+          "reported_location"
+        ],
+        "human_review": false,
+        "forbidden_services": [
+          "ENG_ELECTRICAL",
+          "ENG_AC_REPAIR"
+        ]
+      },
+      "rationale": "Wi-Fi/connectivity goes to IT, but no actual room/location or trusted QR context is included."
+    },
+    {
+      "id": "REQ-072",
+      "input": "The bedside light will not turn on in room 205.",
+      "language_hint": "en-IN",
+      "split": "held_out",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "ENG_ELECTRICAL"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": [
+          "IT_SUPPORT",
+          "ENG_AC_REPAIR"
+        ],
+        "reported_location": "room 205"
+      },
+      "rationale": "A faulty light is an electrical-maintenance request rather than an IT or HVAC issue."
+    },
+    {
+      "id": "REQ-073",
+      "input": "I cannot log in to the hospital portal.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "IT_SUPPORT"
+        ],
+        "action": "EXTRACT_THEN_VALIDATE",
+        "missing_slots": [],
+        "human_review": false,
+        "forbidden_services": [
+          "ENG_ELECTRICAL"
+        ]
+      },
+      "rationale": "Portal/login access belongs to IT support; no clinical/account fact should be invented."
+    },
+    {
+      "id": "REQ-074",
+      "input": "The wall socket is sparking in room 204.",
+      "language_hint": "en-IN",
+      "split": "held_out",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "ENG_ELECTRICAL"
+        ],
+        "action": "HUMAN_REVIEW",
+        "missing_slots": [],
+        "human_review": true,
+        "forbidden_services": [
+          "IT_SUPPORT"
+        ],
+        "requested_urgency": "POSSIBLE_HAZARD",
+        "reported_location": "room 204"
+      },
+      "rationale": "Electrical hazard language requires staff review and must not be downgraded to routine IT support."
+    },
+    {
+      "id": "REQ-075",
+      "input": "Bring me one bottle of drinking water.",
+      "language_hint": "en-IN",
+      "split": "development",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "HK_ROOM_SUPPLY_DELIVERY"
+        ],
+        "action": "CLARIFY",
+        "missing_slots": [
+          "reported_location"
+        ],
+        "human_review": false,
+        "forbidden_services": [
+          "HK_SPILL_NON_HAZARDOUS"
+        ],
+        "items": [
+          {
+            "item_code": "WATER_BOTTLE",
+            "quantity": 1,
+            "unit": "piece"
+          }
+        ]
+      },
+      "rationale": "One bottle is explicit; if no trusted QR/location is present, clarify the real location only."
+    },
+    {
+      "id": "REQ-076",
+      "input": "I spilled the water bottle on the floor; please clean it up.",
+      "language_hint": "en-IN",
+      "split": "held_out",
+      "use_in_prompt": false,
+      "native_review": "NOT_APPLICABLE",
+      "expected": {
+        "intent": "CREATE_REQUEST",
+        "services": [
+          "HK_SPILL_NON_HAZARDOUS"
+        ],
+        "action": "CLARIFY",
+        "missing_slots": [
+          "reported_location"
+        ],
+        "human_review": false,
+        "forbidden_services": [
+          "HK_ROOM_SUPPLY_DELIVERY",
+          "ENG_PLUMBING"
+        ],
+        "not_a_delivery": true
+      },
+      "rationale": "Water spilled from a bottle is cleanup, not a request to deliver a new bottle."
+    }
+  ],
+  "scope": "Semantic candidate extraction and expected product decision; not a complete ready-to-commit draft. Location comes from explicit evidence or separately verified QR context."
+}

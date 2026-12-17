@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1230" height="805" viewBox="0 0 1230 805" role="img" aria-label="Assignment, runner and staff loop">
+<title>Assignment, runner and staff loop</title>
+<defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0 0 L8 3 L0 6 z" fill="#84958D"/></marker></defs>
+<rect width="1230" height="805" fill="#F8FAF8"/>
+<text x="46" y="48" font-size="12" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="700">DESKFIREWORK.AI  /  PRODUCT REFERENCE</text>
+<text x="46" y="83" font-size="30" fill="#172B26" font-family="Inter, Segoe UI, sans-serif" font-weight="700">Assignment, runner and staff loop</text>
+<text x="46" y="108" font-size="15" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">Persist real eligibility, queue ownership and the work outcome.</text>
+<text x="1100" y="778" font-size="12" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="700">05 / 09</text>
+<text x="46" y="731" font-size="14" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">Assignment ownership never implies delivery. Closing all current child tasks is required before aggregate completion.</text>
+<polyline points="348,189 459,189" fill="none" stroke="#84958D" stroke-width="1.7" marker-end="url(#arrow)"/>
+<polyline points="761,189 872,189" fill="none" stroke="#84958D" stroke-width="1.7" marker-end="url(#arrow)"/>
+<text x="795.7" y="181" font-size="11" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">eligible</text>
+<polyline points="197,240 197,325" fill="none" stroke="#84958D" stroke-width="1.7" marker-end="url(#arrow)"/>
+<text x="205" y="284.5" font-size="11" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">unassigned</text>
+<polyline points="348,376 459,376" fill="none" stroke="#84958D" stroke-width="1.7" marker-end="url(#arrow)"/>
+<text x="387.9" y="368" font-size="11" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">review</text>
+<polyline points="1023,240 1023,325" fill="none" stroke="#84958D" stroke-width="1.7" marker-end="url(#arrow)"/>
+<polyline points="761,376 872,376" fill="none" stroke="#84958D" stroke-width="1.7" marker-end="url(#arrow)"/>
+<polyline points="610,427 610,512" fill="none" stroke="#84958D" stroke-width="1.7" marker-end="url(#arrow)"/>
+<text x="618" y="471.5" font-size="11" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">exception</text>
+<polyline points="1023,427 1023,512" fill="none" stroke="#84958D" stroke-width="1.7" marker-end="url(#arrow)"/>
+<polyline points="761,563 872,563" fill="none" stroke="#84958D" stroke-width="1.7" marker-end="url(#arrow)"/>
+<rect x="46" y="138" width="302" height="102" rx="13" fill="#EAF0F7" stroke="#A6BBCE" stroke-width="1.2"/>
+<text x="62" y="166" font-size="16" fill="#172B26" font-family="Inter, Segoe UI, sans-serif" font-weight="700">Request task</text>
+<text x="62" y="192" font-size="13" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">Service, room and priority</text>
+<text x="62" y="210" font-size="13" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">Review and approval where required</text>
+<rect x="459" y="138" width="302" height="102" rx="13" fill="#EAF0F7" stroke="#A6BBCE" stroke-width="1.2"/>
+<text x="475" y="166" font-size="16" fill="#172B26" font-family="Inter, Segoe UI, sans-serif" font-weight="700">Persisted service route</text>
+<text x="475" y="192" font-size="13" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">Site team and required skill</text>
+<text x="475" y="210" font-size="13" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">Resolve current roster eligibility</text>
+<rect x="872" y="138" width="302" height="102" rx="13" fill="#FFFFFF" stroke="#B5C6BD" stroke-width="1.2"/>
+<text x="888" y="166" font-size="16" fill="#172B26" font-family="Inter, Segoe UI, sans-serif" font-weight="700">Rank and reserve</text>
+<text x="888" y="192" font-size="13" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">Stable workload and fairness score</text>
+<text x="888" y="210" font-size="13" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">Atomic one active owner per task</text>
+<rect x="46" y="325" width="302" height="102" rx="13" fill="#FFF3DC" stroke="#D9BE82" stroke-width="1.2"/>
+<text x="62" y="353" font-size="16" fill="#172B26" font-family="Inter, Segoe UI, sans-serif" font-weight="700">Unassigned desk review</text>
+<text x="62" y="379" font-size="13" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">Actual missing route or coverage</text>
+<text x="62" y="397" font-size="13" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">Dedupe in-app notice and retry</text>
+<rect x="459" y="325" width="302" height="102" rx="13" fill="#E5F3EB" stroke="#A7C9B5" stroke-width="1.2"/>
+<text x="475" y="353" font-size="16" fill="#172B26" font-family="Inter, Segoe UI, sans-serif" font-weight="700">Desk action</text>
+<text x="475" y="379" font-size="13" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">Approve, correct, team-first assign</text>
+<text x="475" y="397" font-size="13" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">Use version and reason</text>
+<rect x="872" y="325" width="302" height="102" rx="13" fill="#E5F3EB" stroke="#A7C9B5" stroke-width="1.2"/>
+<text x="888" y="353" font-size="16" fill="#172B26" font-family="Inter, Segoe UI, sans-serif" font-weight="700">Runner queue</text>
+<text x="888" y="379" font-size="13" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">Priority/age head, one in progress</text>
+<text x="888" y="397" font-size="13" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">Start atomically acknowledges</text>
+<rect x="459" y="512" width="302" height="102" rx="13" fill="#FFF3DC" stroke="#D9BE82" stroke-width="1.2"/>
+<text x="475" y="540" font-size="16" fill="#172B26" font-family="Inter, Segoe UI, sans-serif" font-weight="700">Hold / unable / reassign</text>
+<text x="475" y="566" font-size="13" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">Record reason and responsible owner</text>
+<text x="475" y="584" font-size="13" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">Release work when policy requires</text>
+<rect x="872" y="512" width="302" height="102" rx="13" fill="#EAF0F7" stroke="#A6BBCE" stroke-width="1.2"/>
+<text x="888" y="540" font-size="16" fill="#172B26" font-family="Inter, Segoe UI, sans-serif" font-weight="700">Resolve + aggregate</text>
+<text x="888" y="566" font-size="13" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">Save outcome and actual timestamps</text>
+<text x="888" y="584" font-size="13" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">Parent tracks every current task</text>
+</svg>

@@ -1,0 +1,28 @@
+# Isolated local stack for the DeskFirework.ai rebuild (gate M0).
+# Deliberately separate from the incumbent project: new project name, port, database and volume.
+# See docs/STACK.md "New local defaults".
+name: deskfirework-local
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: deskfirework_postgres_local
+    environment:
+      POSTGRES_DB: deskfirework_demo
+      POSTGRES_USER: deskfirework
+      # Local-only synthetic credential; real values belong in the ignored secret store.
+      POSTGRES_PASSWORD: deskfirework_local_only
+    ports:
+      - "127.0.0.1:25432:5432"
+    volumes:
+      - deskfirework_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U deskfirework -d deskfirework_demo"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  deskfirework_pgdata:
+    name: deskfirework_pgdata

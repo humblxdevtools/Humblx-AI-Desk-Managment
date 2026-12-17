@@ -1,0 +1,190 @@
+{
+  "version": 1,
+  "native_review": "PENDING",
+  "scope": "Synthetic draft translations; semantic smoke tests, not native-language quality certification. All explicit requests mean two drinking-water bottles. Missing requests omit quantity.",
+  "cases": [
+    {
+      "name": "English",
+      "locale": "en-IN",
+      "request": "Please bring two drinking water bottles.",
+      "missing": "Please bring drinking water bottles.",
+      "answer": "two"
+    },
+    {
+      "name": "Assamese",
+      "locale": "as-IN",
+      "request": "মোক দুটা পানীৰ বটল লাগে।",
+      "missing": "মোক পানীৰ বটল লাগে।",
+      "answer": "২"
+    },
+    {
+      "name": "Bengali",
+      "locale": "bn-IN",
+      "request": "আমার দুই বোতল খাবার পানি দরকার।",
+      "missing": "আমার খাবার পানির বোতল দরকার।",
+      "answer": "দুই"
+    },
+    {
+      "name": "Bodo",
+      "locale": "brx-IN",
+      "request": "आंनो दैनि बटल 2 नांगौ।",
+      "missing": "आंनो दैनि बटल नांगौ।",
+      "answer": "२"
+    },
+    {
+      "name": "Dogri",
+      "locale": "doi-IN",
+      "request": "मिगी पानी दियां दो बोतलां चाहिदियां न।",
+      "missing": "मिगी पानी दियां बोतलां चाहिदियां न।",
+      "answer": "२"
+    },
+    {
+      "name": "Gujarati",
+      "locale": "gu-IN",
+      "request": "મને પીવાના પાણીની બે બોટલ જોઈએ છે.",
+      "missing": "મને પીવાના પાણીની બોટલ જોઈએ છે.",
+      "answer": "બે"
+    },
+    {
+      "name": "Hindi",
+      "locale": "hi-IN",
+      "request": "मुझे पीने के पानी की दो बोतलें चाहिए।",
+      "missing": "मुझे पीने के पानी की बोतलें चाहिए।",
+      "answer": "दो"
+    },
+    {
+      "name": "Kannada",
+      "locale": "kn-IN",
+      "request": "ನನಗೆ ಕುಡಿಯುವ ನೀರಿನ ಎರಡು ಬಾಟಲಿಗಳು ಬೇಕು.",
+      "missing": "ನನಗೆ ಕುಡಿಯುವ ನೀರಿನ ಬಾಟಲಿಗಳು ಬೇಕು.",
+      "answer": "ಎರಡು"
+    },
+    {
+      "name": "Kashmiri",
+      "locale": "ks-IN",
+      "request": "مہربانی کٔرِتھ پینٕچ آبٕچ 2 بوتلہٕ اَنِو۔",
+      "missing": "مہربانی کٔرِتھ پینٕچ آبٕچ بوتلہٕ اَنِو۔",
+      "answer": "۲"
+    },
+    {
+      "name": "Konkani",
+      "locale": "kok-IN",
+      "request": "म्हाका पिवपाच्या उदकाच्यो दोन बाटल्यो जायात।",
+      "missing": "म्हाका पिवपाच्या उदकाच्यो बाटल्यो जायात।",
+      "answer": "२"
+    },
+    {
+      "name": "Maithili",
+      "locale": "mai-IN",
+      "request": "हमरा पीबाक पानिक दू बोतल चाही।",
+      "missing": "हमरा पीबाक पानिक बोतल चाही।",
+      "answer": "२"
+    },
+    {
+      "name": "Malayalam",
+      "locale": "ml-IN",
+      "request": "എനിക്ക് രണ്ട് കുപ്പി കുടിവെള്ളം വേണം.",
+      "missing": "എനിക്ക് കുപ്പി കുടിവെള്ളം വേണം.",
+      "answer": "രണ്ട്"
+    },
+    {
+      "name": "Manipuri",
+      "locale": "mni-IN",
+      "request": "ꯑꯩꯉꯣꯟꯗ ꯊꯛꯅꯕ ꯏꯁꯤꯡ ꯕꯣꯇꯜ ꯲ ꯄꯨꯕꯤꯌꯨ꯫",
+      "missing": "ꯑꯩꯉꯣꯟꯗ ꯊꯛꯅꯕ ꯏꯁꯤꯡ ꯕꯣꯇꯜ ꯄꯨꯕꯤꯌꯨ꯫",
+      "answer": "꯲"
+    },
+    {
+      "name": "Marathi",
+      "locale": "mr-IN",
+      "request": "मला पिण्याच्या पाण्याच्या दोन बाटल्या हव्या आहेत.",
+      "missing": "मला पिण्याच्या पाण्याच्या बाटल्या हव्या आहेत.",
+      "answer": "दोन"
+    },
+    {
+      "name": "Nepali",
+      "locale": "ne-IN",
+      "request": "मलाई पिउने पानीका दुई बोतल चाहिन्छ।",
+      "missing": "मलाई पिउने पानीका बोतल चाहिन्छ।",
+      "answer": "दुई"
+    },
+    {
+      "name": "Odia",
+      "locale": "or-IN",
+      "request": "ମୋତେ ପିଇବା ପାଣିର ଦୁଇଟି ବୋତଲ ଦରକାର।",
+      "missing": "ମୋତେ ପିଇବା ପାଣିର ବୋତଲ ଦରକାର।",
+      "answer": "ଦୁଇ"
+    },
+    {
+      "name": "Punjabi",
+      "locale": "pa-IN",
+      "request": "ਮੈਨੂੰ ਪੀਣ ਵਾਲੇ ਪਾਣੀ ਦੀਆਂ ਦੋ ਬੋਤਲਾਂ ਚਾਹੀਦੀਆਂ ਹਨ।",
+      "missing": "ਮੈਨੂੰ ਪੀਣ ਵਾਲੇ ਪਾਣੀ ਦੀਆਂ ਬੋਤਲਾਂ ਚਾਹੀਦੀਆਂ ਹਨ।",
+      "answer": "ਦੋ"
+    },
+    {
+      "name": "Sanskrit",
+      "locale": "sa-IN",
+      "request": "मह्यं पेयजलस्य द्वे कूप्यौ आनयतु।",
+      "missing": "मह्यं पेयजलस्य कूप्यः आनयतु।",
+      "answer": "२"
+    },
+    {
+      "name": "Santali",
+      "locale": "sat-IN",
+      "request": "ᱤᱧ ᱫᱚ ᱫᱟᱜ ᱵᱚᱛᱚᱞ ᱒ ᱥᱟᱱᱟᱭᱮᱫ ᱠᱟᱱᱟᱹ",
+      "missing": "ᱤᱧ ᱫᱚ ᱫᱟᱜ ᱵᱚᱛᱚᱞ ᱥᱟᱱᱟᱭᱮᱫ ᱠᱟᱱᱟᱹ",
+      "answer": "᱒"
+    },
+    {
+      "name": "Sindhi",
+      "locale": "sd-IN",
+      "request": "مون کي پيئڻ جي پاڻي جون ٻه بوتلون گهرجن.",
+      "missing": "مون کي پيئڻ جي پاڻي جون بوتلون گهرجن.",
+      "answer": "۲"
+    },
+    {
+      "name": "Tamil",
+      "locale": "ta-IN",
+      "request": "எனக்கு இரண்டு குடிநீர் பாட்டில்கள் வேண்டும்.",
+      "missing": "எனக்கு குடிநீர் பாட்டில்கள் வேண்டும்.",
+      "answer": "இரண்டு"
+    },
+    {
+      "name": "Telugu",
+      "locale": "te-IN",
+      "request": "నాకు రెండు తాగునీటి సీసాలు కావాలి.",
+      "missing": "నాకు తాగునీటి సీసాలు కావాలి.",
+      "answer": "రెండు"
+    },
+    {
+      "name": "Urdu",
+      "locale": "ur-IN",
+      "request": "مجھے پینے کے پانی کی دو بوتلیں چاہئیں۔",
+      "missing": "مجھے پینے کے پانی کی بوتلیں چاہئیں۔",
+      "answer": "دو"
+    },
+    {
+      "name": "Spanish",
+      "locale": "es-ES",
+      "request": "Necesito dos botellas de agua potable.",
+      "missing": "Necesito botellas de agua potable.",
+      "answer": "2"
+    },
+    {
+      "name": "Arabic",
+      "locale": "ar-SA",
+      "request": "أحتاج إلى زجاجتين من مياه الشرب.",
+      "missing": "أحتاج إلى زجاجات مياه الشرب.",
+      "answer": "٢"
+    },
+    {
+      "name": "Hinglish",
+      "locale": "hi-IN",
+      "request": "Bhai do drinking water bottles bhej do.",
+      "missing": "Bhai drinking water bottles bhej do.",
+      "answer": "do",
+      "audio_text": "भाई दो drinking water bottles भेज दो।"
+    }
+  ]
+}

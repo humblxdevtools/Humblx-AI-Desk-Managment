@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1230" height="805" viewBox="0 0 1230 805" role="img" aria-label="ERD | SLA, notifications and policies">
+<title>ERD | SLA, notifications and policies</title>
+<defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0 0 L8 3 L0 6 z" fill="#84958D"/></marker></defs>
+<rect width="1230" height="805" fill="#F8FAF8"/>
+<text x="46" y="48" font-size="12" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="700">DESKFIREWORK.AI  /  PRODUCT REFERENCE</text>
+<text x="46" y="83" font-size="30" fill="#172B26" font-family="Inter, Segoe UI, sans-serif" font-weight="700">ERD | SLA, notifications and policies</text>
+<text x="46" y="108" font-size="15" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">Site policies are versioned and do not create approval or delivery evidence by themselves.</text>
+<text x="1100" y="778" font-size="12" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="700">09 / 09</text>
+<text x="46" y="731" font-size="14" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">Delivery uses the active matching site role and rechecks the source event. A successful in-app receipt is distinct from runner</text>
+<text x="46" y="751" font-size="14" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">acknowledgement.</text>
+<polyline points="348,189 459,189" fill="none" stroke="#84958D" stroke-width="1.7" marker-end="url(#arrow)"/>
+<text x="395.7" y="181" font-size="11" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">1:N</text>
+<polyline points="761,189 872,189" fill="none" stroke="#84958D" stroke-width="1.7" marker-end="url(#arrow)"/>
+<text x="808.7" y="181" font-size="11" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">1:N</text>
+<polyline points="197,240 197,325" fill="none" stroke="#84958D" stroke-width="1.7" marker-end="url(#arrow)"/>
+<text x="205" y="284.5" font-size="11" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">policy</text>
+<polyline points="46,189 26,189 26,563 46,563" fill="none" stroke="#84958D" stroke-width="1.7" marker-end="url(#arrow)"/>
+<polyline points="872,213 820,213 820,400 761,400" fill="none" stroke="#84958D" stroke-width="1.7" marker-end="url(#arrow)"/>
+<polyline points="761,376 872,376" fill="none" stroke="#84958D" stroke-width="1.7" marker-end="url(#arrow)"/>
+<text x="798.3" y="368" font-size="11" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">enqueue</text>
+<polyline points="1023,427 1023,512" fill="none" stroke="#84958D" stroke-width="1.7" marker-end="url(#arrow)"/>
+<text x="1031" y="471.5" font-size="11" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">deliver</text>
+<polyline points="761,563 872,563" fill="none" stroke="#84958D" stroke-width="1.7" marker-end="url(#arrow)"/>
+<text x="808.7" y="555" font-size="11" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">1:N</text>
+<rect x="46" y="138" width="302" height="102" rx="13" fill="#EAF0F7" stroke="#A6BBCE" stroke-width="1.2"/>
+<text x="62" y="166" font-size="16" fill="#172B26" font-family="Inter, Segoe UI, sans-serif" font-weight="700">hospital_sites</text>
+<text x="62" y="192" font-size="13" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">PK id; owns policy rows</text>
+<text x="62" y="210" font-size="13" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">No hospital approval inferred</text>
+<rect x="459" y="138" width="302" height="102" rx="13" fill="#EAF0F7" stroke="#A6BBCE" stroke-width="1.2"/>
+<text x="475" y="166" font-size="16" fill="#172B26" font-family="Inter, Segoe UI, sans-serif" font-weight="700">ticket_sla_policies</text>
+<text x="475" y="192" font-size="13" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">Site/priority/version</text>
+<text x="475" y="210" font-size="13" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">Synthetic or approved config</text>
+<rect x="872" y="138" width="302" height="102" rx="13" fill="#EAF0F7" stroke="#A6BBCE" stroke-width="1.2"/>
+<text x="888" y="166" font-size="16" fill="#172B26" font-family="Inter, Segoe UI, sans-serif" font-weight="700">ticket_sla_cycles</text>
+<text x="888" y="192" font-size="13" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">FK ticket and policy snapshot</text>
+<text x="888" y="210" font-size="13" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">Response/resolution timeline</text>
+<rect x="46" y="325" width="302" height="102" rx="13" fill="#EAF0F7" stroke="#A6BBCE" stroke-width="1.2"/>
+<text x="62" y="353" font-size="16" fill="#172B26" font-family="Inter, Segoe UI, sans-serif" font-weight="700">hospital_recording_policies</text>
+<text x="62" y="379" font-size="13" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">Scope, notice, retention and holds</text>
+<text x="62" y="397" font-size="13" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">1:N recording audit events</text>
+<rect x="459" y="325" width="302" height="102" rx="13" fill="#EAF0F7" stroke="#A6BBCE" stroke-width="1.2"/>
+<text x="475" y="353" font-size="16" fill="#172B26" font-family="Inter, Segoe UI, sans-serif" font-weight="700">ticket_sla_events</text>
+<text x="475" y="379" font-size="13" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">FK cycle and request</text>
+<text x="475" y="397" font-size="13" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">Current due/paused policy checks</text>
+<rect x="872" y="325" width="302" height="102" rx="13" fill="#EAF0F7" stroke="#A6BBCE" stroke-width="1.2"/>
+<text x="888" y="353" font-size="16" fill="#172B26" font-family="Inter, Segoe UI, sans-serif" font-weight="700">delivery_outbox</text>
+<text x="888" y="379" font-size="13" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">Dedupe, availability and attempts</text>
+<text x="888" y="397" font-size="13" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">Mutually exclusive cancel/deliver</text>
+<rect x="46" y="512" width="302" height="102" rx="13" fill="#EAF0F7" stroke="#A6BBCE" stroke-width="1.2"/>
+<text x="62" y="540" font-size="16" fill="#172B26" font-family="Inter, Segoe UI, sans-serif" font-weight="700">hospital_caller_session_policies</text>
+<text x="62" y="566" font-size="13" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">Versioned idle duration</text>
+<text x="62" y="584" font-size="13" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">Caller-session policy audit events</text>
+<rect x="459" y="512" width="302" height="102" rx="13" fill="#EAF0F7" stroke="#A6BBCE" stroke-width="1.2"/>
+<text x="475" y="540" font-size="16" fill="#172B26" font-family="Inter, Segoe UI, sans-serif" font-weight="700">staff_accounts</text>
+<text x="475" y="566" font-size="13" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">Identity and site scope</text>
+<text x="475" y="584" font-size="13" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">One scoped staff feed</text>
+<rect x="872" y="512" width="302" height="102" rx="13" fill="#EAF0F7" stroke="#A6BBCE" stroke-width="1.2"/>
+<text x="888" y="540" font-size="16" fill="#172B26" font-family="Inter, Segoe UI, sans-serif" font-weight="700">staff_notifications</text>
+<text x="888" y="566" font-size="13" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">Scoped recipient and event data</text>
+<text x="888" y="584" font-size="13" fill="#475C54" font-family="Inter, Segoe UI, sans-serif" font-weight="400">Explicit recorded read time</text>
+</svg>

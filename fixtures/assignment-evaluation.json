@@ -1,0 +1,1558 @@
+{
+  "seed_id": "HOSPITAL-DECISION-BASELINE-V2",
+  "classification": "SYNTHETIC_DEMO_ONLY",
+  "usage": "OFFLINE_EVALUATION_ONLY_NOT_IMPORTED_BY_P4SEED",
+  "reference_time": "2026-10-27T12:00:00Z",
+  "site": {
+    "code": "p4-synthetic-demo",
+    "name": "P4 Synthetic Demo Hospital",
+    "timezone": "Asia/Kolkata"
+  },
+  "locations": [
+    {
+      "code": "MAIN-1",
+      "building": "Demo Main",
+      "floor": 1,
+      "zone": "MAIN-LOWER"
+    },
+    {
+      "code": "MAIN-2",
+      "building": "Demo Main",
+      "floor": 2,
+      "zone": "MAIN-LOWER"
+    },
+    {
+      "code": "MAIN-3",
+      "building": "Demo Main",
+      "floor": 3,
+      "zone": "MAIN-UPPER"
+    },
+    {
+      "code": "MAIN-4",
+      "building": "Demo Main",
+      "floor": 4,
+      "zone": "MAIN-UPPER"
+    },
+    {
+      "code": "EAST-1",
+      "building": "Demo East Wing",
+      "floor": 1,
+      "zone": "EAST"
+    },
+    {
+      "code": "EAST-2",
+      "building": "Demo East Wing",
+      "floor": 2,
+      "zone": "EAST"
+    },
+    {
+      "code": "ANNEX-1",
+      "building": "Demo Annex",
+      "floor": 1,
+      "zone": "ANNEX"
+    },
+    {
+      "code": "ANNEX-2",
+      "building": "Demo Annex",
+      "floor": 2,
+      "zone": "ANNEX"
+    }
+  ],
+  "teams": [
+    {
+      "code": "LINEN",
+      "name": "Synthetic Linen Team",
+      "services": [
+        "LINEN_DELIVERY"
+      ],
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "EAST",
+        "ANNEX"
+      ]
+    },
+    {
+      "code": "HOUSEKEEPING",
+      "name": "Synthetic Housekeeping Team",
+      "services": [
+        "HK_CLEAN",
+        "HK_SPILL_NON_HAZARDOUS",
+        "HK_ROOM_SUPPLY_DELIVERY"
+      ],
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "EAST",
+        "ANNEX"
+      ]
+    },
+    {
+      "code": "ENGINEERING",
+      "name": "Synthetic Engineering Team",
+      "services": [
+        "ENG_AC_REPAIR",
+        "ENG_PLUMBING"
+      ],
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "EAST",
+        "ANNEX"
+      ]
+    },
+    {
+      "code": "PORTER",
+      "name": "Synthetic Porter Team",
+      "services": [
+        "PORTER_EQUIPMENT",
+        "PORTER_TRANSFER"
+      ],
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "EAST",
+        "ANNEX"
+      ]
+    },
+    {
+      "code": "CLINICAL_SUPPORT",
+      "name": "Synthetic Clinical Support Team",
+      "services": [
+        "CLINICAL_REVIEW"
+      ],
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "EAST",
+        "ANNEX"
+      ]
+    },
+    {
+      "code": "BIOHAZARD",
+      "name": "Synthetic Biohazard Team",
+      "services": [
+        "HK_SPILL_BIO"
+      ],
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "EAST",
+        "ANNEX"
+      ]
+    },
+    {
+      "code": "ELECTRICAL",
+      "name": "Synthetic Electrical Team",
+      "services": [
+        "ENG_ELECTRICAL"
+      ],
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "EAST",
+        "ANNEX"
+      ]
+    },
+    {
+      "code": "IT_SUPPORT",
+      "name": "Synthetic IT Support Team",
+      "services": [
+        "IT_SUPPORT"
+      ],
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "EAST",
+        "ANNEX"
+      ]
+    }
+  ],
+  "services": [
+    {
+      "code": "LINEN_DELIVERY",
+      "team": "LINEN",
+      "skill": "LINEN_HANDLING",
+      "required_fields": [
+        "location",
+        "item",
+        "quantity"
+      ]
+    },
+    {
+      "code": "HK_CLEAN",
+      "team": "HOUSEKEEPING",
+      "skill": "ROOM_CLEANING",
+      "required_fields": [
+        "location",
+        "area"
+      ]
+    },
+    {
+      "code": "HK_SPILL_NON_HAZARDOUS",
+      "team": "HOUSEKEEPING",
+      "skill": "SPILL_CLEANUP",
+      "required_fields": [
+        "location",
+        "spill_type"
+      ]
+    },
+    {
+      "code": "HK_SPILL_BIO",
+      "team": "BIOHAZARD",
+      "skill": "BIOHAZARD_RESPONSE",
+      "required_fields": [
+        "location",
+        "hazard_review"
+      ]
+    },
+    {
+      "code": "ENG_AC_REPAIR",
+      "team": "ENGINEERING",
+      "skill": "HVAC",
+      "required_fields": [
+        "location",
+        "equipment"
+      ]
+    },
+    {
+      "code": "ENG_PLUMBING",
+      "team": "ENGINEERING",
+      "skill": "PLUMBING",
+      "required_fields": [
+        "location",
+        "equipment"
+      ]
+    },
+    {
+      "code": "ENG_ELECTRICAL",
+      "display_name": "Electrical maintenance",
+      "team": "ELECTRICAL",
+      "skill": "ELECTRICAL",
+      "required_fields": [
+        "location",
+        "equipment"
+      ]
+    },
+    {
+      "code": "PORTER_EQUIPMENT",
+      "team": "PORTER",
+      "skill": "EQUIPMENT_TRANSPORT",
+      "required_fields": [
+        "location",
+        "item"
+      ]
+    },
+    {
+      "code": "PORTER_TRANSFER",
+      "team": "PORTER",
+      "skill": "PATIENT_TRANSFER",
+      "required_fields": [
+        "origin",
+        "destination"
+      ]
+    },
+    {
+      "code": "CLINICAL_REVIEW",
+      "team": "CLINICAL_SUPPORT",
+      "skill": "CLINICAL_REVIEW",
+      "required_fields": [
+        "location",
+        "human_review"
+      ]
+    },
+    {
+      "code": "HK_ROOM_SUPPLY_DELIVERY",
+      "display_name": "Room supply delivery",
+      "team": "HOUSEKEEPING",
+      "skill": "ROOM_SUPPLY_DELIVERY",
+      "required_fields": [
+        "location",
+        "item",
+        "quantity"
+      ]
+    },
+    {
+      "code": "IT_SUPPORT",
+      "display_name": "IT support",
+      "team": "IT_SUPPORT",
+      "skill": "IT_SUPPORT",
+      "required_fields": [
+        "location",
+        "equipment_or_service"
+      ]
+    }
+  ],
+  "staff": [
+    {
+      "id": "LINEN-V2-1",
+      "name": "Scenario Linen primary",
+      "role": "RUNNER",
+      "team": "LINEN",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "EAST",
+        "ANNEX"
+      ],
+      "skills": [
+        "LINEN_HANDLING"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 10,
+      "capacity": 4,
+      "reserved": 0,
+      "workload_minutes": 0,
+      "fairness_assignments_7d": 0
+    },
+    {
+      "id": "LINEN-V2-2",
+      "name": "Scenario Linen relief",
+      "role": "RUNNER",
+      "team": "LINEN",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "EAST",
+        "ANNEX"
+      ],
+      "skills": [
+        "LINEN_HANDLING"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 10,
+      "capacity": 4,
+      "reserved": 0,
+      "workload_minutes": 0,
+      "fairness_assignments_7d": 0
+    },
+    {
+      "id": "HOUSEKEEPING-V2-1",
+      "name": "Scenario Housekeeping primary",
+      "role": "RUNNER",
+      "team": "HOUSEKEEPING",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "EAST",
+        "ANNEX"
+      ],
+      "skills": [
+        "ROOM_CLEANING",
+        "SPILL_CLEANUP",
+        "ROOM_SUPPLY_DELIVERY"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 10,
+      "capacity": 4,
+      "reserved": 0,
+      "workload_minutes": 0,
+      "fairness_assignments_7d": 0
+    },
+    {
+      "id": "HOUSEKEEPING-V2-2",
+      "name": "Scenario Housekeeping relief",
+      "role": "RUNNER",
+      "team": "HOUSEKEEPING",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "EAST",
+        "ANNEX"
+      ],
+      "skills": [
+        "ROOM_CLEANING",
+        "SPILL_CLEANUP",
+        "ROOM_SUPPLY_DELIVERY"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 10,
+      "capacity": 4,
+      "reserved": 0,
+      "workload_minutes": 0,
+      "fairness_assignments_7d": 0
+    },
+    {
+      "id": "ENGINEERING-V2-1",
+      "name": "Scenario Engineering primary",
+      "role": "RUNNER",
+      "team": "ENGINEERING",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "EAST",
+        "ANNEX"
+      ],
+      "skills": [
+        "HVAC",
+        "PLUMBING"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 10,
+      "capacity": 4,
+      "reserved": 0,
+      "workload_minutes": 0,
+      "fairness_assignments_7d": 0
+    },
+    {
+      "id": "ENGINEERING-V2-2",
+      "name": "Scenario Engineering relief",
+      "role": "RUNNER",
+      "team": "ENGINEERING",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "EAST",
+        "ANNEX"
+      ],
+      "skills": [
+        "HVAC",
+        "PLUMBING"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 10,
+      "capacity": 4,
+      "reserved": 0,
+      "workload_minutes": 0,
+      "fairness_assignments_7d": 0
+    },
+    {
+      "id": "PORTER-V2-1",
+      "name": "Scenario Porter primary",
+      "role": "RUNNER",
+      "team": "PORTER",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "EAST",
+        "ANNEX"
+      ],
+      "skills": [
+        "EQUIPMENT_TRANSPORT",
+        "PATIENT_TRANSFER"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 10,
+      "capacity": 4,
+      "reserved": 0,
+      "workload_minutes": 0,
+      "fairness_assignments_7d": 0
+    },
+    {
+      "id": "PORTER-V2-2",
+      "name": "Scenario Porter relief",
+      "role": "RUNNER",
+      "team": "PORTER",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "EAST",
+        "ANNEX"
+      ],
+      "skills": [
+        "EQUIPMENT_TRANSPORT",
+        "PATIENT_TRANSFER"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 10,
+      "capacity": 4,
+      "reserved": 0,
+      "workload_minutes": 0,
+      "fairness_assignments_7d": 0
+    },
+    {
+      "id": "CLINICAL_SUPPORT-V2-1",
+      "name": "Scenario Clinical support primary",
+      "role": "RUNNER",
+      "team": "CLINICAL_SUPPORT",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "EAST",
+        "ANNEX"
+      ],
+      "skills": [
+        "CLINICAL_REVIEW"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 10,
+      "capacity": 4,
+      "reserved": 0,
+      "workload_minutes": 0,
+      "fairness_assignments_7d": 0
+    },
+    {
+      "id": "CLINICAL_SUPPORT-V2-2",
+      "name": "Scenario Clinical support relief",
+      "role": "RUNNER",
+      "team": "CLINICAL_SUPPORT",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "EAST",
+        "ANNEX"
+      ],
+      "skills": [
+        "CLINICAL_REVIEW"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 10,
+      "capacity": 4,
+      "reserved": 0,
+      "workload_minutes": 0,
+      "fairness_assignments_7d": 0
+    },
+    {
+      "id": "BIOHAZARD-V2-1",
+      "name": "Scenario Biohazard primary",
+      "role": "RUNNER",
+      "team": "BIOHAZARD",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "EAST",
+        "ANNEX"
+      ],
+      "skills": [
+        "BIOHAZARD_RESPONSE"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 10,
+      "capacity": 4,
+      "reserved": 0,
+      "workload_minutes": 0,
+      "fairness_assignments_7d": 0
+    },
+    {
+      "id": "BIOHAZARD-V2-2",
+      "name": "Scenario Biohazard relief",
+      "role": "RUNNER",
+      "team": "BIOHAZARD",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "EAST",
+        "ANNEX"
+      ],
+      "skills": [
+        "BIOHAZARD_RESPONSE"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 10,
+      "capacity": 4,
+      "reserved": 0,
+      "workload_minutes": 0,
+      "fairness_assignments_7d": 0
+    },
+    {
+      "id": "ELECTRICAL-V2-1",
+      "name": "Scenario ELECTRICAL primary",
+      "role": "RUNNER",
+      "team": "ELECTRICAL",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "EAST",
+        "ANNEX"
+      ],
+      "skills": [
+        "ELECTRICAL"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 10,
+      "capacity": 4,
+      "reserved": 0,
+      "workload_minutes": 0,
+      "fairness_assignments_7d": 0
+    },
+    {
+      "id": "ELECTRICAL-V2-2",
+      "name": "Scenario ELECTRICAL relief",
+      "role": "RUNNER",
+      "team": "ELECTRICAL",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "EAST",
+        "ANNEX"
+      ],
+      "skills": [
+        "ELECTRICAL"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 10,
+      "capacity": 4,
+      "reserved": 0,
+      "workload_minutes": 0,
+      "fairness_assignments_7d": 0
+    },
+    {
+      "id": "IT_SUPPORT-V2-1",
+      "name": "Scenario IT_SUPPORT primary",
+      "role": "RUNNER",
+      "team": "IT_SUPPORT",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "EAST",
+        "ANNEX"
+      ],
+      "skills": [
+        "IT_SUPPORT"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 10,
+      "capacity": 4,
+      "reserved": 0,
+      "workload_minutes": 0,
+      "fairness_assignments_7d": 0
+    },
+    {
+      "id": "IT_SUPPORT-V2-2",
+      "name": "Scenario IT_SUPPORT relief",
+      "role": "RUNNER",
+      "team": "IT_SUPPORT",
+      "site": "p4-synthetic-demo",
+      "zones": [
+        "MAIN-LOWER",
+        "MAIN-UPPER",
+        "EAST",
+        "ANNEX"
+      ],
+      "skills": [
+        "IT_SUPPORT"
+      ],
+      "shift": "ON_DUTY",
+      "active": true,
+      "heartbeat_seconds": 10,
+      "capacity": 4,
+      "reserved": 0,
+      "workload_minutes": 0,
+      "fairness_assignments_7d": 0
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "COV-LINEN_DELIVERY-MAIN-LOWER",
+      "kind": "AUTOMATIC",
+      "service": "LINEN_DELIVERY",
+      "location": "MAIN-1",
+      "requires_human_review": false,
+      "expected_owner": "LINEN-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-LINEN_DELIVERY-MAIN-UPPER",
+      "kind": "AUTOMATIC",
+      "service": "LINEN_DELIVERY",
+      "location": "MAIN-3",
+      "requires_human_review": false,
+      "expected_owner": "LINEN-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-LINEN_DELIVERY-EAST",
+      "kind": "AUTOMATIC",
+      "service": "LINEN_DELIVERY",
+      "location": "EAST-1",
+      "requires_human_review": false,
+      "expected_owner": "LINEN-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-LINEN_DELIVERY-ANNEX",
+      "kind": "AUTOMATIC",
+      "service": "LINEN_DELIVERY",
+      "location": "ANNEX-1",
+      "requires_human_review": false,
+      "expected_owner": "LINEN-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-HK_CLEAN-MAIN-LOWER",
+      "kind": "AUTOMATIC",
+      "service": "HK_CLEAN",
+      "location": "MAIN-1",
+      "requires_human_review": false,
+      "expected_owner": "HOUSEKEEPING-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-HK_CLEAN-MAIN-UPPER",
+      "kind": "AUTOMATIC",
+      "service": "HK_CLEAN",
+      "location": "MAIN-3",
+      "requires_human_review": false,
+      "expected_owner": "HOUSEKEEPING-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-HK_CLEAN-EAST",
+      "kind": "AUTOMATIC",
+      "service": "HK_CLEAN",
+      "location": "EAST-1",
+      "requires_human_review": false,
+      "expected_owner": "HOUSEKEEPING-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-HK_CLEAN-ANNEX",
+      "kind": "AUTOMATIC",
+      "service": "HK_CLEAN",
+      "location": "ANNEX-1",
+      "requires_human_review": false,
+      "expected_owner": "HOUSEKEEPING-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-HK_SPILL_NON_HAZARDOUS-MAIN-LOWER",
+      "kind": "AUTOMATIC",
+      "service": "HK_SPILL_NON_HAZARDOUS",
+      "location": "MAIN-1",
+      "requires_human_review": false,
+      "expected_owner": "HOUSEKEEPING-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-HK_SPILL_NON_HAZARDOUS-MAIN-UPPER",
+      "kind": "AUTOMATIC",
+      "service": "HK_SPILL_NON_HAZARDOUS",
+      "location": "MAIN-3",
+      "requires_human_review": false,
+      "expected_owner": "HOUSEKEEPING-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-HK_SPILL_NON_HAZARDOUS-EAST",
+      "kind": "AUTOMATIC",
+      "service": "HK_SPILL_NON_HAZARDOUS",
+      "location": "EAST-1",
+      "requires_human_review": false,
+      "expected_owner": "HOUSEKEEPING-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-HK_SPILL_NON_HAZARDOUS-ANNEX",
+      "kind": "AUTOMATIC",
+      "service": "HK_SPILL_NON_HAZARDOUS",
+      "location": "ANNEX-1",
+      "requires_human_review": false,
+      "expected_owner": "HOUSEKEEPING-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-HK_SPILL_BIO-MAIN-LOWER",
+      "kind": "AUTOMATIC",
+      "service": "HK_SPILL_BIO",
+      "location": "MAIN-1",
+      "requires_human_review": true,
+      "expected_owner": "BIOHAZARD-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-HK_SPILL_BIO-MAIN-UPPER",
+      "kind": "AUTOMATIC",
+      "service": "HK_SPILL_BIO",
+      "location": "MAIN-3",
+      "requires_human_review": true,
+      "expected_owner": "BIOHAZARD-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-HK_SPILL_BIO-EAST",
+      "kind": "AUTOMATIC",
+      "service": "HK_SPILL_BIO",
+      "location": "EAST-1",
+      "requires_human_review": true,
+      "expected_owner": "BIOHAZARD-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-HK_SPILL_BIO-ANNEX",
+      "kind": "AUTOMATIC",
+      "service": "HK_SPILL_BIO",
+      "location": "ANNEX-1",
+      "requires_human_review": true,
+      "expected_owner": "BIOHAZARD-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-ENG_AC_REPAIR-MAIN-LOWER",
+      "kind": "AUTOMATIC",
+      "service": "ENG_AC_REPAIR",
+      "location": "MAIN-1",
+      "requires_human_review": false,
+      "expected_owner": "ENGINEERING-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-ENG_AC_REPAIR-MAIN-UPPER",
+      "kind": "AUTOMATIC",
+      "service": "ENG_AC_REPAIR",
+      "location": "MAIN-3",
+      "requires_human_review": false,
+      "expected_owner": "ENGINEERING-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-ENG_AC_REPAIR-EAST",
+      "kind": "AUTOMATIC",
+      "service": "ENG_AC_REPAIR",
+      "location": "EAST-1",
+      "requires_human_review": false,
+      "expected_owner": "ENGINEERING-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-ENG_AC_REPAIR-ANNEX",
+      "kind": "AUTOMATIC",
+      "service": "ENG_AC_REPAIR",
+      "location": "ANNEX-1",
+      "requires_human_review": false,
+      "expected_owner": "ENGINEERING-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-ENG_PLUMBING-MAIN-LOWER",
+      "kind": "AUTOMATIC",
+      "service": "ENG_PLUMBING",
+      "location": "MAIN-1",
+      "requires_human_review": false,
+      "expected_owner": "ENGINEERING-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-ENG_PLUMBING-MAIN-UPPER",
+      "kind": "AUTOMATIC",
+      "service": "ENG_PLUMBING",
+      "location": "MAIN-3",
+      "requires_human_review": false,
+      "expected_owner": "ENGINEERING-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-ENG_PLUMBING-EAST",
+      "kind": "AUTOMATIC",
+      "service": "ENG_PLUMBING",
+      "location": "EAST-1",
+      "requires_human_review": false,
+      "expected_owner": "ENGINEERING-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-ENG_PLUMBING-ANNEX",
+      "kind": "AUTOMATIC",
+      "service": "ENG_PLUMBING",
+      "location": "ANNEX-1",
+      "requires_human_review": false,
+      "expected_owner": "ENGINEERING-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-ENG_ELECTRICAL-MAIN-LOWER",
+      "kind": "AUTOMATIC",
+      "service": "ENG_ELECTRICAL",
+      "location": "MAIN-1",
+      "requires_human_review": false,
+      "expected_owner": "ELECTRICAL-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-ENG_ELECTRICAL-MAIN-UPPER",
+      "kind": "AUTOMATIC",
+      "service": "ENG_ELECTRICAL",
+      "location": "MAIN-3",
+      "requires_human_review": false,
+      "expected_owner": "ELECTRICAL-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-ENG_ELECTRICAL-EAST",
+      "kind": "AUTOMATIC",
+      "service": "ENG_ELECTRICAL",
+      "location": "EAST-1",
+      "requires_human_review": false,
+      "expected_owner": "ELECTRICAL-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-ENG_ELECTRICAL-ANNEX",
+      "kind": "AUTOMATIC",
+      "service": "ENG_ELECTRICAL",
+      "location": "ANNEX-1",
+      "requires_human_review": false,
+      "expected_owner": "ELECTRICAL-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-PORTER_EQUIPMENT-MAIN-LOWER",
+      "kind": "AUTOMATIC",
+      "service": "PORTER_EQUIPMENT",
+      "location": "MAIN-1",
+      "requires_human_review": false,
+      "expected_owner": "PORTER-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-PORTER_EQUIPMENT-MAIN-UPPER",
+      "kind": "AUTOMATIC",
+      "service": "PORTER_EQUIPMENT",
+      "location": "MAIN-3",
+      "requires_human_review": false,
+      "expected_owner": "PORTER-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-PORTER_EQUIPMENT-EAST",
+      "kind": "AUTOMATIC",
+      "service": "PORTER_EQUIPMENT",
+      "location": "EAST-1",
+      "requires_human_review": false,
+      "expected_owner": "PORTER-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-PORTER_EQUIPMENT-ANNEX",
+      "kind": "AUTOMATIC",
+      "service": "PORTER_EQUIPMENT",
+      "location": "ANNEX-1",
+      "requires_human_review": false,
+      "expected_owner": "PORTER-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-PORTER_TRANSFER-MAIN-LOWER",
+      "kind": "AUTOMATIC",
+      "service": "PORTER_TRANSFER",
+      "location": "MAIN-1",
+      "requires_human_review": false,
+      "expected_owner": "PORTER-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-PORTER_TRANSFER-MAIN-UPPER",
+      "kind": "AUTOMATIC",
+      "service": "PORTER_TRANSFER",
+      "location": "MAIN-3",
+      "requires_human_review": false,
+      "expected_owner": "PORTER-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-PORTER_TRANSFER-EAST",
+      "kind": "AUTOMATIC",
+      "service": "PORTER_TRANSFER",
+      "location": "EAST-1",
+      "requires_human_review": false,
+      "expected_owner": "PORTER-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-PORTER_TRANSFER-ANNEX",
+      "kind": "AUTOMATIC",
+      "service": "PORTER_TRANSFER",
+      "location": "ANNEX-1",
+      "requires_human_review": false,
+      "expected_owner": "PORTER-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-CLINICAL_REVIEW-MAIN-LOWER",
+      "kind": "AUTOMATIC",
+      "service": "CLINICAL_REVIEW",
+      "location": "MAIN-1",
+      "requires_human_review": true,
+      "expected_owner": "CLINICAL_SUPPORT-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-CLINICAL_REVIEW-MAIN-UPPER",
+      "kind": "AUTOMATIC",
+      "service": "CLINICAL_REVIEW",
+      "location": "MAIN-3",
+      "requires_human_review": true,
+      "expected_owner": "CLINICAL_SUPPORT-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-CLINICAL_REVIEW-EAST",
+      "kind": "AUTOMATIC",
+      "service": "CLINICAL_REVIEW",
+      "location": "EAST-1",
+      "requires_human_review": true,
+      "expected_owner": "CLINICAL_SUPPORT-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-CLINICAL_REVIEW-ANNEX",
+      "kind": "AUTOMATIC",
+      "service": "CLINICAL_REVIEW",
+      "location": "ANNEX-1",
+      "requires_human_review": true,
+      "expected_owner": "CLINICAL_SUPPORT-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "NEG-INACTIVE",
+      "kind": "AUTOMATIC",
+      "service": "HK_SPILL_NON_HAZARDOUS",
+      "location": "ANNEX-1",
+      "overrides": [
+        {
+          "staff_id": "HOUSEKEEPING-V2-1",
+          "patch": {
+            "active": false
+          }
+        },
+        {
+          "staff_id": "HOUSEKEEPING-V2-2",
+          "patch": {
+            "active": false
+          }
+        }
+      ],
+      "expected_owner": "UNASSIGNED",
+      "excluded": {
+        "HOUSEKEEPING-V2-1": "INACTIVE",
+        "HOUSEKEEPING-V2-2": "INACTIVE"
+      }
+    },
+    {
+      "id": "NEG-WRONG_ROLE",
+      "kind": "AUTOMATIC",
+      "service": "HK_SPILL_NON_HAZARDOUS",
+      "location": "ANNEX-1",
+      "overrides": [
+        {
+          "staff_id": "HOUSEKEEPING-V2-1",
+          "patch": {
+            "role": "ADMIN"
+          }
+        },
+        {
+          "staff_id": "HOUSEKEEPING-V2-2",
+          "patch": {
+            "role": "ADMIN"
+          }
+        }
+      ],
+      "expected_owner": "UNASSIGNED",
+      "excluded": {
+        "HOUSEKEEPING-V2-1": "ROLE_MISMATCH",
+        "HOUSEKEEPING-V2-2": "ROLE_MISMATCH"
+      }
+    },
+    {
+      "id": "NEG-WRONG_SITE",
+      "kind": "AUTOMATIC",
+      "service": "HK_SPILL_NON_HAZARDOUS",
+      "location": "ANNEX-1",
+      "overrides": [
+        {
+          "staff_id": "HOUSEKEEPING-V2-1",
+          "patch": {
+            "site": "other-synthetic"
+          }
+        },
+        {
+          "staff_id": "HOUSEKEEPING-V2-2",
+          "patch": {
+            "site": "other-synthetic"
+          }
+        }
+      ],
+      "expected_owner": "UNASSIGNED",
+      "excluded": {
+        "HOUSEKEEPING-V2-1": "SITE_MISMATCH",
+        "HOUSEKEEPING-V2-2": "SITE_MISMATCH"
+      }
+    },
+    {
+      "id": "NEG-WRONG_TEAM",
+      "kind": "AUTOMATIC",
+      "service": "HK_SPILL_NON_HAZARDOUS",
+      "location": "ANNEX-1",
+      "overrides": [
+        {
+          "staff_id": "HOUSEKEEPING-V2-1",
+          "patch": {
+            "team": "LINEN"
+          }
+        },
+        {
+          "staff_id": "HOUSEKEEPING-V2-2",
+          "patch": {
+            "team": "LINEN"
+          }
+        }
+      ],
+      "expected_owner": "UNASSIGNED",
+      "excluded": {
+        "HOUSEKEEPING-V2-1": "TEAM_MISMATCH",
+        "HOUSEKEEPING-V2-2": "TEAM_MISMATCH"
+      }
+    },
+    {
+      "id": "NEG-WRONG_ZONE",
+      "kind": "AUTOMATIC",
+      "service": "HK_SPILL_NON_HAZARDOUS",
+      "location": "ANNEX-1",
+      "overrides": [
+        {
+          "staff_id": "HOUSEKEEPING-V2-1",
+          "patch": {
+            "zones": [
+              "EAST"
+            ]
+          }
+        },
+        {
+          "staff_id": "HOUSEKEEPING-V2-2",
+          "patch": {
+            "zones": [
+              "EAST"
+            ]
+          }
+        }
+      ],
+      "expected_owner": "UNASSIGNED",
+      "excluded": {
+        "HOUSEKEEPING-V2-1": "ZONE_MISMATCH",
+        "HOUSEKEEPING-V2-2": "ZONE_MISMATCH"
+      }
+    },
+    {
+      "id": "NEG-MISSING_SKILL",
+      "kind": "AUTOMATIC",
+      "service": "HK_SPILL_NON_HAZARDOUS",
+      "location": "ANNEX-1",
+      "overrides": [
+        {
+          "staff_id": "HOUSEKEEPING-V2-1",
+          "patch": {
+            "skills": [
+              "ROOM_CLEANING"
+            ]
+          }
+        },
+        {
+          "staff_id": "HOUSEKEEPING-V2-2",
+          "patch": {
+            "skills": [
+              "ROOM_CLEANING"
+            ]
+          }
+        }
+      ],
+      "expected_owner": "UNASSIGNED",
+      "excluded": {
+        "HOUSEKEEPING-V2-1": "SKILL_MISMATCH",
+        "HOUSEKEEPING-V2-2": "SKILL_MISMATCH"
+      }
+    },
+    {
+      "id": "NEG-FUTURE_SKILL",
+      "kind": "AUTOMATIC",
+      "service": "HK_SPILL_NON_HAZARDOUS",
+      "location": "ANNEX-1",
+      "overrides": [
+        {
+          "staff_id": "HOUSEKEEPING-V2-1",
+          "patch": {
+            "skill_valid_from": "2026-10-28T00:00:00Z"
+          }
+        },
+        {
+          "staff_id": "HOUSEKEEPING-V2-2",
+          "patch": {
+            "skill_valid_from": "2026-10-28T00:00:00Z"
+          }
+        }
+      ],
+      "expected_owner": "UNASSIGNED",
+      "excluded": {
+        "HOUSEKEEPING-V2-1": "SKILL_NOT_YET_VALID",
+        "HOUSEKEEPING-V2-2": "SKILL_NOT_YET_VALID"
+      }
+    },
+    {
+      "id": "NEG-EXPIRED_SKILL",
+      "kind": "AUTOMATIC",
+      "service": "HK_SPILL_NON_HAZARDOUS",
+      "location": "ANNEX-1",
+      "overrides": [
+        {
+          "staff_id": "HOUSEKEEPING-V2-1",
+          "patch": {
+            "skill_valid_until": "2026-10-26T00:00:00Z"
+          }
+        },
+        {
+          "staff_id": "HOUSEKEEPING-V2-2",
+          "patch": {
+            "skill_valid_until": "2026-10-26T00:00:00Z"
+          }
+        }
+      ],
+      "expected_owner": "UNASSIGNED",
+      "excluded": {
+        "HOUSEKEEPING-V2-1": "SKILL_EXPIRED",
+        "HOUSEKEEPING-V2-2": "SKILL_EXPIRED"
+      }
+    },
+    {
+      "id": "NEG-EXPIRES_NOW",
+      "kind": "AUTOMATIC",
+      "service": "HK_SPILL_NON_HAZARDOUS",
+      "location": "ANNEX-1",
+      "overrides": [
+        {
+          "staff_id": "HOUSEKEEPING-V2-1",
+          "patch": {
+            "skill_valid_until": "2026-10-27T12:00:00Z"
+          }
+        },
+        {
+          "staff_id": "HOUSEKEEPING-V2-2",
+          "patch": {
+            "skill_valid_until": "2026-10-27T12:00:00Z"
+          }
+        }
+      ],
+      "expected_owner": "UNASSIGNED",
+      "excluded": {
+        "HOUSEKEEPING-V2-1": "SKILL_EXPIRED",
+        "HOUSEKEEPING-V2-2": "SKILL_EXPIRED"
+      }
+    },
+    {
+      "id": "NEG-BREAK",
+      "kind": "AUTOMATIC",
+      "service": "HK_SPILL_NON_HAZARDOUS",
+      "location": "ANNEX-1",
+      "overrides": [
+        {
+          "staff_id": "HOUSEKEEPING-V2-1",
+          "patch": {
+            "shift": "BREAK"
+          }
+        },
+        {
+          "staff_id": "HOUSEKEEPING-V2-2",
+          "patch": {
+            "shift": "BREAK"
+          }
+        }
+      ],
+      "expected_owner": "UNASSIGNED",
+      "excluded": {
+        "HOUSEKEEPING-V2-1": "ON_BREAK",
+        "HOUSEKEEPING-V2-2": "ON_BREAK"
+      }
+    },
+    {
+      "id": "NEG-OFF_DUTY",
+      "kind": "AUTOMATIC",
+      "service": "HK_SPILL_NON_HAZARDOUS",
+      "location": "ANNEX-1",
+      "overrides": [
+        {
+          "staff_id": "HOUSEKEEPING-V2-1",
+          "patch": {
+            "shift": "OFF_DUTY"
+          }
+        },
+        {
+          "staff_id": "HOUSEKEEPING-V2-2",
+          "patch": {
+            "shift": "OFF_DUTY"
+          }
+        }
+      ],
+      "expected_owner": "UNASSIGNED",
+      "excluded": {
+        "HOUSEKEEPING-V2-1": "OFF_DUTY",
+        "HOUSEKEEPING-V2-2": "OFF_DUTY"
+      }
+    },
+    {
+      "id": "NEG-STALE",
+      "kind": "AUTOMATIC",
+      "service": "HK_SPILL_NON_HAZARDOUS",
+      "location": "ANNEX-1",
+      "overrides": [
+        {
+          "staff_id": "HOUSEKEEPING-V2-1",
+          "patch": {
+            "heartbeat_seconds": 121
+          }
+        },
+        {
+          "staff_id": "HOUSEKEEPING-V2-2",
+          "patch": {
+            "heartbeat_seconds": 121
+          }
+        }
+      ],
+      "expected_owner": "UNASSIGNED",
+      "excluded": {
+        "HOUSEKEEPING-V2-1": "STALE_HEARTBEAT",
+        "HOUSEKEEPING-V2-2": "STALE_HEARTBEAT"
+      }
+    },
+    {
+      "id": "NEG-FULL",
+      "kind": "AUTOMATIC",
+      "service": "HK_SPILL_NON_HAZARDOUS",
+      "location": "ANNEX-1",
+      "overrides": [
+        {
+          "staff_id": "HOUSEKEEPING-V2-1",
+          "patch": {
+            "reserved": 4
+          }
+        },
+        {
+          "staff_id": "HOUSEKEEPING-V2-2",
+          "patch": {
+            "reserved": 4
+          }
+        }
+      ],
+      "expected_owner": "UNASSIGNED",
+      "excluded": {
+        "HOUSEKEEPING-V2-1": "CAPACITY_FULL",
+        "HOUSEKEEPING-V2-2": "CAPACITY_FULL"
+      }
+    },
+    {
+      "id": "NEG-NO_CAPACITY",
+      "kind": "AUTOMATIC",
+      "service": "HK_SPILL_NON_HAZARDOUS",
+      "location": "ANNEX-1",
+      "overrides": [
+        {
+          "staff_id": "HOUSEKEEPING-V2-1",
+          "patch": {
+            "capacity": 0
+          }
+        },
+        {
+          "staff_id": "HOUSEKEEPING-V2-2",
+          "patch": {
+            "capacity": 0
+          }
+        }
+      ],
+      "expected_owner": "UNASSIGNED",
+      "excluded": {
+        "HOUSEKEEPING-V2-1": "CAPACITY_FULL",
+        "HOUSEKEEPING-V2-2": "CAPACITY_FULL"
+      }
+    },
+    {
+      "id": "RANK-LOWER_LOAD",
+      "kind": "AUTOMATIC",
+      "service": "HK_SPILL_NON_HAZARDOUS",
+      "location": "ANNEX-1",
+      "overrides": [
+        {
+          "staff_id": "HOUSEKEEPING-V2-1",
+          "patch": {
+            "reserved": 3
+          }
+        }
+      ],
+      "expected_owner": "HOUSEKEEPING-V2-2"
+    },
+    {
+      "id": "RANK-LOWER_FAIRNESS",
+      "kind": "AUTOMATIC",
+      "service": "HK_SPILL_NON_HAZARDOUS",
+      "location": "ANNEX-1",
+      "overrides": [
+        {
+          "staff_id": "HOUSEKEEPING-V2-1",
+          "patch": {
+            "fairness_assignments_7d": 20
+          }
+        }
+      ],
+      "expected_owner": "HOUSEKEEPING-V2-2"
+    },
+    {
+      "id": "RANK-LOWER_ESTIMATED_WORK",
+      "kind": "AUTOMATIC",
+      "service": "HK_SPILL_NON_HAZARDOUS",
+      "location": "ANNEX-1",
+      "overrides": [
+        {
+          "staff_id": "HOUSEKEEPING-V2-1",
+          "patch": {
+            "workload_minutes": 90
+          }
+        }
+      ],
+      "expected_owner": "HOUSEKEEPING-V2-2"
+    },
+    {
+      "id": "RANK-HEARTBEAT_LIMIT",
+      "kind": "AUTOMATIC",
+      "service": "HK_SPILL_NON_HAZARDOUS",
+      "location": "ANNEX-1",
+      "overrides": [
+        {
+          "staff_id": "HOUSEKEEPING-V2-1",
+          "patch": {
+            "heartbeat_seconds": 120
+          }
+        }
+      ],
+      "expected_owner": "HOUSEKEEPING-V2-1"
+    },
+    {
+      "id": "RANK-SKILL_START_NOW",
+      "kind": "AUTOMATIC",
+      "service": "HK_SPILL_NON_HAZARDOUS",
+      "location": "ANNEX-1",
+      "overrides": [
+        {
+          "staff_id": "HOUSEKEEPING-V2-1",
+          "patch": {
+            "skill_valid_from": "2026-10-27T12:00:00Z"
+          }
+        }
+      ],
+      "expected_owner": "HOUSEKEEPING-V2-1"
+    },
+    {
+      "id": "RANK-STABLE_TIE",
+      "kind": "AUTOMATIC",
+      "service": "HK_SPILL_NON_HAZARDOUS",
+      "location": "ANNEX-1",
+      "overrides": [
+        {
+          "staff_id": "HOUSEKEEPING-V2-1",
+          "patch": {}
+        }
+      ],
+      "expected_owner": "HOUSEKEEPING-V2-1"
+    },
+    {
+      "id": "UNKNOWN-SERVICE",
+      "service": "NOT_IN_CATALOG",
+      "location": "ANNEX-1",
+      "expected_owner": "UNASSIGNED",
+      "expected_reason": "UNMAPPED_SERVICE"
+    },
+    {
+      "id": "UNKNOWN-LOCATION",
+      "service": "HK_CLEAN",
+      "location": "NOT_A_LOCATION",
+      "expected_owner": "UNASSIGNED",
+      "expected_reason": "NO_ELIGIBLE_STAFF"
+    },
+    {
+      "id": "COV-HK_ROOM_SUPPLY_DELIVERY-MAIN-LOWER",
+      "kind": "AUTOMATIC",
+      "service": "HK_ROOM_SUPPLY_DELIVERY",
+      "location": "MAIN-1",
+      "requires_human_review": false,
+      "expected_owner": "HOUSEKEEPING-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-HK_ROOM_SUPPLY_DELIVERY-MAIN-UPPER",
+      "kind": "AUTOMATIC",
+      "service": "HK_ROOM_SUPPLY_DELIVERY",
+      "location": "MAIN-3",
+      "requires_human_review": false,
+      "expected_owner": "HOUSEKEEPING-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-HK_ROOM_SUPPLY_DELIVERY-EAST",
+      "kind": "AUTOMATIC",
+      "service": "HK_ROOM_SUPPLY_DELIVERY",
+      "location": "EAST-1",
+      "requires_human_review": false,
+      "expected_owner": "HOUSEKEEPING-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-HK_ROOM_SUPPLY_DELIVERY-ANNEX",
+      "kind": "AUTOMATIC",
+      "service": "HK_ROOM_SUPPLY_DELIVERY",
+      "location": "ANNEX-1",
+      "requires_human_review": false,
+      "expected_owner": "HOUSEKEEPING-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-IT_SUPPORT-MAIN-LOWER",
+      "kind": "AUTOMATIC",
+      "service": "IT_SUPPORT",
+      "location": "MAIN-1",
+      "requires_human_review": false,
+      "expected_owner": "IT_SUPPORT-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-IT_SUPPORT-MAIN-UPPER",
+      "kind": "AUTOMATIC",
+      "service": "IT_SUPPORT",
+      "location": "MAIN-3",
+      "requires_human_review": false,
+      "expected_owner": "IT_SUPPORT-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-IT_SUPPORT-EAST",
+      "kind": "AUTOMATIC",
+      "service": "IT_SUPPORT",
+      "location": "EAST-1",
+      "requires_human_review": false,
+      "expected_owner": "IT_SUPPORT-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    },
+    {
+      "id": "COV-IT_SUPPORT-ANNEX",
+      "kind": "AUTOMATIC",
+      "service": "IT_SUPPORT",
+      "location": "ANNEX-1",
+      "requires_human_review": false,
+      "expected_owner": "IT_SUPPORT-V2-1",
+      "note": "Eligible ranking only; human-review services still require approval before reservation."
+    }
+  ]
+}
