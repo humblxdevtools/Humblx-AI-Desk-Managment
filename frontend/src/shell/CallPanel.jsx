@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { MessageCircle, Phone, Volume2 } from 'lucide-react';
 import { api, fetchMediaBlob, newIdempotencyKey } from '../lib/api.js';
 
 // The controller rules mirrored from the backend (internal/call): two seconds of quiet after recognised
@@ -232,6 +233,17 @@ export default function CallPanel({ draftId, receptionMode, onRecap, onClosed })
     setPhase('listening');
   };
 
+  // Opening the panel is the caller's explicit Call action, so the call starts immediately.
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  void cancelTurn;
+
   const end = async () => {
     if (!callId) return;
     setPhase('ending');
@@ -272,90 +284,116 @@ export default function CallPanel({ draftId, receptionMode, onRecap, onClosed })
     if (lastAssistant) speak(lastAssistant.text);
   };
 
-  if (phase === 'idle') {
-    return (
-      <div className="call-panel">
-        <button className="button button-secondary" type="button" onClick={start}>
-          Call the assistant
-        </button>
-        <p className="muted">{capability}</p>
-        {error ? <p className="error-text">{error}</p> : null}
-      </div>
-    );
-  }
+  if (phase === 'idle') return null;
+
+  const wave = [
+    8, 14, 6, 18, 10, 22, 12, 16, 8, 20, 14, 10, 18, 8, 16, 12
+  ];
 
   return (
-    <div className="call-panel call-active">
-      <header className="call-head">
+    <div className="call-screen" role="dialog" aria-modal="true" aria-label="AI voice call">
+      <p className="call-eyebrow">Hospital assistance · AI voice call</p>
+
+      <span className="call-avatar" aria-hidden="true">
+        <MessageCircle size={46} />
+      </span>
+
+      <h2 className="call-title">Hospital desk</h2>
+      <p className="call-lede">Speak naturally. We&apos;re here to help.</p>
+
+      {phase === 'ended' ? (
+        <p className="call-state">Call ended</p>
+      ) : (
+        <p className="call-state">Listening to you</p>
+      )}
+
+      <div className="call-meter">
         <span className="mono">{(elapsed / 1000).toFixed(1)}s</span>
-        <span className="badge badge-synthetic">{phase}</span>
-        <button className="button button-secondary" type="button" onClick={toggleMute}>
-          {muted ? 'Unmute' : 'Mute'}
-        </button>
-        <button className="button button-secondary" type="button" onClick={repeat}>
-          Repeat
-        </button>
-        <button className="button button-secondary" type="button" onClick={cancelTurn}>
-          Cancel turn
-        </button>
-        <button className="button button-danger" type="button" onClick={end} disabled={phase === 'ending'}>
-          End call
-        </button>
-      </header>
+        <span className="call-wave" aria-hidden="true">
+          {wave.map((height, index) => (
+            <span key={index} style={{ height: `${phase === 'ended' ? 2 : height}px` }} />
+          ))}
+        </span>
+      </div>
 
-      <div className="call-log">
-        {turns.map((turn, index) => (
-          <div key={index} className={turn.speaker === 'CALLER' ? 'bubble bubble-caller' : 'bubble bubble-assistant'}>
-            {turn.text}
-            {turn.status !== 'AVAILABLE' ? <span className="muted"> · text only</span> : null}
+      <div className="call-transcript">
+        {interim || turnText || capability || 'Hello, I am the AI desk assistant. How may I help you?'}
+      </div>
+
+      {phase !== 'ended' ? (
+        <>
+          <div className="call-controls">
+            <button className="call-pill call-pill-icon" type="button" onClick={repeat} aria-label="Repeat the last reply">
+              <Volume2 size={18} />
+            </button>
+            <button className="call-pill" type="button" onClick={toggleMute}>
+              <Volume2 size={18} />
+              {muted ? 'Unmute assistant' : 'Mute assistant'}
+            </button>
+            <button className="call-pill" type="button" onClick={onClosed}>
+              Use text instead
+            </button>
           </div>
-        ))}
-      </div>
 
-      <div className="answer-row">
-        <input
-          value={turnText}
-          onChange={(event) => {
-            setTurnText(event.target.value);
-            startedQuiet.current = Date.now();
-          }}
-          placeholder={interim ? 'Type the turn (the same archive is used)' : 'Speak, or type this turn'}
-        />
-        <button className="button" type="button" disabled={!turnText.trim()} onClick={() => finishTurn(turnText)}>
-          Send turn
+          <div className="call-answer">
+            <input
+              value={turnText}
+              onChange={(event) => {
+                setTurnText(event.target.value);
+                startedQuiet.current = Date.now();
+              }}
+              placeholder="Speak, or type this turn"
+              aria-label="This turn"
+            />
+            <button className="call-pill" type="button" disabled={!turnText.trim()} onClick={() => finishTurn(turnText)}>
+              Send turn
+            </button>
+          </div>
+
+          <button className="call-end" type="button" onClick={end} disabled={phase === 'ending'}>
+            <Phone size={22} />
+            End call
+          </button>
+        </>
+      ) : null}
+
+      <div className="call-summary">
+        <div className="section-head">
+          <span>
+            Archive {coverage ? coverage.state : 'closing'}
+          </span>
+          <span className="mono">{phase === 'ending' ? 'saving…' : 'saved'}</span>
+        </div>
+        {coverage ? (
+          <p className="m-0 mt-2 opacity-90">{coverage.notice}</p>
+        ) : null}
+        <p className="m-0 mt-2 opacity-90">
+          {coverage ? `${coverage.caller_segments} caller turn(s) · ${coverage.voice_segments} with original bytes · ${coverage.text_only_segments} text only` : 'Finishing the archive.'}
+        </p>
+        {recap ? (
+          <ul className="timeline mt-3">
+            {recap.lines.map((line) => (
+              <li key={line.sequence}>
+                <strong>{line.speaker === 'CALLER' ? 'Caller' : 'Assistant'}:</strong> {line.text}
+                {line.limited ? <span className="opacity-70"> · limited</span> : null}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <p className="m-0 mt-3 opacity-90">
+          {receptionMode
+            ? 'Confirm the current recap in the chat to save this reception request; End call alone does not submit it.'
+            : 'End call finished the final turn and the audio, so this request is ready to save.'}
+        </p>
+        {error ? <p className="m-0 mt-2 text-[#ffd7d7]">{error}</p> : null}
+        <button className="call-pill mt-4" type="button" onClick={onClosed}>
+          Back to chat
         </button>
       </div>
-      <p className="muted">{capability}</p>
-      {error ? <p className="error-text">{error}</p> : null}
 
-      {coverage ? (
-        <div className="card recap">
-          <h3>Archive coverage: {coverage.state}</h3>
-          <p className="muted">{coverage.notice}</p>
-          <p className="muted">
-            {coverage.caller_segments} caller turn(s) · {coverage.voice_segments} with original bytes ·{' '}
-            {coverage.text_only_segments} text only
-          </p>
-          {recap ? (
-            <ul className="timeline">
-              {recap.lines.map((line) => (
-                <li key={line.sequence}>
-                  <strong>{line.speaker === 'CALLER' ? 'Caller' : 'Assistant'}:</strong> {line.text}
-                  {line.limited ? <span className="muted"> · limited</span> : null}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          <p className="muted">
-            {receptionMode
-              ? 'Confirm the current recap in the chat to save this reception request; End call alone does not submit it.'
-              : 'End call finished the final turn and the audio, so this request is ready to save.'}
-          </p>
-          <button className="button button-secondary" type="button" onClick={onClosed}>
-            Close call panel
-          </button>
-        </div>
-      ) : null}
+      <p className="call-detail">
+        {phase === 'ended' ? 'Voice archive closed · ' : ''}Voice is recorded · Details
+      </p>
     </div>
   );
 }

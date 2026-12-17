@@ -42,11 +42,57 @@ type aliasSpan struct {
 
 // Extract proposes the tasks for a piece of caller or operator text using catalog evidence only.
 func Extract(text string, catalog domain.Catalog, channel domain.IntakeChannel) []domain.DraftTask {
+	return ExtractWithHints(text, catalog, channel, Hints{})
+}
+
+// Hints carry what the desk already knows and stated explicitly during manual intake. They are applied after
+// extraction, because a person typing the request outranks the extractor for the fields they filled in: the
+// text still supplies the service, the items and the location, while an explicit priority or handling note is
+// never overwritten by a phrase the extractor would have classified differently.
+type Hints struct {
+	Urgency       string
+	Justification string
+	Instructions  string
+}
+
+func ExtractWithHints(text string, catalog domain.Catalog, channel domain.IntakeChannel, hints Hints) []domain.DraftTask {
 	normalized := Normalize(text)
 	if normalized == "" {
 		return nil
 	}
+	tasks := extractTasks(normalized, text, catalog, channel)
+	applyHints(tasks, hints)
+	return tasks
+}
 
+func applyHints(tasks []domain.DraftTask, hints Hints) {
+	if len(tasks) == 0 {
+		return
+	}
+	for i := range tasks {
+		if urgency := strings.ToUpper(strings.TrimSpace(hints.Urgency)); urgency != "" {
+			tasks[i].Urgency = urgency
+			tasks[i].UrgencyJustification = strings.TrimSpace(hints.Justification)
+			tasks[i].Uncertainties = withoutField(tasks[i].Uncertainties, "urgency")
+		}
+		if instruction := strings.TrimSpace(hints.Instructions); instruction != "" {
+			tasks[i].Instructions = []string{instruction}
+		}
+	}
+}
+
+// withoutField drops an uncertainty the desk has just answered.
+func withoutField(list []domain.Uncertainty, field string) []domain.Uncertainty {
+	out := list[:0]
+	for _, entry := range list {
+		if entry.Field != field {
+			out = append(out, entry)
+		}
+	}
+	return out
+}
+
+func extractTasks(normalized, text string, catalog domain.Catalog, channel domain.IntakeChannel) []domain.DraftTask {
 	spans := servicePhraseSpans(normalized, catalog)
 
 	type itemHit struct {

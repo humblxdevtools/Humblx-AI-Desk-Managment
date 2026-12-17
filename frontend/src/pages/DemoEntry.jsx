@@ -88,20 +88,33 @@ export default function DemoEntry() {
               <label className="field">
                 <span>Runner identity — pending tasks</span>
                 <select value={runner} onChange={(event) => setRunner(event.target.value)}>
-                  <option value="">Select a runner</option>
-                  {runners.map((option) => (
-                    <option key={option.staff_id} value={option.staff_id}>
-                      {option.name} ({option.pending_tasks}){option.team_label ? ` · ${option.team_label}` : ''}
-                    </option>
-                  ))}
+                  <option value="">Choose the person who will work this queue</option>
+                  {[...runners]
+                    .sort((a, b) => (b.pending_tasks || 0) - (a.pending_tasks || 0))
+                    .map((option) => (
+                      <option key={option.staff_id} value={option.staff_id}>
+                        {option.name} ({option.pending_tasks}){option.team_label ? ` · ${option.team_label}` : ''}
+                      </option>
+                    ))}
                 </select>
               </label>
             ) : null}
             <button
               type="button"
               className="button"
-              disabled={busy || (entry.role === 'RUNNER' && !runner)}
-              onClick={() => enter(entry.role)}
+              disabled={busy}
+              title={
+                entry.role === 'RUNNER' && !runner
+                  ? 'Pick a runner identity first: the workspace opens as that actual person'
+                  : undefined
+              }
+              onClick={() => {
+                if (entry.role === 'RUNNER' && !runner) {
+                  setError('Choose a runner identity first. The runner workspace opens as that actual person, with their own queue.');
+                  return;
+                }
+                enter(entry.role);
+              }}
             >
               Enter workspace
             </button>

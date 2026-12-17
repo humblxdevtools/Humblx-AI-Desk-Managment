@@ -334,3 +334,50 @@ func TestLocationResolutionRejectsAmbiguity(t *testing.T) {
 		t.Fatal("an inactive room must not resolve")
 	}
 }
+
+// Desk-stated fields win over the extractor: a hazard the staff recorded is never downgraded by wording, and
+// the extractor never fills a priority back in over one the desk stated.
+func TestDeskStatedPriorityAndInstructionsWin(t *testing.T) {
+	catalog := testCatalog()
+	text := "Please bring towels"
+
+	guessed := Extract(text, catalog, domain.ChannelDeskTyping)
+	if len(guessed) != 1 || guessed[0].Urgency != "ROUTINE" {
+		t.Fatalf("plain wording must stay routine: %+v", guessed)
+	}
+
+	hinted := ExtractWithHints(text, catalog, domain.ChannelDeskTyping, Hints{
+		Urgency:       "possible_hazard",
+		Justification: "caller mentioned an exposed cable",
+		Instructions:  "bring an extra mop bucket",
+	})
+	if len(hinted) != 1 {
+		t.Fatalf("want 1 task, got %d", len(hinted))
+	}
+	if hinted[0].Urgency != "POSSIBLE_HAZARD" {
+		t.Fatalf("desk-stated hazard must survive normalization: %q", hinted[0].Urgency)
+	}
+	if hinted[0].UrgencyJustification != "caller mentioned an exposed cable" {
+		t.Fatalf("unexpected justification: %q", hinted[0].UrgencyJustification)
+	}
+	if len(hinted[0].Instructions) != 1 || hinted[0].Instructions[0] != "bring an extra mop bucket" {
+		t.Fatalf("unexpected instructions: %+v", hinted[0].Instructions)
+	}
+	// The catalog still supplies the service and the item, so a hint never erases extracted facts.
+	if hinted[0].ServiceCode != "LINEN_DELIVERY" || len(hinted[0].Items) != 1 {
+		t.Fatalf("hints must not disturb extraction: %+v", hinted[0])
+	}
+}
+
+// An empty hint changes nothing at all.
+func TestEmptyHintsLeaveExtractionAlone(t *testing.T) {
+	catalog := testCatalog()
+	plain := Extract("Please bring towels", catalog, domain.ChannelDeskTyping)
+	empty := ExtractWithHints("Please bring towels", catalog, domain.ChannelDeskTyping, Hints{Urgency: "  "})
+	if len(plain) != len(empty) {
+		t.Fatalf("want %d tasks, got %d", len(plain), len(empty))
+	}
+	if plain[0].Urgency != empty[0].Urgency || len(empty[0].Instructions) != 0 {
+		t.Fatalf("empty hints must be a no-op: %+v vs %+v", plain[0], empty[0])
+	}
+}

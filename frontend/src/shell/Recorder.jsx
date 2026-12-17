@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Mic } from 'lucide-react';
 import { api, newIdempotencyKey } from '../lib/api.js';
 
 // F3 record capture for the caller composer. It owns the microphone, the activity meter, the ten-second
@@ -249,29 +250,24 @@ export default function Recorder({ draftId, onAttached, onDraftNeeded, disabled 
   };
 
   return (
-    <div className="recorder">
+    <div className="recorder-wrap">
       {state === 'recording' ? (
-        <>
-          <div className="record-row">
-            <span className="record-dot" aria-hidden="true" />
-            <span className="mono">{(elapsed / 1000).toFixed(1)}s</span>
-            <span className="activity" aria-hidden="true">
-              <span style={{ width: `${Math.min(100, activity * 400)}%` }} />
-            </span>
-            <button className="button" type="button" onClick={stop}>
-              Stop
-            </button>
-          </div>
-          <p className="muted">
-            Recording. It stops on Stop or after {IDLE_STOP_MS / 1000} seconds without speech activity. {capability}
-          </p>
-        </>
+        <div className="record-bar">
+          <span className="record-dot" aria-hidden="true" />
+          <span className="mono">{(elapsed / 1000).toFixed(1)}s</span>
+          <span className="activity" aria-hidden="true">
+            <span style={{ width: `${Math.min(100, activity * 400)}%` }} />
+          </span>
+          <button className="button" type="button" onClick={stop}>
+            Stop
+          </button>
+        </div>
       ) : null}
 
       {state === 'review' && recorded ? (
-        <>
+        <div className="record-review">
           <audio className="media" controls src={recorded.url} />
-          <label className="field">
+          <label className="field field-grow">
             <span>Reviewed words (edit before sending)</span>
             <textarea
               rows={2}
@@ -280,33 +276,37 @@ export default function Recorder({ draftId, onAttached, onDraftNeeded, disabled 
               placeholder="Type what you said, or what the desk should read"
             />
           </label>
-          <div className="answer-row">
+          <div className="media-row">
             <button className="button" type="button" onClick={submit}>
               Submit recording
             </button>
-            <button className="button button-secondary" type="button" onClick={discard}>
-              Discard
-            </button>
             <button className="button button-secondary" type="button" onClick={start}>
               Record again
+            </button>
+            <button className="button button-secondary" type="button" onClick={discard}>
+              Discard
             </button>
           </div>
           <p className="muted">
             {(recorded.bytes.length / 1024).toFixed(0)} KB captured · {(recorded.durationMs / 1000).toFixed(1)}s ·
             saving keeps these bytes as the original, so the desk replay is your own audio.
           </p>
-        </>
+        </div>
       ) : null}
 
       {state === 'uploading' ? <p className="muted">Uploading the original audio…</p> : null}
 
       {state === 'idle' ? (
-        <div className="answer-row">
-          <button className="button button-secondary" type="button" onClick={start} disabled={disabled}>
-            Record a message
-          </button>
-          <span className="muted">Or type below. {capability}</span>
-        </div>
+        <button
+          className="composer-mic"
+          type="button"
+          onClick={start}
+          disabled={disabled}
+          aria-label="Record a voice message"
+          title={capability || 'Record a voice message'}
+        >
+          <Mic size={20} />
+        </button>
       ) : null}
 
       {error ? <p className="error-text">{error}</p> : null}

@@ -1,6 +1,7 @@
 /.private-visual-reference/
 /.private-nexus-proof/
 /.local/
+/*/.local/
 /.vscode/
 /.nexus/
 .env

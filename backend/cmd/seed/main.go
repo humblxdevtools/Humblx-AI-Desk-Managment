@@ -196,6 +196,9 @@ func main() {
 	must(upsertCallerSessionPolicy(ctx, tx, siteID, fx))
 	summary["policies"] = 2
 
+	summary["sla_policies"], err = upsertSLAPolicies(ctx, tx, siteID, fx)
+	must(err)
+
 	must(tx.Commit())
 
 	log.Printf("seed complete for site %s (%s)", fx.Site.Code, fx.Site.Name)
@@ -879,6 +882,37 @@ func upsertCallerSessionPolicy(ctx context.Context, tx *sql.Tx, siteID string, f
 		      version = hospital_caller_session_policies.version + 1,
 		      updated_at = NOW()`, siteID, hours)
 	return err
+}
+
+// upsertSLAPolicies installs one synthetic clock per catalog service and urgency. They are demo_only rows on
+// purpose: the desk's own approved response and resolution thresholds remain an owner input, and every screen
+// that shows a due or overdue count says the clocks are synthetic.
+func upsertSLAPolicies(ctx context.Context, tx *sql.Tx, siteID string, fx fixtures) (int, error) {
+	installed := 0
+	for _, service := range fx.Services {
+		for _, urgency := range []string{"ROUTINE", "URGENT", "POSSIBLE_HAZARD"} {
+			response := 120
+			resolution := 1440
+			switch urgency {
+			case "URGENT":
+				response, resolution = 15, 240
+			case "POSSIBLE_HAZARD":
+				response, resolution = 10, 120
+			}
+			result, err := tx.ExecContext(ctx, `
+				INSERT INTO ticket_sla_policies (site_id, service_code, urgency, policy_version, response_minutes,
+					resolution_minutes, escalation_role, demo_only, active)
+				VALUES ($1, $2, $3, 1, $4, $5, '', TRUE, TRUE)
+				ON CONFLICT DO NOTHING`, siteID, service.Code, urgency, response, resolution)
+			if err != nil {
+				return installed, err
+			}
+			if affected, err := result.RowsAffected(); err == nil && affected > 0 {
+				installed++
+			}
+		}
+	}
+	return installed, nil
 }
 
 func teamLabel(fx fixtures, teamCode string) string {

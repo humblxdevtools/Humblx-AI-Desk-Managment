@@ -37,6 +37,7 @@ func New(cfg config.Config, st *store.Store, buildID string) *Server {
 	mux.HandleFunc("GET /api/v1/staff/sessions/current", s.staff(s.handleStaffCurrent, ""))
 	mux.HandleFunc("DELETE /api/v1/staff/sessions/current", s.handleStaffLogout)
 	mux.HandleFunc("GET /api/v1/admin/locations", s.staff(s.handleAdminLocations, store.CapLocationsRead))
+	mux.HandleFunc("PATCH /api/v1/admin/locations/{id}", s.staff(s.handleUpdateLocation, store.CapLocationsWrite))
 	mux.HandleFunc("GET /api/v1/admin/catalog", s.staff(s.handleAdminCatalog, store.CapCatalogRead))
 	mux.HandleFunc("GET /api/v1/admin/qr-bindings", s.staff(s.handleListQR, store.CapAdminRead))
 	mux.HandleFunc("POST /api/v1/admin/qr-bindings", s.staff(s.handleIssueQR, store.CapQRWrite))
@@ -98,6 +99,7 @@ func New(cfg config.Config, st *store.Store, buildID string) *Server {
 
 	// Desk console
 	mux.HandleFunc("GET /api/v1/operator/tickets", s.staff(s.handleOperatorTickets, store.CapTicketsRead))
+	mux.HandleFunc("GET /api/v1/operator/tickets/filter-options", s.staff(s.handleTicketFilterOptions, store.CapTicketsRead))
 	mux.HandleFunc("GET /api/v1/operator/tickets/{ref}", s.staff(s.handleStaffTicket, store.CapTicketsRead))
 	mux.HandleFunc("POST /api/v1/operator/tickets/{ref}/actions/{action}", s.staff(s.handleOperatorAction, store.CapTicketsWrite))
 	mux.HandleFunc("POST /api/v1/operator/tickets/{ref}/notes", s.staff(s.handleAddNote, store.CapTicketsWrite))
@@ -252,6 +254,8 @@ func writeStoreError(w http.ResponseWriter, err error) {
 		writeError(w, http.StatusNotFound, "not_found", "the resource is not available in this scope")
 	case errors.Is(err, store.ErrConflict):
 		writeError(w, http.StatusConflict, "stale_or_conflict", err.Error())
+	case errors.Is(err, store.ErrInvalid):
+		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
 	default:
 		log.Printf("store error: %v", err)
 		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())

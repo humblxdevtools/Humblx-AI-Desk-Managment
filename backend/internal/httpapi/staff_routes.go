@@ -84,23 +84,54 @@ func (s *Server) handleStaffLogout(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleAdminLocations(w http.ResponseWriter, r *http.Request) {
 	scope := principalFrom(r.Context())
-	catalog, err := s.store.Catalog(r.Context(), scope.principal.SiteID)
+	rows, err := s.store.LocationRegistry(r.Context(), scope.principal.SiteID)
 	if err != nil {
 		writeStoreError(w, err)
 		return
 	}
-	locations := make([]map[string]any, 0, len(catalog.Locations))
-	for _, location := range catalog.Locations {
+	locations := make([]map[string]any, 0, len(rows))
+	for _, location := range rows {
+		aliases := location.Aliases
+		if aliases == nil {
+			aliases = []string{}
+		}
 		locations = append(locations, map[string]any{
-			"location_id": location.LocationID,
-			"code":        location.Code,
-			"label":       location.Label,
-			"kind":        location.Kind,
-			"zone":        location.Zone,
-			"active":      location.Active,
+			"location_id":  location.LocationID,
+			"code":         location.Code,
+			"label":        location.Label,
+			"kind":         location.Kind,
+			"zone":         location.Zone,
+			"parent_label": location.ParentLabel,
+			"aliases":      aliases,
+			"version":      location.Version,
+			"active":       location.Active,
+			"updated_at":   location.UpdatedAt,
 		})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"locations": locations})
+}
+
+// handleUpdateLocation edits a label, its aliases or the active flag. It is the write behind the registry's
+// Edit and Deactivate actions, and it refuses an alias another location already answers to.
+func (s *Server) handleUpdateLocation(w http.ResponseWriter, r *http.Request) {
+	scope := principalFrom(r.Context())
+	var body struct {
+		Label   *string   `json:"label"`
+		Aliases *[]string `json:"aliases"`
+		Active  *bool     `json:"active"`
+	}
+	if err := decodeJSON(r, &body); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
+		return
+	}
+	location, err := s.store.UpdateLocation(r.Context(), scope.principal.SiteID, r.PathValue("id"),
+		store.LocationPatch{Label: body.Label, Aliases: body.Aliases, Active: body.Active},
+		scope.principal.StaffID)
+	if err != nil {
+		writeStoreError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"location": location})
 }
 
 func (s *Server) handleAdminCatalog(w http.ResponseWriter, r *http.Request) {
@@ -212,12 +243,40 @@ func (s *Server) handleOperatorTickets(w http.ResponseWriter, r *http.Request) {
 	scope := principalFrom(r.Context())
 	query := r.URL.Query()
 	limit, _ := strconv.Atoi(query.Get("limit"))
-	tickets, err := s.store.OperatorTickets(r.Context(), scope.principal.SiteID, query.Get("status"), query.Get("q"), query.Get("attention"), limit)
+	offset, _ := strconv.Atoi(query.Get("offset"))
+	page, err := s.store.OperatorTicketPage(r.Context(), scope.principal.SiteID, store.TicketFilter{
+		Status:         query.Get("status"),
+		Search:         query.Get("q"),
+		Attention:      query.Get("attention"),
+		Priority:       query.Get("priority"),
+		Department:     query.Get("department"),
+		Source:         query.Get("source"),
+		CreatedFrom:    query.Get("created_from"),
+		CreatedThrough: query.Get("created_through"),
+		Limit:          limit,
+		Offset:         offset,
+	})
 	if err != nil {
 		writeStoreError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"tickets": tickets})
+	writeJSON(w, http.StatusOK, map[string]any{
+		"tickets": page.Tickets,
+		"total":   page.Total,
+		"limit":   page.Limit,
+		"offset":  page.Offset,
+	})
+}
+
+// handleTicketFilterOptions serves the department and source values the workspace filter panel offers.
+func (s *Server) handleTicketFilterOptions(w http.ResponseWriter, r *http.Request) {
+	scope := principalFrom(r.Context())
+	options, err := s.store.TicketFilterOptions(r.Context(), scope.principal.SiteID)
+	if err != nil {
+		writeStoreError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"options": options})
 }
 
 func (s *Server) handleStaffTicket(w http.ResponseWriter, r *http.Request) {
@@ -267,7 +326,16 @@ func (s *Server) handleRunnerTasks(w http.ResponseWriter, r *http.Request) {
 		writeStoreError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"tasks": tasks, "staff_id": scope.principal.StaffID})
+	completed, err := s.store.RunnerCompletedTasks(r.Context(), scope.principal.SiteID, scope.principal.StaffID, 25)
+	if err != nil {
+		writeStoreError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"tasks":     tasks,
+		"completed": completed,
+		"staff_id":  scope.principal.StaffID,
+	})
 }
 
 func (s *Server) handleRunnerAction(w http.ResponseWriter, r *http.Request) {
@@ -292,7 +360,12 @@ func (s *Server) handleRunnerAction(w http.ResponseWriter, r *http.Request) {
 		writeStoreError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"tasks": tasks})
+	completed, err := s.store.RunnerCompletedTasks(r.Context(), scope.principal.SiteID, scope.principal.StaffID, 25)
+	if err != nil {
+		writeStoreError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"tasks": tasks, "completed": completed})
 }
 
 func (s *Server) handleNotifications(w http.ResponseWriter, r *http.Request) {

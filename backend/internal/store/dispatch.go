@@ -409,6 +409,59 @@ type RunnerTask struct {
 	RetryAfter      int                  `json:"retry_after_seconds"`
 }
 
+// RunnerCompletedTasks lists this runner's own closed work, newest first. It is history, not a queue: a
+// resolved or stood-down assignment keeps its outcome and its reason visible to the person who did the work.
+func (s *Store) RunnerCompletedTasks(ctx context.Context, siteID string, staffID, limit int) ([]RunnerTask, error) {
+	if limit <= 0 || limit > 100 {
+		limit = 25
+	}
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT t.id, k.id, k.public_ref, k.request_number, t.request_summary, c.service_code, c.display_name,
+		       COALESCE(l.display_name, ''), t.urgency, a.id, a.status, 0, 0,
+		       t.instructions, a.assigned_at, a.started_at, a.resolved_at, k.status
+		FROM ticket_task_assignments a
+		JOIN ticket_tasks t ON t.id = a.task_id
+		JOIN tickets k ON k.id = t.ticket_id
+		LEFT JOIN service_catalog c ON c.id = t.service_id
+		LEFT JOIN hospital_locations l ON l.id = k.location_id
+		WHERE a.site_id = $1 AND a.staff_id = $2 AND a.ended_at IS NOT NULL
+		ORDER BY COALESCE(a.resolved_at, a.ended_at) DESC
+		LIMIT $3`, siteID, staffID, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var out []RunnerTask
+	for rows.Next() {
+		var (
+			task       RunnerTask
+			service    sql.NullString
+			serviceLbl sql.NullString
+			started    sql.NullTime
+			resolved   sql.NullTime
+		)
+		if err := rows.Scan(&task.TaskID, &task.TicketID, &task.PublicRef, &task.RequestNumber, &task.Summary,
+			&service, &serviceLbl, &task.LocationLabel, &task.Urgency, &task.AssignmentID, &task.AssignmentState,
+			&task.QueuePosition, &task.QueueSize, &task.Instructions, &task.AssignedAt, &started, &resolved,
+			&task.TicketStatus); err != nil {
+			return nil, err
+		}
+		task.ServiceCode = service.String
+		task.ServiceLabel = serviceLbl.String
+		if started.Valid {
+			value := started.Time
+			task.StartedAt = &value
+		}
+		if resolved.Valid {
+			value := resolved.Time
+			task.ResolvedAt = &value
+		}
+		out = append(out, task)
+	}
+	return out, rows.Err()
+}
+
 // RunnerTasks lists the caller-facing work of one runner in queue order.
 func (s *Store) RunnerTasks(ctx context.Context, siteID string, staffID int) ([]RunnerTask, error) {
 	rows, err := s.db.QueryContext(ctx, `
@@ -632,6 +685,17 @@ func (s *Store) refreshTicketStatusTx(ctx context.Context, tx *sql.Tx, ticketID 
 		    updated_at = NOW()
 		WHERE id = $1`, ticketID, parent); err != nil {
 		return err
+	}
+	// Completing the request closes its clock: response met when it landed inside the response deadline,
+	// resolved now. A cycle that is still open stays open, so Overdue keeps counting it.
+	if parent == "COMPLETED" {
+		if _, err := tx.ExecContext(ctx, `
+			UPDATE ticket_sla_cycles
+			SET resolved_at = COALESCE(resolved_at, NOW()),
+			    response_met_at = COALESCE(response_met_at, CASE WHEN NOW() <= response_due_at THEN NOW() END)
+			WHERE ticket_id = $1 AND resolved_at IS NULL`, ticketID); err != nil {
+			return err
+		}
 	}
 	return nil
 }

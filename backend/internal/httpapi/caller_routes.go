@@ -88,6 +88,9 @@ func (s *Server) handleCreateDraft(w http.ResponseWriter, r *http.Request) {
 		ServiceCode  string `json:"service_code"`
 		LocationID   string `json:"location_id"`
 		LanguageHint string `json:"language_hint"`
+		Priority     string `json:"priority"`
+		PriorityNote string `json:"priority_note"`
+		Instructions string `json:"instructions"`
 	}
 	if err := decodeJSON(r, &body); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
@@ -152,6 +155,9 @@ func (s *Server) handleCreateDraft(w http.ResponseWriter, r *http.Request) {
 		ReceptionMode:      receptionMode,
 		RequiresRoomChoice: requiresRoomChoice,
 		Actor:              actorFor(staffAccountID),
+		UrgencyHint:        body.Priority,
+		UrgencyNote:        body.PriorityNote,
+		InstructionsHint:   body.Instructions,
 	})
 	if err != nil {
 		writeStoreError(w, err)

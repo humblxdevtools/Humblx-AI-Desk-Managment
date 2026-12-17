@@ -26,6 +26,9 @@ var ErrNotFound = errors.New("not found")
 // ErrConflict marks revision, version or idempotency conflicts.
 var ErrConflict = errors.New("conflict")
 
+// ErrInvalid marks input the store refuses on its own terms, so the API can answer 400 rather than 422-by-luck.
+var ErrInvalid = errors.New("invalid")
+
 type Store struct {
 	db        *sql.DB
 	mediaRoot string

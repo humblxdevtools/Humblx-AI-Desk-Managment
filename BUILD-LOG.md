@@ -564,3 +564,199 @@ them.
 
 Gate **M6 - Demo handoff**: run the complete stack, exercise one end-to-end presentation, and document the
 limitations and actual known differences with the build identity.
+
+## Gate M6 - Demo handoff and visual parity
+
+**Date:** 2026-12-18
+**Build:** `43fe9d7-20261218025437` served at `http://127.0.0.1:18080`
+**Scope:** one end-to-end walkthrough over the real API with written evidence, plus the workspace rebuild against
+the reference screens in `.private-visual-reference/`.
+
+### What was built
+
+- `scripts/Run-DemoWalkthrough.ps1`: 35 assertions driven over the live API (health and build identity, media
+  root, labelled speech capability, guarded synthetic entry, every runner identity, admin session capabilities,
+  presence honesty, QR issue, room-scoped caller session, one blocking question, catalog-supplied unit, durable
+  save with receipt, idempotent replay, automatic owner, queue head with position, Start, Resolve, caller
+  tracking, append-only timeline, private recording with server-read metadata, honest 503 speech review,
+  revision-shared attachment, second request save, committed-original read, cross-session 404, call turn with
+  bytes, TEXT_ONLY assistant turn, honest archive coverage, per-locale copy, localized template, recording
+  policy, cleanup preview, caller-session policy, dashboard counts). It writes a timestamped JSON evidence file
+  to `.local/demo-evidence/` and exits non-zero if any step fails.
+- Workspace list endpoint gained real server-side controls: attention pill, priority, department, source,
+  created-from/through, page window and a total count, plus `GET /api/v1/operator/tickets/filter-options` for
+  the panel's department and source choices. The count and the page share one predicate list, so the number the
+  pager shows is the number the page can reach.
+- SLA clocks are wired, not decorative: a commit writes `ticket_sla_cycles` from the active policy for the
+  service and urgency, completing the request closes the cycle and records whether the response deadline was
+  met, and the seeded corpus carries 36 synthetic demo policies (12 services x 3 urgencies, `demo_only`).
+- Runner console gained the runner's own closed history (`RunnerCompletedTasks`) with the outcome and end time.
+- Dashboard projection extended to what the reference screen shows, every field a persisted row count:
+  due today, overdue, awaiting acknowledgement, unresolved, average resolution, escalation events, priority and
+  status breakdowns, seven-day volume, team performance and a short attention list.
+- Staff shell rebuilt to the reference frame: synthetic-context strip with role switch, 255 px sidebar that
+  collapses to a 60 px rail (Ctrl/Cmd+B, persisted) and becomes a drawer below 768 px, 72 px page header with
+  collapse toggle, unread bell, identity block and sign out, and a site footer in the sidebar.
+- Screens rebuilt against their reference images: requests workspace (pill row, Cards/List/Kanban switcher,
+  search, advanced filter panel, result row, card/list/board renderings, server pager), request detail
+  (breadcrumb, title, status and location, tab row with activity count, Assignment, Media and context,
+  Timing and policy, Staff notes, close/reopen actions), operations dashboard (4 + 3 metric grid, donuts,
+  volume bars, team performance, attention needed) and runner console (eyebrow, counts strip, groups, folds,
+  auto-refresh note).
+- Caller chat rebuilt to the caller reference: green band with the centred card, assistant chrome with the
+  verified location and language select, "Your requests" strip with active/total, warm dotted canvas with
+  captioned bubbles, floating Call pill, recording disclosure and the attach/text/mic composer. The voice call
+  itself is now the full-screen reference call: eyebrow, avatar, title, listening state, timer with waveform,
+  transcript panel, mute/repeat/use-text controls, red End call, and the archive summary after End.
+
+### Evidence (commands actually run)
+
+| Check | Command | Result |
+|---|---|---|
+| Walkthrough | `.\scripts\Run-DemoWalkthrough.ps1` | **35 passed, 0 failed**; evidence file `.local/demo-evidence/demo-20261218-025112.json` |
+| Tickets paging | `GET /api/v1/operator/tickets?limit=3&offset=0&attention=completed` then `offset=3` | `total=5`, distinct pages (`1011`, `1004`), no overlap |
+| Tickets filters | `GET ...?department=ENGINEERING`, `?attention=assigned`, `?source=COPILOT` | `2`, `3`, `13` — filter values come from the seeded rows |
+| Filter options | `GET /api/v1/operator/tickets/filter-options` | `departments=ENGINEERING, HOUSEKEEPING, LINEN`, `sources=COPILOT` |
+| SLA clocks | `psql -c "SELECT count(*) FROM ticket_sla_cycles"` after three commits | `6` cycles, `3` open, `0` past response due; dashboard `due_today=3` |
+| Dashboard | `GET /api/v1/operator/dashboard` | `total=19 unresolved=11 awaiting_acknowledgement=6 avg_resolution=1m`; teams `0/5` and `8/10`; seven-day volume; five attention rows |
+| Runner history | `GET /api/v1/runner/tasks` as the assigned runner | open queue plus `completed` history in the same response |
+| Browser | operator at 1440 px | three-column card grid, rail collapses to `60px` with icons only and the active item raised, 4 + 3 metric split, detail screen shows Assignment / Media / Timing / Staff notes |
+| Build | `go build ./...`, `npm run build` | backend builds; bundle `index-C0IY0OIk.js` + `index-Do_e4MIY.css` |
+
+### Deliberate differences and additions at this gate
+
+1. **The reference keeps only six attention pills; this product has more states.** The pill row matches the
+   reference exactly (All, Unassigned, Review, Assigned, In progress, Completed) and the product's additional
+   named states (On hold, Urgent, any open state) live in the advanced filter panel instead of being deleted.
+2. **`assigned` was added to the attention vocabulary** so the reference pill is a real server filter rather
+   than a client-side decoration.
+3. **The dashboard's SLA wording changed to match what is actually configured.** Policies are seeded as
+   synthetic demo rows, so the note says the seeded clocks are synthetic and the hospital's own thresholds
+   remain an owner input, instead of claiming no policy exists.
+4. **Server paging replaced client slicing.** The reference shows "25 shown on page 1" and "1-25 of 39"; that
+   number is now produced by the same predicate list that produces the page.
+5. **The runner's Completed fold is the runner's own history**, scoped to that staff id and returning the
+   assignment outcome, not a site-wide completed list.
+
+### Failures encountered and fixed
+
+- `Run-DemoWalkthrough.ps1` crashed on `"How many {item}?" -f ...`: the literal template was being parsed as a
+  .NET format item. The step now concatenates instead of formatting.
+- The same step then failed honestly at 34/35 because Windows PowerShell 5.1 cannot parse a JSON dictionary
+  whose keys differ only in case (`Quantity unknown` / `quantity unknown`) and silently degrades the whole
+  object. The assertion now reads the Tamil template from the raw response with a case-sensitive match; the
+  service was serving all 497 entries correctly the whole time.
+- The tickets list SQL was reorganised so the count and the page share one predicate list; the first draft
+  duplicated the attention predicate and would have drifted.
+- `teams` has no `code` column in this schema, so the team-performance query joined `hospital_site_teams` on
+  `team_id` instead of inventing a code.
+- Two frontend breakages from overlapping edits (an unclosed `header` in the caller chrome, a missing newline
+  before `function Donut`) were fixed; both were caught by the production build.
+
+### Limitations (honest state at this gate)
+
+- The visual-parity pass is complete for the staff shell, requests workspace, request detail, dashboard, runner
+  console and caller chat/call. `AdminSettings` and `ManualIntake` still carry the earlier card layout: their
+  content and actions are real, but they have not yet been redrawn to the reference dialogs and panels.
+- Reference states not yet rebuilt: notifications all/unread as a panel page, the mobile navigation drawer
+  beyond the collapsing behaviour, the workspace selector and staff sign-in screens, and the admin dialogs
+  (locations registry, catalog table, routing editor, team roster).
+- The donuts render a single leading segment with the full legend beside it; the reference shows the same shape
+  for one populated bucket, and a multi-segment ring is not implemented.
+- `due_today` and `overdue` measure the seeded synthetic policies only; no hospital threshold has been approved,
+  and escalation events stay zero because no escalation rule is configured.
+- Speech remains absent by design: the review endpoint answers `503 provider_unavailable` with
+  `transcript: null`, the call archive reports `TEXT_ONLY`/`LIMITED`, and Sarvam (or any provider) is only wired
+  when the operator supplies a key and asks for it.
+- Owner UAT for the 51 acceptance cases, physical Android/iOS capture and a screen-reader pass remain PENDING.
+
+### Next step
+
+1. Redraw the workspace selector, staff sign-in and notification panel to their reference states.
+2. Record the visual-parity evidence as screenshots at 390/768/1440 in `.local/visual-evidence/`.
+3. Add the remaining admin dialogs the reference shows that this build does not create yet (new location, new
+   service, new team, assignment profile) once the parent-hierarchy and catalog-versioning rules are agreed.
+4. When the operator supplies a Sarvam key in the git-ignored `.env`, add the server-side adapter behind the
+   existing capability check and re-run the walkthrough to move Record/STT and the call archive off `TEXT_ONLY`.
+
+## Gate M6 - Workspace settings, manual intake and registry writes
+
+**Date:** 2026-12-18
+**Build:** `43fe9d7-20261218032346` served at `http://127.0.0.1:18080`
+**Scope:** the two screens left out of the previous entry, plus the server work they needed to be real.
+
+### What was built
+
+- `AdminSettings` rebuilt to the reference frame: Administration header, primary tab row (Locations & services,
+  Staff assignment, Response policies, Recording policy, Caller sessions), the secondary row (Locations & QR,
+  Service catalog), the location registry as one card per location with four actions, the QR binding list, the
+  routing editor, the SLA version editor, the recording/retention panel with its cleanup preview and audit, the
+  caller-session policy and the synthetic presence control.
+- `ManualIntake` rebuilt to the reference frame: the desk form (request details, service, location, priority,
+  priority note, instructions, caller source) with the character count and one primary action, beside a request
+  preview panel that repeats the three steps, then shows the drafted tasks, the blocking question, the missing
+  facts and the explicit confirmation.
+- `PATCH /api/v1/admin/locations/{id}` and `store.UpdateLocation`: rename a location, change its aliases or
+  deactivate/reactivate it. The write is versioned, audited through `voice_media_audit`, refuses an empty label
+  and refuses an alias another location already answers to, because the caller resolver would otherwise guess.
+- `GET /api/v1/admin/locations` now returns the registry shape: code, kind, zone, parent label, aliases, version,
+  active and updated_at, so a card shows where a room sits without a per-card lookup.
+- Desk-stated priority and instructions are real inputs: `intake.ExtractWithHints` applies them after extraction,
+  the desk's own statement outranks the extractor for those fields, and the extractor still supplies the service,
+  items and location. `Extract` is unchanged, so caller intake behaves exactly as before.
+
+### Evidence (commands actually run)
+
+| Check | Command | Result |
+|---|---|---|
+| Registry list | `GET /api/v1/admin/locations` as admin | 12 locations with aliases, version and parent label |
+| Registry rename | `PATCH /api/v1/admin/locations/{ROOM-205}` `{"label":"Room 205 (test rename)"}` | `200`, label changed, version `3` → `4` |
+| Registry deactivate | `PATCH` `{"active": false}` then `{"label":"Room 205","active":true}` | `active=false` at version 5, restored afterwards |
+| Alias conflict | `PATCH` ROOM-205 with `aliases: ["203"]` | `409` — ROOM-203 already answers to 203 |
+| Capability split | same `PATCH` as an operator | `403` |
+| Intake hints | unit tests `TestDeskStatedPriorityAndInstructionsWin`, `TestEmptyHintsLeaveExtractionAlone` | pass; a stated hazard is never downgraded and an empty hint is a no-op |
+| Gate M6 suite | `go test ./internal/httpapi/ -run TestGateM6WorkspaceAndRegistry` | passes: paging, filter totals, bucket partition, filter options, registry writes, intake hints, dashboard clocks |
+| Full suite | `go test ./... -count=1` | every package ok, 52 test functions |
+| Hygiene | `go vet ./...`, `gofmt -l .` | clean |
+| Browser | admin at 1440 px | five primary tabs, two secondary tabs, 12 registry cards each with Open QR Link / View QR / Edit / Deactivate, 13 QR bindings listed with revoke |
+
+### Deliberate differences and additions at this gate
+
+1. **"View QR" re-issues instead of restoring.** The raw token exists only once by design, so the code shown is a
+   fresh binding and the panel says so; the alternative would be storing a reversible secret.
+2. **"Add location" states its own limit.** Creating a location needs the parent-hierarchy and alias rules first,
+   so the button opens a dialog that says exactly that rather than inserting an unparented row.
+3. **Item, quantity and unit are not form fields here.** The reference shows them; this product derives them from
+   the text and the catalog, and the preview shows what was actually captured. Adding free-text overrides would
+   have bypassed the "quantity before room" and stock-depletion rules, so the desk corrects facts instead, with an
+   audit entry, from the request detail.
+4. **Deactivating a location also blocks new QR links**, which the product already enforced; the test now asserts
+   it as intended behaviour instead of assuming a caller could still scan.
+5. **Registry edits are audited rows, not silent updates.** Every write records actor, action and the before/after
+   label in `voice_media_audit`.
+
+### Failures encountered and fixed
+
+- The registry write first answered `400` for validation because the store had no invalid-input sentinel; a
+  dedicated `ErrInvalid` is now mapped explicitly, keeping `404`/`409` distinct.
+- The M6 gate test initially expected `attention=unassigned` to hold three requests, which is only true when no
+  runner is available. It now asserts the real invariant instead: the attention buckets partition the rows.
+- The same test first failed with `UNASSIGNED` because the seeded presence heartbeat had expired; it now states
+  synthetic presence first and says why in a comment.
+- `&client{...}` inside the test was rejected because the local variable `client` shadows the type; the check now
+  uses the shared client, which the unauthenticated exchange endpoint accepts.
+
+### Limitations (honest state at this gate)
+
+- The registry creates nothing: no new location, service, team or staff row is inserted by this build, and the
+  dialogs the reference shows for those are not implemented.
+- Notifications all/unread, the mobile navigation drawer beyond the collapsing rail, the workspace selector and
+  the staff sign-in screen still carry the earlier layout.
+- The donuts render one leading segment with the full legend; a multi-segment ring is not implemented.
+- Owner UAT for the 51 acceptance cases, a screen-reader pass and physical device capture remain PENDING.
+
+### Next step
+
+1. Rebuild the workspace selector, staff sign-in and notification panel to their reference states.
+2. Record visual-parity screenshots at 390/768/1440 as evidence for the design gates.
+3. Wire Sarvam behind the existing capability check when the operator supplies a key.

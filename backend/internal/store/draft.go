@@ -47,6 +47,10 @@ type CreateDraftInput struct {
 	ReceptionMode      bool
 	RequiresRoomChoice bool
 	Actor              string
+	// Fields the desk stated itself during manual intake. They win over the extractor's own guess.
+	UrgencyHint      string
+	UrgencyNote      string
+	InstructionsHint string
 }
 
 // CreateDraft extracts candidate facts, evaluates readiness and stores revision 1.
@@ -91,7 +95,11 @@ func (s *Store) CreateDraft(ctx context.Context, in CreateDraftInput) (domain.Dr
 		},
 	}
 
-	draft.Tasks = intake.Extract(in.Text, catalog, in.Channel)
+	draft.Tasks = intake.ExtractWithHints(in.Text, catalog, in.Channel, intake.Hints{
+		Urgency:       in.UrgencyHint,
+		Justification: in.UrgencyNote,
+		Instructions:  in.InstructionsHint,
+	})
 	if len(draft.Tasks) == 0 && in.ServiceCodeHint == "" {
 		draft.Intent = "UNKNOWN"
 	}
@@ -567,6 +575,19 @@ func (s *Store) CommitDraft(ctx context.Context, siteID, draftID, intakeSessionI
 			publicRef, idempotencyArg, payloadHashArg, staffArg).
 			Scan(&ticketID, &requestNumber, &createdAt)
 		if err != nil {
+			return CommitResult{}, err
+		}
+
+		// An active SLA policy for this service and urgency starts the response and resolution clocks. With no
+		// policy the request simply has no clock, and the dashboard says so instead of inventing a deadline.
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO ticket_sla_cycles (ticket_id, site_id, policy_id, cycle_no, response_due_at, resolution_due_at)
+			SELECT $1, $2, p.id, 1,
+			       NOW() + make_interval(mins => p.response_minutes),
+			       NOW() + make_interval(mins => p.resolution_minutes)
+			FROM ticket_sla_policies p
+			WHERE p.site_id = $2 AND p.service_code = $3 AND p.urgency = $4 AND p.active = TRUE`,
+			ticketID, siteID, task.ServiceCode, task.Urgency); err != nil {
 			return CommitResult{}, err
 		}
 

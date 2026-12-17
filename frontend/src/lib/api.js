@@ -138,6 +138,8 @@ export const api = {
   currentStaff: () => request('/api/v1/staff/sessions/current'),
 
   locations: () => request('/api/v1/admin/locations'),
+  updateLocation: (locationId, body) =>
+    request(`/api/v1/admin/locations/${locationId}`, { method: 'PATCH', body }),
   catalog: () => request('/api/v1/admin/catalog'),
   qrBindings: () => request('/api/v1/admin/qr-bindings'),
   issueQR: (locationId, label) =>
@@ -172,6 +174,7 @@ export const api = {
   markUrgent: (ref) => request(`/api/v1/intake/tickets/${ref}/urgent`, { method: 'POST', body: {}, kind: 'caller' }),
 
   operatorTickets: (query = '') => request(`/api/v1/operator/tickets${query}`),
+  ticketFilterOptions: () => request('/api/v1/operator/tickets/filter-options'),
   staffTicket: (ref) => request(`/api/v1/operator/tickets/${ref}`),
   operatorAction: (ref, action, body = {}) =>
     request(`/api/v1/operator/tickets/${ref}/actions/${action}`, { method: 'POST', body }),
