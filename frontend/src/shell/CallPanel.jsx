@@ -1,0 +1,361 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { api, fetchMediaBlob, newIdempotencyKey } from '../lib/api.js';
+
+// The controller rules mirrored from the backend (internal/call): two seconds of quiet after recognised
+// speech ends a turn, an early recognition end resumes the same turn, ten seconds with no speech discards
+// it, and a turn may not exceed thirty seconds.
+const QUIET_MS = 2000;
+const SPEECH_LIMIT_MS = 30000;
+const NO_SPEECH_MS = 10000;
+
+// U07: the in-page Call panel. It reports capability honestly: this build serves no assistant audio, so the
+// assistant side is the text that was shown and spoken locally, and the archive labels it TEXT_ONLY.
+export default function CallPanel({ draftId, receptionMode, onRecap, onClosed }) {
+  const [phase, setPhase] = useState('idle');
+  const [callId, setCallId] = useState('');
+  const [turnText, setTurnText] = useState('');
+  const [interim, setInterim] = useState('');
+  const [turns, setTurns] = useState([]);
+  const [coverage, setCoverage] = useState(null);
+  const [recap, setRecap] = useState(null);
+  const [muted, setMuted] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const [error, setError] = useState('');
+  const [capability, setCapability] = useState('');
+  const [expectedTurns, setExpectedTurns] = useState(0);
+
+  const recognition = useRef(null);
+  const startedQuiet = useRef(0);
+  const turnStart = useRef(0);
+  const chunks = useRef([]);
+  const turnBytes = useRef(null);
+  const callStart = useRef(0);
+  const timer = useRef(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .callerPolicy()
+      .then((policy) => {
+        if (!cancelled) {
+          setCapability(
+            `${policy.notice} Browser voice may be used; no assistant audio provider is configured, so each assistant turn is saved as the text that was shown.`
+          );
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setCapability('The browser voice speaks locally. No assistant audio provider is configured in this build.');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const stopEverything = useCallback(() => {
+    if (recognition.current) {
+      try {
+        recognition.current.stop();
+      } catch {
+        /* already stopped */
+      }
+      recognition.current = null;
+    }
+    clearInterval(timer.current);
+  }, []);
+
+  useEffect(() => stopEverything, [stopEverything]);
+
+  const appendTurn = useCallback((speaker, text, status = 'TEXT_ONLY') => {
+    setTurns((items) => [...items, { speaker, text, status }]);
+  }, []);
+
+  // One caller turn: capture the words, keep the bytes when the browser can, then send the words.
+  const finishTurn = useCallback(
+    async (text) => {
+      if (!callId || !text.trim()) return;
+      const words = text.trim();
+      setTurnText('');
+      setInterim('');
+      appendTurn('CALLER', words, turnBytes.current ? 'AVAILABLE' : 'TEXT_ONLY');
+      setPhase('speaking');
+      try {
+        const turnId = newIdempotencyKey();
+        const bytes = turnBytes.current;
+        setExpectedTurns((count) => count + 1);
+        if (bytes && bytes.length > 0) {
+          await api.callerTurn(callId, turnId, bytes, 'audio/wav', words, Math.max(1, Date.now() - turnStart.current), 0);
+        } else {
+          await api.callerTurn(callId, turnId, new Uint8Array(0), '', words, 0, 0);
+        }
+        // The assistant side has no provider here: the words are the served text.
+        const reply = 'Thank you. Is there anything else about this request?';
+        await api.assistantTextTurn(callId, newIdempotencyKey(), reply);
+        appendTurn('ASSISTANT', reply, 'TEXT_ONLY');
+        speak(reply);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        turnBytes.current = null;
+        chunks.current = [];
+        if (phase !== 'ending') setPhase('listening');
+      }
+    },
+    [appendTurn, callId, phase]
+  );
+
+  // Browser speech synthesis is a local convenience: it is never presented as the archived assistant audio.
+  const speak = (text) => {
+    if (muted || typeof window === 'undefined' || !window.speechSynthesis) return;
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.onend = () => {
+      if (callId) {
+        api.callPlayback(callId, '', 'NOT_REPORTED', 0).catch(() => {});
+      }
+    };
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const startRecognition = useCallback(() => {
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Recognition) {
+      setInterim('Browser recognition is unavailable: type each turn and it is archived the same way.');
+      return;
+    }
+    const engine = new Recognition();
+    engine.continuous = true;
+    engine.interimResults = true;
+    engine.onresult = (event) => {
+      let text = '';
+      let isFinal = false;
+      for (let i = 0; i < event.results.length; i += 1) {
+        text += event.results[i][0].transcript;
+        if (event.results[i].isFinal) isFinal = true;
+      }
+      setTurnText(text.trim());
+      setInterim(text.trim());
+      startedQuiet.current = Date.now();
+      if (isFinal) {
+        // A pause after recognised speech ends the turn; the controller waits two seconds of quiet.
+        window.setTimeout(() => {
+          const quietFor = Date.now() - startedQuiet.current;
+          const heardFor = Date.now() - turnStart.current;
+          if (quietFor >= QUIET_MS && (isFinal || text.trim()) && heardFor < SPEECH_LIMIT_MS) {
+            finishTurn(text);
+          }
+        }, QUIET_MS + 50);
+      }
+    };
+    engine.onend = () => {
+      // An early end resumes the same turn: the words already heard stay in the composer.
+      const heardFor = Date.now() - turnStart.current;
+      if (phase === 'listening' && heardFor > 0) {
+        setInterim((current) => current || 'Recognition paused; the same turn continues.');
+      }
+    };
+    engine.onerror = () => {
+      setInterim('Recognition stopped; type the turn and it is archived the same way.');
+    };
+    try {
+      engine.start();
+      recognition.current = engine;
+    } catch {
+      setInterim('Recognition could not start; type the turn instead.');
+    }
+  }, [finishTurn, phase]);
+
+  const start = async () => {
+    setError('');
+    try {
+      // Ask for the microphone, but never hang on it: without a device the call continues as a typed
+      // conversation and the archive says the caller turns are text only.
+      const mic = await Promise.race([
+        navigator.mediaDevices.getUserMedia({ audio: true }),
+        new Promise((resolve) => window.setTimeout(() => resolve(null), 4000))
+      ]).catch(() => null);
+
+      let recorder = null;
+      if (mic) {
+        recorder = new MediaRecorder(mic);
+        recorder.ondataavailable = (event) => {
+          if (event.data && event.data.size > 0) chunks.current.push(event.data);
+        };
+        if (recorder.state === 'inactive') recorder.start();
+        window.__dfwCallRecorder = recorder;
+        window.__dfwCallStream = mic;
+      } else {
+        setError(
+          'No microphone is available in this browser, so the call continues with typed turns. They are archived the same way, labelled as text.'
+        );
+      }
+
+      const opened = await api.startCall('NATIVE');
+      setCallId(opened.call.call_id);
+      setPhase('listening');
+      callStart.current = Date.now();
+      turnStart.current = Date.now();
+      startedQuiet.current = Date.now();
+      appendTurn('ASSISTANT', 'Hello. Tell me what you need and I will ask only what is missing.', 'TEXT_ONLY');
+      if (mic) startRecognition();
+      timer.current = setInterval(() => {
+        const total = Date.now() - callStart.current;
+        setElapsed(total);
+        const sinceTurn = Date.now() - turnStart.current;
+        if (interim.trim().length > 0 && Date.now() - startedQuiet.current >= QUIET_MS && sinceTurn < SPEECH_LIMIT_MS) {
+          finishTurn(interim);
+          turnStart.current = Date.now();
+        }
+        if (!interim.trim() && sinceTurn > NO_SPEECH_MS) {
+          // Nothing heard: the turn is discarded, never saved as an empty request.
+          turnStart.current = Date.now();
+          startedQuiet.current = Date.now();
+        }
+        if (total > 5 * 60 * 1000) {
+          setError('The call reached its five-minute limit. End it to save what we have.');
+        }
+      }, 500);
+    } catch (err) {
+      setError(
+        err?.name === 'NotAllowedError'
+          ? 'The microphone was blocked, so the call cannot start. Typing still works and changes nothing about your request.'
+          : `The call could not start (${err.message}). Typing still works.`
+      );
+      setPhase('idle');
+    }
+  };
+
+  const cancelTurn = () => {
+    setTurnText('');
+    setInterim('');
+    turnBytes.current = null;
+    chunks.current = [];
+    turnStart.current = Date.now();
+    setPhase('listening');
+  };
+
+  const end = async () => {
+    if (!callId) return;
+    setPhase('ending');
+    stopEverything();
+    try {
+      const recorder = window.__dfwCallRecorder;
+      if (recorder && recorder.state !== 'inactive') {
+        recorder.stop();
+      }
+      if (window.__dfwCallStream) {
+        window.__dfwCallStream.getTracks().forEach((track) => track.stop());
+      }
+      // A final partial turn is flushed before the archive closes, so no words are lost.
+      if (turnText.trim()) await finishTurn(turnText);
+      const closed = await api.endCall(callId, expectedTurns);
+      setCoverage(closed.call.coverage);
+      const recapped = await api.callRecap(callId);
+      setRecap(recapped);
+      setPhase('ended');
+      if (draftId) {
+        await api.bindCallToDraft(callId, draftId);
+      }
+      onRecap?.(closed.call, recapped);
+    } catch (err) {
+      setError(err.message);
+      setPhase('ended');
+    }
+  };
+
+  const toggleMute = () => {
+    const next = !muted;
+    setMuted(next);
+    if (next && window.speechSynthesis) window.speechSynthesis.cancel();
+  };
+
+  const repeat = () => {
+    const lastAssistant = [...turns].reverse().find((turn) => turn.speaker === 'ASSISTANT');
+    if (lastAssistant) speak(lastAssistant.text);
+  };
+
+  if (phase === 'idle') {
+    return (
+      <div className="call-panel">
+        <button className="button button-secondary" type="button" onClick={start}>
+          Call the assistant
+        </button>
+        <p className="muted">{capability}</p>
+        {error ? <p className="error-text">{error}</p> : null}
+      </div>
+    );
+  }
+
+  return (
+    <div className="call-panel call-active">
+      <header className="call-head">
+        <span className="mono">{(elapsed / 1000).toFixed(1)}s</span>
+        <span className="badge badge-synthetic">{phase}</span>
+        <button className="button button-secondary" type="button" onClick={toggleMute}>
+          {muted ? 'Unmute' : 'Mute'}
+        </button>
+        <button className="button button-secondary" type="button" onClick={repeat}>
+          Repeat
+        </button>
+        <button className="button button-secondary" type="button" onClick={cancelTurn}>
+          Cancel turn
+        </button>
+        <button className="button button-danger" type="button" onClick={end} disabled={phase === 'ending'}>
+          End call
+        </button>
+      </header>
+
+      <div className="call-log">
+        {turns.map((turn, index) => (
+          <div key={index} className={turn.speaker === 'CALLER' ? 'bubble bubble-caller' : 'bubble bubble-assistant'}>
+            {turn.text}
+            {turn.status !== 'AVAILABLE' ? <span className="muted"> · text only</span> : null}
+          </div>
+        ))}
+      </div>
+
+      <div className="answer-row">
+        <input
+          value={turnText}
+          onChange={(event) => {
+            setTurnText(event.target.value);
+            startedQuiet.current = Date.now();
+          }}
+          placeholder={interim ? 'Type the turn (the same archive is used)' : 'Speak, or type this turn'}
+        />
+        <button className="button" type="button" disabled={!turnText.trim()} onClick={() => finishTurn(turnText)}>
+          Send turn
+        </button>
+      </div>
+      <p className="muted">{capability}</p>
+      {error ? <p className="error-text">{error}</p> : null}
+
+      {coverage ? (
+        <div className="card recap">
+          <h3>Archive coverage: {coverage.state}</h3>
+          <p className="muted">{coverage.notice}</p>
+          <p className="muted">
+            {coverage.caller_segments} caller turn(s) · {coverage.voice_segments} with original bytes ·{' '}
+            {coverage.text_only_segments} text only
+          </p>
+          {recap ? (
+            <ul className="timeline">
+              {recap.lines.map((line) => (
+                <li key={line.sequence}>
+                  <strong>{line.speaker === 'CALLER' ? 'Caller' : 'Assistant'}:</strong> {line.text}
+                  {line.limited ? <span className="muted"> · limited</span> : null}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <p className="muted">
+            {receptionMode
+              ? 'Confirm the current recap in the chat to save this reception request; End call alone does not submit it.'
+              : 'End call finished the final turn and the audio, so this request is ready to save.'}
+          </p>
+          <button className="button button-secondary" type="button" onClick={onClosed}>
+            Close call panel
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}

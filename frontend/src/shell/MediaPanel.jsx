@@ -159,4 +159,72 @@ export function DeskMediaPanel({ reference }) {
   );
 }
 
+// U16 (Call): the desk reviews both-speaker archives with their honest coverage label.
+export function CallArchivePanel({ reference }) {
+  const [archives, setArchives] = useState(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .staffCallArchives(reference)
+      .then((result) => {
+        if (!cancelled) setArchives(result.archives || []);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err.message);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [reference]);
+
+  if (error) return <p className="error-text">{error}</p>;
+  if (!archives) return null;
+  if (archives.length === 0) {
+    return (
+      <div className="task-card">
+        <h3>Call archives</h3>
+        <p className="muted">This request did not come from a browser call.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="task-card">
+      <h3>Call archives</h3>
+      {archives.map((archive) => (
+        <div key={archive.call_id} className="media-block">
+          <p className="muted">
+            {new Date(archive.started_at).toLocaleString()} · {archive.audio_mode} · {archive.status} · coverage{' '}
+            <strong>{archive.coverage.state}</strong>
+            {archive.coverage.limited ? ' (limited)' : ''}
+          </p>
+          <p className="muted">{archive.coverage.notice}</p>
+          <ul className="timeline">
+            {(archive.segments || []).map((segment) => (
+              <li key={segment.segment_id}>
+                <strong>{segment.speaker === 'CALLER' ? 'Caller' : 'Assistant'}:</strong> {segment.text}
+                <span className="muted">
+                  {' '}
+                  · {segment.status}
+                  {segment.has_bytes ? ` · ${(segment.duration_ms / 1000).toFixed(1)}s original` : ' · no stored audio'}
+                  {segment.playback_state !== 'NOT_REPORTED' ? ` · playback ${segment.playback_state}` : ''}
+                </span>
+                {segment.has_bytes ? (
+                  <AudioPlayer
+                    path={`/api/v1/tickets/${reference}/call-archives/${archive.call_id}/${segment.segment_id}`}
+                    label={`${segment.speaker.toLowerCase()} original`}
+                    kind="staff"
+                  />
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default DeskMediaPanel;

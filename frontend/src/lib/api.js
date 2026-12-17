@@ -221,6 +221,32 @@ export const api = {
   cleanupPreview: () => request('/api/v1/admin/recording-policy/cleanup'),
   runCleanup: () => request('/api/v1/admin/recording-policy/cleanup', { method: 'POST', body: {} }),
 
+  // Gate M4: browser Call. Turn audio is raw bytes with a stable turn id, like a recording.
+  startCall: (audioMode) => request('/api/v1/intake/calls', { method: 'POST', body: { audio_mode: audioMode }, kind: 'caller' }),
+  call: (callId) => request(`/api/v1/intake/calls/${callId}`, { kind: 'caller' }),
+  callRecap: (callId) => request(`/api/v1/intake/calls/${callId}/recap`, { kind: 'caller' }),
+  callerTurn: (callId, turnId, bytes, mediaType, text, durationMs, offsetMs) =>
+    raw(`/api/v1/intake/calls/${callId}/caller/${turnId}`, bytes, {
+      'Content-Type': mediaType,
+      'X-Turn-Text': text || '',
+      'X-Duration-Ms': String(durationMs || 0),
+      'X-Offset-Ms': String(offsetMs || 0)
+    }, 'caller'),
+  assistantTextTurn: (callId, turnId, text) =>
+    request(`/api/v1/intake/calls/${callId}/assistant-text/${turnId}`, { method: 'POST', body: { text }, kind: 'caller' }),
+  assistantTurnAudio: (callId, turnId, bytes, mediaType, text) =>
+    raw(`/api/v1/intake/calls/${callId}/assistant/${turnId}`, bytes, {
+      'Content-Type': mediaType,
+      'X-Turn-Text': text || ''
+    }, 'caller'),
+  callPlayback: (callId, turnId, state, playedMs) =>
+    request(`/api/v1/intake/calls/${callId}/playback/${turnId}`, { method: 'POST', body: { state, played_ms: playedMs }, kind: 'caller' }),
+  bindCallToDraft: (callId, draftId) =>
+    request(`/api/v1/intake/calls/${callId}/drafts/${draftId}`, { method: 'POST', body: {}, kind: 'caller' }),
+  endCall: (callId, expectedTurns) =>
+    request(`/api/v1/intake/calls/${callId}/end`, { method: 'POST', body: { expected_turns: expectedTurns }, kind: 'caller' }),
+  staffCallArchives: (ref) => request(`/api/v1/tickets/${ref}/call-archives`),
+
   notifications: () => request('/api/v1/runner/notifications'),
   readNotification: (id) => request(`/api/v1/runner/notifications/${id}/read`, { method: 'POST', body: {} })
 };

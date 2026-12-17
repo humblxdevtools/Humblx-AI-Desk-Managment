@@ -656,3 +656,40 @@ details summary {
   max-height: 320px;
   max-width: 100%;
 }
+
+/* ---- gate M4 additions: call panel ---- */
+.call-panel {
+  background: var(--shell);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+}
+
+.call-active {
+  background: #133d34;
+  color: #f4fff9;
+}
+
+.call-head {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.call-log {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.button-danger {
+  background: #e95656;
+  border-color: #e95656;
+  color: #fff;
+}

@@ -10,6 +10,7 @@ import {
   setCallerSession
 } from '../lib/api.js';
 import Recorder from '../shell/Recorder.jsx';
+import CallPanel from '../shell/CallPanel.jsx';
 import { AudioPlayer, PhotoImage } from '../shell/MediaPanel.jsx';
 
 const STATUS_LABEL = {
@@ -29,6 +30,7 @@ export default function CallerRequest() {
   const [receipt, setReceipt] = useState(null);
   const [text, setText] = useState('');
   const [caption, setCaption] = useState('');
+  const [callOpen, setCallOpen] = useState(false);
   const [photoFile, setPhotoFile] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -350,14 +352,30 @@ export default function CallerRequest() {
               }}
             />
             <button
-              className="button button-secondary"
+              className={callOpen ? 'button' : 'button button-secondary'}
               type="button"
-              disabled
-              title="The browser Call assistant arrives with gate M4"
+              onClick={() => setCallOpen(true)}
             >
               Call
             </button>
           </div>
+
+          {callOpen ? (
+            <CallPanel
+              draftId={draft?.draft_id}
+              receptionMode={Boolean(session?.session?.requires_room_selection)}
+              onRecap={(closed, recapped) => {
+                setTurns((items) => [
+                  ...items,
+                  {
+                    role: 'ASSISTANT',
+                    text: `Call ended · archive ${closed.coverage.state} · ${recapped.lines.length} turn(s) kept`
+                  }
+                ]);
+              }}
+              onClosed={() => setCallOpen(false)}
+            />
+          ) : null}
 
           <div className="photo-row">
             <input

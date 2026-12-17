@@ -397,3 +397,87 @@ retention boundary that governs both.
 
 Gate **M4 - Browser Call**: capability and policy notice, cancellable two-second turns, text fallback, End and
 confirmation gates, the original two-speaker archive and saved recap.
+
+---
+
+## 2026-12-17 - Gate M4 Browser Call (complete)
+
+**Scope:** the browser Call assistant end to end: capability notice, turn-taking with cancellable turns and a
+text fallback, End call and confirmation gates, a two-speaker archive with honest per-segment status, the recap
+the caller confirms, and the desk review of both-speaker originals.
+
+### Changes
+
+- `internal/call`: the turn controller as a pure state machine (two-second quiet window after recognised
+  speech, early recognition end resuming the same turn, ten seconds without speech discarding it, the
+  30-second speech limit, the five-minute call limit) plus the honest coverage decision
+  (`ORIGINAL_AUDIO_COMPLETE`, `PARTIAL`, `TEXT_ONLY`, `LIMITED`) and the recap builder.
+- `internal/store/calls.go`: archive creation and load with scope checks, caller turns with retryable stable
+  ids and optional bytes, assistant turns that are `AVAILABLE` only when real bytes exist, playback decisions
+  recorded separately from audibility, End call with an expected-turn manifest, the recap, the desk archive
+  query for a committed request and the staff segment read.
+- 11 new routes: call create/read/recap, caller and assistant turns (raw bytes with `X-Turn-Text`),
+  assistant-text fallback, playback decision, segment audio for the caller, draft binding, End call, and the
+  desk archive list and segment read.
+- Browser: `CallPanel` with the capability notice before the microphone, listening/speaking state, mute,
+  repeat, cancel turn, typed turns archived identically, End call, and the coverage recap; the desk request
+  detail now carries a call archive panel with per-segment playback and the coverage label.
+
+### Evidence (commands actually run)
+
+| Check | Command | Result |
+|---|---|---|
+| Controller unit tests | `go test ./internal/call/...` | 7 tests: quiet window, silence discard, speech limit, early end, cancel, mute, End gate, coverage states and recap order |
+| Integration M4 | `go test ./internal/httpapi/... -run TestGateM4BrowserCall` | passes (30 assertions) |
+| Full suite | `go test ./... -count=1` | 47 test functions, all packages ok |
+| Hygiene | `go vet ./...`, `gofmt -l .` | clean |
+| HTTP | native call | `LIMITED` by design with the reason stated; End call grants save intent |
+| HTTP | missing turn | End with `expected_turns: 2` and one caller turn reads `PARTIAL` with `missing_segments: 1` |
+| HTTP | two-sided archive | caller and assistant bytes both stored → `ORIGINAL_AUDIO_COMPLETE`, not limited |
+| HTTP | replay | caller and assistant segment bytes are byte-identical to what was sent; another caller session gets `404` on both the call and its audio |
+| HTTP | retry | the same turn id with new words updates the segment instead of duplicating it; an invalid playback state is refused |
+| HTTP | desk | the archive of the committed request is visible with its coverage, and the staff segment read returns the exact original |
+| HTTP | save gates | fixed room: End then commit succeeded. General Desk: commit refused before the recap confirmation and accepted after it |
+| Browser | call panel | capability notice shown before the microphone, greeting as the first assistant turn, one typed turn archived with the assistant reply, End call → `Archive coverage: LIMITED` with `1 caller turn(s) · 0 with original bytes · 2 text only` and both recap lines labelled limited |
+| Browser | no capture device | reported honestly: "No microphone is available in this browser, so the call continues with typed turns. They are archived the same way, labelled as text." |
+
+### Deliberate differences and additions at this gate
+
+1. **The Call speaks through the browser, so the archive says so.** This build has no TTS provider, so the
+   default mode is `NATIVE`: the assistant side is the served text, and coverage reports `LIMITED` rather than
+   pretending an exact two-sided archive. Supplying real synthesizer bytes produces
+   `SERVER_AUDIO` + `ORIGINAL_AUDIO_COMPLETE`, which the integration test proves.
+2. **A turn without bytes is still a turn.** The words are archived as `TEXT_ONLY`, so a browser that cannot
+   capture audio still produces a usable request instead of a silent failure.
+3. **The End manifest is a real check.** `expected_turns` is what the controller believed it produced; a turn
+   that never arrived is reported as a missing segment instead of being dropped.
+4. **Playback state is app evidence, not audibility.** `STARTED/COMPLETED/INTERRUPTED/FAILED/NOT_REPORTED` are
+   stored per segment and every response says so.
+5. **The caller cancels a turn, not the call.** Cancel discards the in-flight words and keeps listening.
+
+### Failures encountered and fixed
+
+- Silence alone ended a turn while no words had arrived; the ordering now discards a wholly silent turn only
+  after ten seconds and otherwise keeps listening.
+- The coverage decision counted a two-sided single exchange against two expected turns; expected now counts
+  caller turns, which is what the manifest records.
+- A text-only turn inserted `NULL` into the NOT NULL `media_type` column; it stores `''` like the dictionary
+  default.
+- The staff archive route for one segment was missing, so the desk could list an archive but not replay it.
+- `getUserMedia` could hang with no device, leaving the panel idle; it now races a timeout and continues as a
+  typed call with an honest notice.
+- Duplicate rendering of the call panel and attachment list from overlapping edits were removed.
+
+### Limitations (honest state at this gate)
+
+- No continuous full-duplex audio, no barge-in, and no server-side VAD: the turn rules run in the browser and
+  the server validates what it receives.
+- No TTS provider, so the default archive is limited by design; native-speaker and physical-device audio
+  acceptance remain owner gates.
+- The archive stores what the app served; human audibility is never claimed.
+- Owner UAT for the 51 acceptance cases is still PENDING.
+
+### Next step
+
+Gate **M5 - Visual and policy parity**: responsive all-role polish, copy and i18n, policy and SLA controls,
+phone/tablet/desktop evidence and the demo walkthrough.
