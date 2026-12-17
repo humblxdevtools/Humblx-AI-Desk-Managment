@@ -719,6 +719,9 @@ the reference screens in `.private-visual-reference/`.
 | Full suite | `go test ./... -count=1` | every package ok, 52 test functions |
 | Hygiene | `go vet ./...`, `gofmt -l .` | clean |
 | Browser | admin at 1440 px | five primary tabs, two secondary tabs, 12 registry cards each with Open QR Link / View QR / Edit / Deactivate, 13 QR bindings listed with revoke |
+| Browser | responsive sweep at 390 and 768 px | admin, manual intake, requests, dashboard and runner report `scrollWidth - innerWidth = -15` (no horizontal overflow); filter pills, tab rows and data tables scroll inside their own track |
+| Browser | caller at 1440 px | card frame with the green band, verified room, `Your requests 0 active · 0 total`, the tagged assistant bubble, the recording disclosure and the attach / text / mic row |
+| Browser | footer identity | every page shows the serving build (`43fe9d7-20261218032346`) read from `/healthz`, instead of `Build unknown` |
 
 ### Deliberate differences and additions at this gate
 
