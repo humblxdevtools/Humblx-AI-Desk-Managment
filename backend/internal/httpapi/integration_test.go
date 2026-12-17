@@ -102,6 +102,9 @@ func newKey(t *testing.T) string {
 	return fmt.Sprintf("%s-%s-%s-%s-%s", encoded[0:8], encoded[8:12], encoded[12:16], encoded[16:20], encoded[20:32])
 }
 
+// httpClientOf exposes the shared HTTP client for a second client in the same test.
+func httpClientOf(c *client) *http.Client { return c.client }
+
 func truncate(raw []byte) string {
 	if len(raw) > 300 {
 		return string(raw[:300])

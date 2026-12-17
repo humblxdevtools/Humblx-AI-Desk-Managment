@@ -586,3 +586,73 @@ details summary {
   text-transform: uppercase;
   color: var(--text-muted);
 }
+
+/* ---- gate M3 additions: recorder, media review ---- */
+.recorder {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.record-row {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
+.record-dot {
+  background: #e95656;
+  border-radius: 50%;
+  height: 10px;
+  width: 10px;
+}
+
+.activity {
+  background: var(--shell);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  height: 8px;
+  overflow: hidden;
+  width: 120px;
+}
+
+.activity > span {
+  background: #178c73;
+  display: block;
+  height: 100%;
+  transition: width 120ms linear;
+}
+
+.media {
+  max-width: 100%;
+  width: 100%;
+}
+
+.media-row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.media-block {
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+}
+
+.photo-row {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.photo-preview {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  max-height: 320px;
+  max-width: 100%;
+}

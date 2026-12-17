@@ -53,6 +53,23 @@ func New(cfg config.Config, st *store.Store, buildID string) *Server {
 	mux.HandleFunc("POST /api/v1/intake/drafts/{id}/confirm", s.intake(s.handleConfirm))
 	mux.HandleFunc("POST /api/v1/intake/drafts/{id}/commit", s.intake(s.handleCommit))
 	mux.HandleFunc("GET /api/v1/intake/submissions/{key}", s.intake(s.handleSubmission))
+	mux.HandleFunc("POST /api/v1/intake/drafts/{id}/recordings/{mediaID}", s.intake(s.handleAttachRecording))
+	mux.HandleFunc("POST /api/v1/intake/drafts/{id}/photos/{photoID}", s.intake(s.handleAttachPhoto))
+	mux.HandleFunc("POST /api/v1/intake/recordings", s.caller(s.handleUploadRecording))
+	mux.HandleFunc("DELETE /api/v1/intake/recordings/{mediaID}", s.caller(s.handleDiscardRecording))
+	mux.HandleFunc("POST /api/v1/intake/recordings/transcribe", s.caller(s.handleTranscribeRecording))
+	mux.HandleFunc("POST /api/v1/intake/photos", s.caller(s.handleUploadPhoto))
+	mux.HandleFunc("GET /api/v1/intake/recording-policy", s.caller(s.handleCallerPolicy))
+	mux.HandleFunc("GET /api/v1/intake/tickets/{ref}/media", s.caller(s.handleCallerMedia))
+	mux.HandleFunc("GET /api/v1/intake/tickets/{ref}/voice-media/{mediaID}", s.caller(s.handleCallerVoiceMedia))
+	mux.HandleFunc("GET /api/v1/intake/tickets/{ref}/photos/{photoID}", s.caller(s.handleCallerPhoto))
+	mux.HandleFunc("GET /api/v1/tickets/{ref}/media", s.staff(s.handleStaffMedia, store.CapTicketsRead))
+	mux.HandleFunc("GET /api/v1/tickets/{ref}/voice-media/{mediaID}", s.staff(s.handleStaffVoiceMedia, store.CapTicketsRead))
+	mux.HandleFunc("GET /api/v1/tickets/{ref}/photos/{photoID}", s.staff(s.handleStaffPhoto, store.CapTicketsRead))
+	mux.HandleFunc("GET /api/v1/admin/recording-policy", s.staff(s.handleRecordingPolicy, store.CapAdminRead))
+	mux.HandleFunc("PUT /api/v1/admin/recording-policy", s.staff(s.handleUpdateRecordingPolicy, store.CapAdminWrite))
+	mux.HandleFunc("GET /api/v1/admin/recording-policy/cleanup", s.staff(s.handleCleanupPreview, store.CapAdminRead))
+	mux.HandleFunc("POST /api/v1/admin/recording-policy/cleanup", s.staff(s.handleRunCleanup, store.CapAdminWrite))
 	mux.HandleFunc("GET /api/v1/intake/tickets", s.caller(s.handleCallerTickets))
 	mux.HandleFunc("GET /api/v1/intake/tickets/{ref}", s.caller(s.handleCallerTicket))
 	mux.HandleFunc("POST /api/v1/intake/tickets/{ref}/urgent", s.caller(s.handleMarkUrgent))
@@ -228,6 +245,7 @@ func decodeJSON(r *http.Request, target any) error {
 // ---- service routes -------------------------------------------------------------------------
 
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
+	mediaOK, mediaDetail := s.store.MediaAvailable()
 	health, err := s.store.Health(r.Context())
 	if err != nil {
 		writeJSON(w, http.StatusServiceUnavailable, map[string]any{
@@ -239,15 +257,18 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"ready":              health.Connected,
-		"database":           "connected",
-		"migrations_applied": health.MigrationCount,
-		"latest_migration":   health.LatestMigration,
-		"build":              s.buildID,
-		"demo_mode":          s.cfg.DemoMode,
-		"synthetic_site":     s.cfg.SyntheticSiteCode,
-		"spa_bundle":         s.spaAvailable(),
-		"time":               time.Now().UTC().Format(time.RFC3339),
+		"ready":                health.Connected,
+		"database":             "connected",
+		"migrations_applied":   health.MigrationCount,
+		"latest_migration":     health.LatestMigration,
+		"build":                s.buildID,
+		"demo_mode":            s.cfg.DemoMode,
+		"synthetic_site":       s.cfg.SyntheticSiteCode,
+		"spa_bundle":           s.spaAvailable(),
+		"media_available":      mediaOK,
+		"media_detail":         mediaDetail,
+		"speech_transcription": "unavailable: no provider adapter is configured in this local build",
+		"time":                 time.Now().UTC().Format(time.RFC3339),
 	})
 }
 

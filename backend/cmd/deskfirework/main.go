@@ -33,6 +33,12 @@ func main() {
 	}
 	defer st.Close()
 
+	// The private media root must exist before any recording or photo is accepted.
+	st.SetMediaRoot(cfg.MediaDir)
+	if ok, detail := st.MediaAvailable(); !ok {
+		log.Fatalf("private media root %q is not usable: %s", cfg.MediaDir, detail)
+	}
+
 	server := &http.Server{
 		Addr:              cfg.ListenAddr,
 		Handler:           httpapi.New(cfg, st, buildID),

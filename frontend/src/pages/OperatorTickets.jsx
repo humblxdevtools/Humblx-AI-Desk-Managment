@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import AppShell from '../shell/AppShell.jsx';
 import { api } from '../lib/api.js';
+import { DeskMediaPanel } from '../shell/MediaPanel.jsx';
 
 const ATTENTION = [
   { key: '', label: 'All' },
@@ -500,6 +501,8 @@ export default function OperatorTickets() {
                   </p>
                 </div>
               ) : null}
+
+              <DeskMediaPanel reference={detail.public_ref} />
 
               <div className="answer-row">
                 <input

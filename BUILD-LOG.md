@@ -303,3 +303,97 @@ views with dashboard drill-down, and the desk screens for all of it.
 
 Gate **M3 - Original Record and photo**: capture, review and idle stop, private upload and original replay,
 attachment and caption handling, real metadata and retention boundaries.
+
+---
+
+## 2026-12-17 - Gate M3 Original Record and photo (complete)
+
+**Scope:** the caller's recorded message end to end (capture, inactivity stop, review, private upload,
+attachment, commit association, scoped replay), reference photos with caption, and the recording policy and
+retention boundary that governs both.
+
+### Changes
+
+- `internal/media`: private object store under one ignored root (atomic put, sha256, byte length, UUID keys
+  validated as path segments), WAV duration read from the header, PNG/JPEG dimensions read from the header,
+  container sniffing that refuses a mislabelled upload, and a `Disabled` store so a misconfigured root reports
+  itself instead of panicking.
+- `internal/store/media.go`:
+  - recording upload with a client-supplied stable media key as the row identity (a retry reconciles),
+    declared duration accepted only for non-WAV containers, 10 MiB limit;
+  - draft attach in one transaction (media row + new draft revision, earlier confirmation invalidated);
+  - private reads scoped to the owning caller session or a verified staff session;
+  - photo upload with type, header, size and dedupe-by-key checks, 8 MiB limit, caption through the draft;
+  - `DiscardRecording` marks `DELETE_PENDING` and never hard-deletes, refuses a committed original and a legal
+    hold, and audits the reason with the policy version;
+  - recording policy read/write mirroring the database CHECK (cleanup needs a configured policy, a notice and
+    a retention or orphan window), media audit listing, cleanup preview, and a real sweep that only runs when
+    the policy enables it.
+- Commit now binds attached recordings to the committed request in the same transaction (`ticket_voice_media`,
+  status `COMMITTED`); photos stay linked through the source draft.
+- 17 new routes: recording upload/discard/transcribe, draft attach for recordings and photos, caller and staff
+  media lists and byte reads, caller policy notice, admin policy read/write, audit-backed cleanup preview and
+  sweep. `/healthz` now reports media availability and the honest speech capability.
+- Browser: caller recorder with microphone acquisition, activity meter, ten-second inactivity stop, review with
+  the caller's own words, retry-safe upload, discard, photo attach with caption and attachment list; desk media
+  review panel with authorised playback, original-vs-reviewed transcript and photo preview.
+
+### Evidence (commands actually run)
+
+| Check | Command | Result |
+|---|---|---|
+| Media unit tests | `go test ./internal/media/...` | 5 tests: WAV duration, sniffing, JPEG/PNG dimensions, atomic put with hash equality, key validation |
+| Integration M3 | `go test ./internal/httpapi/... -run TestGateM3RecordAndPhoto` | passes (35 assertions) |
+| Full suite | `go test ./... -count=1` | 38 test functions, all packages ok |
+| Hygiene | `go vet ./...`, `gofmt -l .` | clean |
+| HTTP | upload `audio/wav` | parsed duration `2400 ms` from the header even though the client declared `99999`; byte length matches; same key on retry returns the same recording |
+| HTTP | refusals | mislabelled audio `400`, oversized payload `413`, wrong container `400`, GIF photo `415`, PNG bytes declared as audio `400` |
+| HTTP | transcription | `503 provider_unavailable` with `transcript: null` — no invented text, audio and typed words both preserved |
+| HTTP | commit and replay | desk sees the recording as `COMMITTED`, the served bytes hash equal to the uploaded original, the owning caller replays the same bytes |
+| HTTP | scoping | a second caller session gets `404` on the first caller's media; a caller token on the staff route gets `401` |
+| HTTP | retention | discard with cleanup off yields `DELETE_PENDING` and `has_bytes: true`; a cleanup run is refused `409`; enabling cleanup without a notice `409`; with a policy, the sweep removes only the pending object and leaves the committed original |
+| Browser | caller page | recorder, photo input, policy notice and the honest capability line render; photo attach produced `dfw-leak.png · 390×844 · "The leak is under the washbasin"` with dimensions read server-side |
+| Browser | recorder failure path | this browser profile has no capture device, so the capture ends honestly: "The capture produced no audio. You can record again or type the request instead." and the typed path still saved the request |
+
+### Deliberate differences and additions at this gate
+
+1. **Wire shape for media.** Recordings and photos are uploaded as raw bodies with `Content-Type` plus
+   `X-Media-Key`/`X-Photo-Key` and (for audio) `X-Duration-Ms`. The stored object is therefore exactly the
+   caller's bytes, and the client key is the row identity so a retry cannot duplicate it.
+2. **The WAV header wins.** A declared duration is only trusted for containers whose length cannot be read
+   without decoding (webm/ogg/mp4); `audio/wav` is parsed and the declared value ignored.
+3. **Speech review has no provider here**, so `/recordings/transcribe` returns `503` with a clear capability
+   label and `transcript: null`. The caller's own words travel as the reviewed transcript, which is what the
+   desk reads; nothing pretends a provider ran.
+4. **Disk is the caller's, retention is the policy's.** Bytes stay while cleanup is disabled, a legal hold
+   always wins, and only a configured policy authorises a sweep.
+5. **A disabled media root is a first-class state**: the service refuses to start without it and `/healthz`
+   reports it, rather than failing later on the first recording.
+
+### Failures encountered and fixed
+
+- The media store returned nil when its root was unset, which panicked on first use; it now returns a disabled
+  store whose every operation reports the configuration failure.
+- The recording row was created with a server UUID while retries looked up the client key; the client key is now
+  the row identity.
+- The draft attach wrote the media row and the revision in two transactions, and a stale closure dropped the
+  attachment list; attach is now one transaction with an explicit attachment value.
+- Mislabelled audio was accepted when the sniffer returned no type; a declared container must now match the
+  sniffed one.
+- PNG/JPEG header parsing had an off-by-one loop bound that hid a valid frame marker.
+- Inserting the M3 routes dropped `GET /api/v1/intake/tickets`; the M1 suite caught it immediately.
+
+### Limitations (honest state at this gate)
+
+- No continuous Call capture, no server-side audio transcoding, no waveform rendering (the meter is real RMS,
+  and no waveform is drawn that would imply measured data).
+- No background retention worker: cleanup is an explicit admin action, and the preview is informational.
+- The browser recorder needs a real capture device; where none exists the failure is reported and the typed
+  path is unaffected. Physical microphone audibility and native-speaker review remain owner gates.
+- An item with no catalog link keeps its stored label, so a corrected item reads as it was recorded.
+- Owner UAT for the 51 acceptance cases is still PENDING.
+
+### Next step
+
+Gate **M4 - Browser Call**: capability and policy notice, cancellable two-second turns, text fallback, End and
+confirmation gates, the original two-speaker archive and saved recap.

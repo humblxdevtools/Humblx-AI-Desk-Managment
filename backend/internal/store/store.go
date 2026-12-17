@@ -11,11 +11,13 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/lib/pq"
 
 	"localhost/deskfirework/internal/domain"
+	"localhost/deskfirework/internal/media"
 )
 
 // ErrNotFound is returned when a scoped resource does not exist or is not visible to the caller.
@@ -25,7 +27,20 @@ var ErrNotFound = errors.New("not found")
 var ErrConflict = errors.New("conflict")
 
 type Store struct {
-	db *sql.DB
+	db        *sql.DB
+	mediaRoot string
+
+	mediaOnce sync.Once
+	media     *media.Store
+	mediaErr  error
+}
+
+// SetMediaRoot points the private object store at one root. It must be called before serving requests.
+func (s *Store) SetMediaRoot(root string) {
+	s.mediaRoot = root
+	s.mediaOnce = sync.Once{}
+	s.media = nil
+	s.mediaErr = nil
 }
 
 func Open(databaseURL string) (*Store, error) {
@@ -248,3 +263,32 @@ func newPublicRef() (string, error) {
 }
 
 func nowUTC() time.Time { return time.Now().UTC() }
+
+// sniffedLabel names the detected container for an error message.
+func sniffedLabel(sniffed string) string {
+	if sniffed == "" {
+		return "unrecognised bytes"
+	}
+	return sniffed
+}
+
+// isUUIDValue reports whether a client-supplied key can be used as a UUID column value.
+func isUUIDValue(value string) bool {
+	if len(value) != 36 {
+		return false
+	}
+	for i, r := range value {
+		switch i {
+		case 8, 13, 18, 23:
+			if r != '-' {
+				return false
+			}
+		default:
+			isHex := (r >= '0' && r <= '9') || (r >= 'a' && r <= 'f') || (r >= 'A' && r <= 'F')
+			if !isHex {
+				return false
+			}
+		}
+	}
+	return true
+}

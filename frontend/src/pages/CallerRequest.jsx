@@ -6,8 +6,11 @@ import {
   clearCallerSession,
   getCallerSession,
   newIdempotencyKey,
+  newPhotoKey,
   setCallerSession
 } from '../lib/api.js';
+import Recorder from '../shell/Recorder.jsx';
+import { AudioPlayer, PhotoImage } from '../shell/MediaPanel.jsx';
 
 const STATUS_LABEL = {
   NEEDS_CLARIFICATION: 'Waiting for one answer',
@@ -25,6 +28,8 @@ export default function CallerRequest() {
   const [draft, setDraft] = useState(null);
   const [receipt, setReceipt] = useState(null);
   const [text, setText] = useState('');
+  const [caption, setCaption] = useState('');
+  const [photoFile, setPhotoFile] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [tickets, setTickets] = useState([]);
@@ -137,6 +142,38 @@ export default function CallerRequest() {
     }
   };
 
+  // The recorder needs a draft before it can attach: the same server-owned draft every other route uses.
+  const ensureDraft = async (transcriptText) => {
+    const created = await api.createDraft({ channel: 'QR_RECORDING', transcript: transcriptText });
+    setDraft(created.draft);
+    setTurns((items) => [...items, { role: 'CALLER', text: transcriptText }]);
+    return created.draft.draft_id;
+  };
+
+  const photoPath = '';
+
+  const attachPhoto = async (file) => {
+    setBusy(true);
+    setError('');
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const uploaded = await api.uploadPhoto(bytes, file.type, newPhotoKey(), file.name);
+      let target = draft;
+      if (!target) {
+        const draftId = await ensureDraft('Photo attached to my request');
+        target = { draft_id: draftId, revision: 1 };
+      }
+      const attached = await api.attachPhoto(target.draft_id, uploaded.body.photo.photo_id, caption);
+      setDraft(attached.draft);
+      setCaption('');
+      setPhotoFile(null);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const confirmRecap = async () => {
     if (!draft) return;
     setBusy(true);
@@ -226,6 +263,30 @@ export default function CallerRequest() {
             <div className="card recap">
               <h2>Current request</h2>
               <p>{summary}</p>
+              {(draft.attachments || []).length ? (
+                <div className="media-block">
+                  {(draft.attachments || []).map((attachment) =>
+                    attachment.kind === 'recording' ? (
+                      <div key={attachment.id}>
+                        <p className="muted">
+                          Your recording · {(attachment.byte_length / 1024).toFixed(0)} KB ·{' '}
+                          {(attachment.duration_ms / 1000).toFixed(1)}s
+                        </p>
+                        {attachment.transcript_original ? (
+                          <p className="muted">Reviewed words: “{attachment.transcript_original}”</p>
+                        ) : null}
+                      </div>
+                    ) : (
+                      <div key={attachment.id}>
+                        <p className="muted">
+                          {attachment.label} · {attachment.width}×{attachment.height}
+                          {attachment.caption ? ` · “${attachment.caption}”` : ''}
+                        </p>
+                      </div>
+                    )
+                  )}
+                </div>
+              ) : null}
               {draft.readiness === 'READY_TO_CONFIRM' ? (
                 <>
                   <p className="muted">Confirming here confirms this exact recap and the selected room.</p>
@@ -276,14 +337,18 @@ export default function CallerRequest() {
             <button className="button" type="button" disabled={!canSend} onClick={sendText}>
               {draft ? 'Send' : 'Submit'}
             </button>
-            <button
-              className="button button-secondary"
-              type="button"
-              disabled
-              title="Recorded messages arrive with gate M3"
-            >
-              Record
-            </button>
+            <Recorder
+              draftId={draft?.draft_id}
+              disabled={busy}
+              onDraftNeeded={ensureDraft}
+              onAttached={(updated, kind) => {
+                setDraft(updated);
+                setTurns((items) => [
+                  ...items,
+                  { role: 'CALLER', text: kind === 'recording' ? 'Sent a recorded message' : 'Attached a photo' }
+                ]);
+              }}
+            />
             <button
               className="button button-secondary"
               type="button"
@@ -293,6 +358,32 @@ export default function CallerRequest() {
               Call
             </button>
           </div>
+
+          <div className="photo-row">
+            <input
+              id="photo-input"
+              type="file"
+              accept="image/jpeg,image/png"
+              onChange={(event) => setPhotoFile(event.target.files?.[0] || null)}
+            />
+            <input
+              value={caption}
+              onChange={(event) => setCaption(event.target.value)}
+              placeholder="What does the photo show?"
+            />
+            <button
+              className="button button-secondary"
+              type="button"
+              disabled={!photoFile || busy}
+              onClick={() => attachPhoto(photoFile)}
+            >
+              Attach photo
+            </button>
+          </div>
+          <p className="muted">
+            A photo is for the person who helps you, never for the AI: the image stays out of extraction and is readable only in
+            your session and the desk scope. This build has no speech-to-text provider, so a recording is sent with your own words.
+          </p>
           <p className="muted mono">Readiness: {STATUS_LABEL[draft?.readiness] || 'new conversation'}</p>
         </div>
       </section>
@@ -311,6 +402,7 @@ export default function CallerRequest() {
                     {ticket.location || 'no room'} Â· {ticket.urgency}
                     {(ticket.tasks || []).map((task) => ` Â· ${task.service_label || task.summary}: ${task.assignment_state || 'unassigned'}`)}
                   </p>
+                  <MediaList reference={ticket.public_ref} />
                   {ticket.compound ? (
                     <p className="muted">
                       {ticket.compound.completed} of {ticket.compound.total} services completed
@@ -344,6 +436,49 @@ export default function CallerRequest() {
 
       <BuildFooter />
     </main>
+  );
+}
+
+// MediaList fetches the authorised media for one saved request and plays the caller's own audio.
+function MediaList({ reference }) {
+  const [media, setMedia] = useState(null);
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .callerMedia(reference)
+      .then((result) => {
+        if (!cancelled) setMedia(result);
+      })
+      .catch(() => {
+        if (!cancelled) setMedia({ recordings: [], photos: [] });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [reference]);
+
+  if (!media) return null;
+  const recordings = media.recordings || [];
+  const photos = media.photos || [];
+  if (recordings.length === 0 && photos.length === 0) return null;
+
+  return (
+    <div className="media-block">
+      {recordings.map((recording) => (
+        <AudioPlayer
+          key={recording.media_id}
+          path={`/api/v1/intake/tickets/${reference}/voice-media/${recording.media_id}`}
+          label={`your recording · ${(recording.duration_ms / 1000).toFixed(1)}s`}
+        />
+      ))}
+      {photos.map((photo) => (
+        <PhotoImage
+          key={photo.photo_id}
+          path={`/api/v1/intake/tickets/${reference}/photos/${photo.photo_id}`}
+          label={photo.file_name}
+        />
+      ))}
+    </div>
   );
 }
 

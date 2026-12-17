@@ -651,6 +651,24 @@ func (s *Store) CommitDraft(ctx context.Context, siteID, draftID, intakeSessionI
 			receipt.CompoundTotal = 0
 		}
 
+		// Media the caller attached is bound to the committed request in this transaction: each recording
+		// joins the ticket and becomes COMMITTED, while photos stay linked through the source draft.
+		for _, attachment := range draft.Attachments {
+			if attachment.Kind != "recording" {
+				continue
+			}
+			if _, err := tx.ExecContext(ctx, `
+				INSERT INTO ticket_voice_media (ticket_id, media_id, site_id) VALUES ($1, $2, $3)
+				ON CONFLICT (ticket_id, media_id) DO NOTHING`, ticketID, attachment.ID, siteID); err != nil {
+				return CommitResult{}, err
+			}
+			if _, err := tx.ExecContext(ctx, `
+				UPDATE voice_media SET status = $2, updated_at = NOW()
+				WHERE id = $1 AND site_id = $3`, attachment.ID, MediaCommitted, siteID); err != nil {
+				return CommitResult{}, err
+			}
+		}
+
 		if status != "PENDING_APPROVAL" {
 			assignment, err := s.assignTaskTx(ctx, tx, siteID, ticketID, taskID, task, catalog)
 			if err != nil {

@@ -48,6 +48,41 @@ export function newIdempotencyKey() {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
+// raw sends a binary body with extra headers; expectJson=false keeps an error response readable.
+async function raw(path, body, headers, kind = 'caller', expectJson = true) {
+  const bearer = kind === 'caller' ? getCallerSession()?.token : getStaffSession()?.token;
+  const response = await fetch(path, { method: 'POST', headers: { ...headers, ...(bearer ? { Authorization: `Bearer ${bearer}` } : {}) }, body });
+  const text = await response.text();
+  let payload = null;
+  if (text) {
+    try {
+      payload = JSON.parse(text);
+    } catch {
+      payload = { message: text };
+    }
+  }
+  if (!response.ok && expectJson) {
+    throw new ApiError(response.status, payload?.error || 'error', payload?.message || response.statusText);
+  }
+  return { ok: response.ok, status: response.status, body: payload };
+}
+
+// fetchMediaBlob authorises one private read and returns an object URL for playback or preview.
+export async function fetchMediaBlob(path, kind = 'caller') {
+  const bearer = kind === 'caller' ? getCallerSession()?.token : getStaffSession()?.token;
+  const response = await fetch(path, { headers: bearer ? { Authorization: `Bearer ${bearer}` } : {} });
+  if (!response.ok) {
+    throw new ApiError(response.status, 'error', 'the stored media could not be read in this scope');
+  }
+  const blob = await response.blob();
+  return URL.createObjectURL(blob);
+}
+
+// newPhotoKey is the stable client identity for one photo, so a retry cannot duplicate it.
+export function newPhotoKey() {
+  return newIdempotencyKey();
+}
+
 export class ApiError extends Error {
   constructor(status, code, message) {
     super(message);
@@ -158,6 +193,34 @@ export const api = {
   runnerTasks: () => request('/api/v1/runner/tasks'),
   runnerAction: (taskId, action, body = {}) =>
     request(`/api/v1/runner/tasks/${taskId}/actions/${action}`, { method: 'POST', body }),
+  // Gate M3: private media. Raw bodies keep the stored bytes identical to what the caller sent.
+  uploadRecording: (bytes, mediaType, mediaKey, durationMs) =>
+    raw('/api/v1/intake/recordings', bytes, {
+      'Content-Type': mediaType,
+      'X-Media-Key': mediaKey,
+      'X-Duration-Ms': String(durationMs || 0)
+    }, 'caller'),
+  discardRecording: (mediaId) => request(`/api/v1/intake/recordings/${mediaId}`, { method: 'DELETE', kind: 'caller' }),
+  transcribeRecording: (bytes, mediaType) =>
+    raw('/api/v1/intake/recordings/transcribe', bytes, { 'Content-Type': mediaType }, 'caller', false),
+  attachRecording: (draftId, mediaId, transcript) =>
+    request(`/api/v1/intake/drafts/${draftId}/recordings/${mediaId}`, { method: 'POST', body: { transcript } }),
+  uploadPhoto: (bytes, mediaType, photoKey, fileName) =>
+    raw('/api/v1/intake/photos', bytes, {
+      'Content-Type': mediaType,
+      'X-Photo-Key': photoKey,
+      'X-File-Name': fileName
+    }, 'caller'),
+  attachPhoto: (draftId, photoId, caption) =>
+    request(`/api/v1/intake/drafts/${draftId}/photos/${photoId}`, { method: 'POST', body: { caption } }),
+  callerPolicy: () => request('/api/v1/intake/recording-policy', { kind: 'caller' }),
+  callerMedia: (ref) => request(`/api/v1/intake/tickets/${ref}/media`, { kind: 'caller' }),
+  staffMedia: (ref) => request(`/api/v1/tickets/${ref}/media`),
+  recordingPolicy: () => request('/api/v1/admin/recording-policy'),
+  updateRecordingPolicy: (body) => request('/api/v1/admin/recording-policy', { method: 'PUT', body }),
+  cleanupPreview: () => request('/api/v1/admin/recording-policy/cleanup'),
+  runCleanup: () => request('/api/v1/admin/recording-policy/cleanup', { method: 'POST', body: {} }),
+
   notifications: () => request('/api/v1/runner/notifications'),
   readNotification: (id) => request(`/api/v1/runner/notifications/${id}/read`, { method: 'POST', body: {} })
 };

@@ -96,6 +96,22 @@ type DraftTask struct {
 	DestinationRequired    bool              `json:"destination_required"`
 }
 
+// Attachment is a caller-supplied recording or photo bound to the draft before commit.
+type Attachment struct {
+	Kind        string `json:"kind"` // "recording" or "photo"
+	ID          string `json:"id"`
+	Label       string `json:"label"`
+	MediaType   string `json:"media_type"`
+	ByteLength  int64  `json:"byte_length"`
+	DurationMs  int    `json:"duration_ms,omitempty"`
+	Width       int    `json:"width,omitempty"`
+	Height      int    `json:"height,omitempty"`
+	Caption     string `json:"caption,omitempty"`
+	Transcript  string `json:"transcript_original,omitempty"`
+	UploadedAt  string `json:"uploaded_at"`
+	StoredBytes bool   `json:"stored_bytes"`
+}
+
 // Draft is the server-owned request document persisted as JSONB.
 type Draft struct {
 	DraftID            string         `json:"draft_id"`
@@ -115,6 +131,7 @@ type Draft struct {
 	NextQuestion       *Question      `json:"next_question"`
 	CommitAllowed      bool           `json:"commit_allowed"`
 	ConversationState  []Turn         `json:"conversation_state"`
+	Attachments        []Attachment   `json:"attachments"`
 	Provenance         Provenance     `json:"provenance"`
 }
 
