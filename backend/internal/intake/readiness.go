@@ -406,6 +406,8 @@ func nextQuestion(draft *domain.Draft) *domain.Question {
 					question.Path = fmt.Sprintf("items[%d].quantity", index)
 					question.Fallback = fmt.Sprintf("How many %s should we bring?", strings.ToLower(item.Name))
 					question.CopyKey = "ask.quantity"
+					// The catalog supplies the canonical item label; presentation layers may localize it.
+					question.ItemName = item.Name
 					break
 				}
 			}

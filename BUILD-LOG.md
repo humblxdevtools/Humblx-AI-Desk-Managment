@@ -481,3 +481,86 @@ the caller confirms, and the desk review of both-speaker originals.
 
 Gate **M5 - Visual and policy parity**: responsive all-role polish, copy and i18n, policy and SLA controls,
 phone/tablet/desktop evidence and the demo walkthrough.
+
+---
+
+## 2026-12-17 - Gate M5 Visual and policy parity (complete)
+
+**Scope:** the approved static caller copy served per locale with an Automatic/manual picker, the policy and
+SLA controls an operator owes the owner, responsive parity for every role, and the evidence that goes with
+them.
+
+### Changes
+
+- `internal/store/presentation.go`: the approved caller copy corpus loaded once from the reference data room,
+  served per locale keyed by its English source text (placeholders preserved, English always the fallback), plus
+  the caller session policy read/write with versioning and its audit events, and the versioned SLA policy set
+  where a new version supersedes the previous one for the same rule.
+- 8 new routes: the locale index with its layer honesty, one dictionary per locale, caller session policy
+  read/write, SLA policy list/create. Policy views and writes stay admin-scoped.
+- Caller presentation: language picker with `Automatic` (script detection, never a guess), English source and
+  all 24 approved choices; the approved templates localize the quantity question (`How many {item}?` →
+  `கितने {item}?`) and the room question, while canonical facts, counts, references and room codes never change.
+  The question payload now carries the canonical item label so a template can name it.
+- Settings: policy panels for recording and retention (with the cleanup preview and the media audit), caller
+  session, and SLA versions, each stating plainly that synthetic values are not hospital policy.
+- Responsive parity: stacked shell and scrollable navigation under 640 px, touch-sized composer controls,
+  local board scrolling, container-aware facts grids, reduced-motion support and no horizontal overflow at
+  320/390/768/834/1440.
+
+### Evidence (commands actually run)
+
+| Check | Command | Result |
+|---|---|---|
+| Integration M5 | `go test ./internal/httpapi/... -run TestGateM5PresentationAndPolicy` | passes (20 assertions) |
+| Full suite | `go test ./... -count=1` | 48 test functions, all packages ok |
+| Hygiene | `go vet ./...`, `gofmt -l .` | clean |
+| HTTP | `GET /api/v1/intake/copy` | 24 approved non-English choices, source `en`, and the three presentation layers listed with what each actually supports |
+| HTTP | `GET /api/v1/intake/copy/Hindi` | 490+ entries, Devanagari wording present, `{v0}` placeholders preserved; an unapproved locale is `404` rather than guessed |
+| HTTP | recording policy | enabling cleanup without a notice and a window is refused `409`; the preview reports 0 deletable while cleanup is off |
+| HTTP | caller session policy | 24 h → 48 h with the version advancing, a stale version refused `409`, and 0 hours refused `400` |
+| HTTP | SLA policies | versions advance per rule with exactly one active; an operator cannot read or write them (`403`); nonsense urgency and a resolution shorter than the response are refused `400` |
+| Browser | caller at 390 px | question rendered as `எத்தனை துண்டு வேண்டும்?` from the approved Tamil template while `2 × Towel (piece)`, `Room 204` and the reference stayed canonical; `Your requests` → `உங்கள் கோரிக்கைகள்`; no horizontal overflow (scrollWidth − innerWidth = −15) |
+| Browser | admin at 1440 px | policy panels load real state: `Mode UNCONFIGURED · version 2 · cleanup disabled`, caller session `Version 2 · 24 hour(s)`, cleanup preview `0 deletable · 0 pending · 0 under legal hold`, and the media audit behind a disclosure |
+
+### Deliberate differences and additions at this gate
+
+1. **Copy is served per locale, keyed by the English source string.** The approved corpus is declarative data,
+   so the service reads it as shipped; the browser downloads only the language it is showing, and an unknown
+   locale is refused instead of guessed.
+2. **Automatic never invents a detection.** Without a detection provider, `Automatic` follows only an
+   unmistakable script in the typed input, shows which language it noticed, and leaves the caller's words and
+   canonical facts untouched.
+3. **Partial string coverage is stated, not hidden.** Strings the corpus does not carry fall back to English
+   source; that is the documented fallback behaviour, and the copy endpoint lists each presentation layer with
+   what it actually supports (static copy approved, detection not configured, speech output browser-only).
+4. **SLA policies remain synthetic.** The editor versions what the desk configures and labels every row
+   synthetic; no hospital threshold is claimed and escalation recipients stay an owner input.
+5. **Policy scope is admin-only.** Operators and runners cannot read policy views; supervisors read the
+   catalog and routing but not the policy editors.
+
+### Failures encountered and fixed
+
+- Policy panels rendered empty because the loader never fetched them: the state was read but the request block
+  was absent, which the browser check caught immediately.
+- The question bubble ignored the approved template until the question payload carried the canonical item label
+  and the caller rendered it through the copy layer.
+- Duplicated policy state declarations from overlapping edits were collapsed into one block.
+- The M5 suite asserted a first-version SLA row, which only held on a fresh database; assertions are now relative
+  to whatever the demo already carries, so the suite stays order-independent.
+
+### Limitations (honest state at this gate)
+
+- Only the strings that are actually rendered through the copy layer are localized today: the question templates,
+  the receipt and library headings, the urgent action and the greeting. The rest of the caller copy is available
+  from the endpoint but is not yet wired into every literal, and native-speaker review remains PENDING.
+- No translation provider, no runtime translation of caller input and no server speech: those layers stay labelled
+  unsupported rather than faked.
+- Responsive evidence is Chromium at 320/390/768/834/1440; physical Android/iOS capture and screen-reader passes
+  remain owner gates.
+- Owner UAT for the 51 acceptance cases is still PENDING.
+
+### Next step
+
+Gate **M6 - Demo handoff**: run the complete stack, exercise one end-to-end presentation, and document the
+limitations and actual known differences with the build identity.

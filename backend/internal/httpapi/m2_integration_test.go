@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -28,6 +29,12 @@ func newTestStack(t *testing.T, databaseURL string) (*store.Store, *httptest.Ser
 		t.Fatalf("open test database: %v", err)
 	}
 	t.Cleanup(func() { _ = st.Close() })
+
+	// The declarative corpus lives in the data room, three levels above this package.
+	copyPath := filepath.Join("..", "..", "..", "fixtures", "caller-copy-reference.json")
+	if _, err := os.Stat(copyPath); err == nil {
+		st.SetCallerCopyFile(copyPath)
+	}
 
 	cfg := config.Config{
 		ListenAddr:        "127.0.0.1:0",

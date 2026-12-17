@@ -12,6 +12,21 @@ export default function AdminSettings() {
   const [teams, setTeams] = useState([]);
   const [routingDraft, setRoutingDraft] = useState({});
   const [issued, setIssued] = useState(null);
+  const [policy, setPolicy] = useState(null);
+  const [policyAudit, setPolicyAudit] = useState([]);
+  const [cleanup, setCleanup] = useState(null);
+  const [callerPolicy, setCallerPolicy] = useState(null);
+  const [slaPolicies, setSlaPolicies] = useState([]);
+  const [idleHours, setIdleHours] = useState('');
+  const [slaDraft, setSlaDraft] = useState({
+    service_code: 'LINEN_DELIVERY',
+    urgency: 'ROUTINE',
+    response_minutes: 30,
+    resolution_minutes: 240,
+    escalation_role: '',
+    demo_only: true,
+    pause_resolution_when_all_work_on_hold: false
+  });
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -30,6 +45,20 @@ export default function AdminSettings() {
       setCatalog(catalogList.services || []);
       setRouteServices(routeList.services || []);
       setTeams(teamList.teams || []);
+
+      // Policy views: recording/retention, caller session and SLA. Each is admin-scoped.
+      const [policyResult, callerResult, slaResult, cleanupResult] = await Promise.all([
+        api.recordingPolicy(),
+        api.callerSessionPolicy(),
+        api.slaPolicies(),
+        api.cleanupPreview()
+      ]);
+      setPolicy(policyResult.policy || null);
+      setPolicyAudit(policyResult.audit || []);
+      setCallerPolicy(callerResult.policy || null);
+      setIdleHours(String(callerResult.policy?.idle_timeout_hours ?? ''));
+      setSlaPolicies(slaResult.policies || []);
+      setCleanup(cleanupResult.preview || null);
       setError('');
     } catch (err) {
       setError(err.message);
@@ -280,6 +309,214 @@ export default function AdminSettings() {
             </ul>
           </div>
         ))}
+      </section>
+
+      <section className="card">
+        <h2>Recording and retention policy</h2>
+        {policy ? (
+          <>
+            <p className="muted">
+              Mode {policy.policy_mode} · version {policy.version} · cleanup {policy.cleanup_enabled ? 'enabled' : 'disabled'} ·
+              retention {policy.retention_days ?? 'unset'} day(s) · orphan {policy.orphan_hours ?? 'unset'} hour(s)
+            </p>
+            <p className="muted">{policy.recording_notice || 'No recording notice is configured yet.'}</p>
+            <div className="answer-row">
+              <button
+                className="button"
+                type="button"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  try {
+                    const result = await api.updateRecordingPolicy({
+                      policy_mode: 'SYNTHETIC',
+                      recording_notice: 'Synthetic demo notice: caller audio stays on this machine and is kept for 7 days.',
+                      retention_days: 7,
+                      cleanup_enabled: false,
+                      expected_version: policy.version
+                    });
+                    setPolicy(result.policy);
+                    setMessage('Recording policy updated. Cleanup stays off until an approved notice and window exist.');
+                    await load();
+                  } catch (err) {
+                    setError(err.message);
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                Save synthetic notice
+              </button>
+              <button
+                className="button button-secondary"
+                type="button"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  try {
+                    const result = await api.runCleanup();
+                    setCleanup(result.preview);
+                    setMessage(result.preview.notice);
+                    await load();
+                  } catch (err) {
+                    setError(err.message);
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                Run cleanup
+              </button>
+            </div>
+          </>
+        ) : (
+          <p className="muted">No recording policy row exists for this site yet.</p>
+        )}
+        {cleanup ? (
+          <p className="notice">
+            Cleanup preview: {cleanup.deletable} deletable · {cleanup.pending_objects} pending · {cleanup.held_objects} under legal hold ·{' '}
+            {cleanup.orphan_objects} orphan upload(s). {cleanup.notice}
+          </p>
+        ) : null}
+        {policyAudit.length ? (
+          <details>
+            <summary>Policy and media audit ({policyAudit.length})</summary>
+            <ul className="timeline">
+              {policyAudit.map((entry, index) => (
+                <li key={index}>
+                  <span className="mono">{new Date(entry.created_at).toLocaleString()}</span> {entry.object_type} · {entry.action}
+                  {entry.reason ? ` · ${entry.reason}` : ''}
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
+      </section>
+
+      <section className="card">
+        <h2>Caller session policy</h2>
+        {callerPolicy ? (
+          <>
+            <p className="muted">
+              Version {callerPolicy.version} · an idle caller session expires after {callerPolicy.idle_timeout_hours} hour(s).
+              Activity renews it; unattended polling never does.
+            </p>
+            <div className="answer-row">
+              <input value={idleHours} onChange={(event) => setIdleHours(event.target.value)} placeholder="Hours (1-720)" />
+              <button
+                className="button"
+                type="button"
+                disabled={busy || !idleHours}
+                onClick={async () => {
+                  setBusy(true);
+                  try {
+                    const result = await api.updateCallerSessionPolicy({
+                      idle_timeout_hours: Number(idleHours),
+                      expected_version: callerPolicy.version
+                    });
+                    setCallerPolicy(result.policy);
+                    setMessage('Caller session policy updated with a new version and an audit row.');
+                    await load();
+                  } catch (err) {
+                    setError(err.message);
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                Save caller session policy
+              </button>
+            </div>
+          </>
+        ) : (
+          <p className="muted">No caller session policy row exists yet.</p>
+        )}
+      </section>
+
+      <section className="card">
+        <h2>SLA policies</h2>
+        <p className="muted">
+          Every version is synthetic demo data. A hospital-approved threshold still has to come from the owner; this editor only
+          stores and versions what the desk configures.
+        </p>
+        <ul className="ticket-list">
+          {slaPolicies.map((entry) => (
+            <li key={entry.policy_id}>
+              <div>
+                <strong>
+                  {entry.service_code} · {entry.urgency}
+                </strong>
+                <p className="muted">
+                  version {entry.policy_version} · respond {entry.response_minutes} min · resolve {entry.resolution_minutes} min ·{' '}
+                  {entry.active ? 'active' : 'superseded'}
+                  {entry.demo_only ? ' · synthetic' : ''}
+                  {entry.pause_resolution_when_all_work_on_hold ? ' · pauses on all-on-hold' : ''}
+                </p>
+              </div>
+            </li>
+          ))}
+          {slaPolicies.length === 0 ? <li className="muted">No SLA policy version exists for this site yet.</li> : null}
+        </ul>
+        <div className="form-grid">
+          <label className="field">
+            <span>Service</span>
+            <select value={slaDraft.service_code} onChange={(event) => setSlaDraft({ ...slaDraft, service_code: event.target.value })}>
+              {routeServices.map((service) => (
+                <option key={service.service_code} value={service.service_code}>
+                  {service.display_name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span>Urgency</span>
+            <select value={slaDraft.urgency} onChange={(event) => setSlaDraft({ ...slaDraft, urgency: event.target.value })}>
+              <option value="ROUTINE">Routine</option>
+              <option value="URGENT">Urgent</option>
+              <option value="POSSIBLE_HAZARD">Possible hazard</option>
+            </select>
+          </label>
+          <label className="field">
+            <span>Response minutes</span>
+            <input
+              value={slaDraft.response_minutes}
+              onChange={(event) => setSlaDraft({ ...slaDraft, response_minutes: Number(event.target.value) })}
+            />
+          </label>
+          <label className="field">
+            <span>Resolution minutes</span>
+            <input
+              value={slaDraft.resolution_minutes}
+              onChange={(event) => setSlaDraft({ ...slaDraft, resolution_minutes: Number(event.target.value) })}
+            />
+          </label>
+          <label className="field">
+            <span>Escalation role (optional)</span>
+            <input
+              value={slaDraft.escalation_role}
+              onChange={(event) => setSlaDraft({ ...slaDraft, escalation_role: event.target.value })}
+            />
+          </label>
+        </div>
+        <button
+          className="button"
+          type="button"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              await api.createSlaPolicy(slaDraft);
+              setMessage('A new SLA policy version is active and the previous one is superseded.');
+              await load();
+            } catch (err) {
+              setError(err.message);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          Add policy version
+        </button>
       </section>
 
       <section className="card">

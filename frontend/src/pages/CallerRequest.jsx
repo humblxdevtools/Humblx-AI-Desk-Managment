@@ -12,6 +12,7 @@ import {
 import Recorder from '../shell/Recorder.jsx';
 import CallPanel from '../shell/CallPanel.jsx';
 import { AudioPlayer, PhotoImage } from '../shell/MediaPanel.jsx';
+import { useCopy } from '../lib/useCopy.js';
 
 const STATUS_LABEL = {
   NEEDS_CLARIFICATION: 'Waiting for one answer',
@@ -31,6 +32,7 @@ export default function CallerRequest() {
   const [text, setText] = useState('');
   const [caption, setCaption] = useState('');
   const [callOpen, setCallOpen] = useState(false);
+  const copy = useCopy();
   const [photoFile, setPhotoFile] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -246,7 +248,26 @@ export default function CallerRequest() {
           <p className="eyebrow">Hospital AI Desk</p>
           <h1>{locationLabel || 'Hospital request'}</h1>
         </div>
-        <span className="badge badge-synthetic">Synthetic demo</span>
+        <div className="answer-row">
+          <label className="field">
+            <span>Language</span>
+            <select
+              value={copy.locale}
+              onChange={(event) => {
+                copy.setLocale(event.target.value);
+              }}
+            >
+              <option value="auto">Automatic{copy.detected ? ` (${copy.detected})` : ''}</option>
+              <option value="en">English (source)</option>
+              {(copy.locales || []).map((locale) => (
+                <option key={locale} value={locale}>
+                  {locale}
+                </option>
+              ))}
+            </select>
+          </label>
+          <span className="badge badge-synthetic">Synthetic demo</span>
+        </div>
       </header>
 
       <section className="chat">
@@ -260,7 +281,7 @@ export default function CallerRequest() {
               {turn.text}
             </div>
           ))}
-          {question ? <div className="bubble bubble-assistant">{question.fallback}</div> : null}
+          {question ? <div className="bubble bubble-assistant">{copy.questionCopy(question)}</div> : null}
           {summary ? (
             <div className="card recap">
               <h2>Current request</h2>
@@ -301,7 +322,7 @@ export default function CallerRequest() {
           ) : null}
           {receipt ? (
             <div className="card receipt">
-              <h2>Request saved</h2>
+              <h2>{copy.t('Audio saved') === 'Audio saved' ? 'Request saved' : copy.t('Request saved')}</h2>
               <ul>
                 {(receipt.tickets || []).map((ticket) => (
                   <li key={ticket.ticket_id}>
@@ -407,7 +428,7 @@ export default function CallerRequest() {
       </section>
 
       <section className="card">
-        <h2>Your requests</h2>
+        <h2>{copy.t('Your requests')}</h2>
         {tickets.length === 0 ? (
           <p className="muted">No saved request in this session yet.</p>
         ) : (

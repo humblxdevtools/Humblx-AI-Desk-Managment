@@ -16,6 +16,7 @@ type Config struct {
 	SyntheticSiteCode string
 	BrowserDist       string
 	MediaDir          string
+	CallerCopyFile    string
 	BrowserBaseURL    string
 }
 
@@ -26,6 +27,7 @@ func Load() (Config, error) {
 		SyntheticSiteCode: env("SYNTHETIC_SITE_CODE", "p4-synthetic-demo"),
 		BrowserDist:       env("BROWSER_DIST", "frontend/dist"),
 		MediaDir:          env("MEDIA_DIR", "data-local/media"),
+		CallerCopyFile:    env("CALLER_COPY_FILE", "fixtures/caller-copy-reference.json"),
 		BrowserBaseURL:    env("BROWSER_BASE_URL", "http://localhost:18080"),
 	}
 

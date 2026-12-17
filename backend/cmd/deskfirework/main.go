@@ -35,6 +35,7 @@ func main() {
 
 	// The private media root must exist before any recording or photo is accepted.
 	st.SetMediaRoot(cfg.MediaDir)
+	st.SetCallerCopyFile(cfg.CallerCopyFile)
 	if ok, detail := st.MediaAvailable(); !ok {
 		log.Fatalf("private media root %q is not usable: %s", cfg.MediaDir, detail)
 	}

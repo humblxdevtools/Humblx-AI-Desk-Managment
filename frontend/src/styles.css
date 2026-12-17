@@ -693,3 +693,133 @@ details summary {
   border-color: #e95656;
   color: #fff;
 }
+
+/* ---- gate M5 additions: responsive parity for every role ---- */
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.page,
+.shell,
+.shell-main {
+  max-width: 100%;
+}
+
+.board {
+  overflow-x: auto;
+}
+
+.board-column {
+  min-width: 180px;
+}
+
+.ticket-list > li {
+  min-width: 0;
+}
+
+.ticket-list > li > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+input,
+select,
+textarea,
+button {
+  max-width: 100%;
+}
+
+/* Tablet: one rail, wider content */
+@media (max-width: 1024px) {
+  .shell {
+    grid-template-columns: 168px 1fr;
+    gap: 16px;
+    padding: 20px;
+  }
+
+  .metric-value {
+    font-size: 26px;
+  }
+}
+
+/* Phone: stacked shell, scrollable navigation, touch-sized controls */
+@media (max-width: 640px) {
+  .page,
+  .shell {
+    padding: 12px 12px 96px;
+  }
+
+  .shell {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .sidebar {
+    padding: 8px 10px;
+  }
+
+  .shell-head h1,
+  h1 {
+    font-size: 21px;
+    letter-spacing: -0.6px;
+  }
+
+  .card {
+    padding: 14px;
+  }
+
+  .chat {
+    padding: 12px;
+  }
+
+  .bubble {
+    max-width: 92%;
+  }
+
+  .composer-actions > button,
+  .composer-actions .button {
+    min-height: 44px;
+  }
+
+  .answer-row input,
+  .answer-row select {
+    flex: 1 1 140px;
+    min-height: 42px;
+  }
+
+  .facts {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .photo-preview {
+    max-height: 220px;
+  }
+
+  .call-head {
+    gap: 6px;
+  }
+}
+
+/* Very small phone: keep the composer usable */
+@media (max-width: 360px) {
+  .facts {
+    grid-template-columns: 1fr;
+  }
+
+  .segmented {
+    width: 100%;
+  }
+
+  .segment {
+    flex: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

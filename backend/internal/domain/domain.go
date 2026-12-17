@@ -69,6 +69,7 @@ type Question struct {
 	Fallback  string `json:"fallback"`
 	ItemIndex int    `json:"item_index,omitempty"`
 	CopyKey   string `json:"copy_key,omitempty"`
+	ItemName  string `json:"item_name,omitempty"`
 }
 
 type Uncertainty struct {

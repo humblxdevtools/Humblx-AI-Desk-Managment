@@ -33,7 +33,15 @@ type Store struct {
 	mediaOnce sync.Once
 	media     *media.Store
 	mediaErr  error
+
+	callerCopyFile   string
+	presentationOnce sync.Once
+	presentationData *CallerPresentation
+	presentationErr  error
 }
+
+// SetCallerCopyFile points the presentation layer at the approved copy corpus.
+func (s *Store) SetCallerCopyFile(path string) { s.callerCopyFile = path }
 
 // SetMediaRoot points the private object store at one root. It must be called before serving requests.
 func (s *Store) SetMediaRoot(root string) {

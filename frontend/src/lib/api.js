@@ -247,6 +247,14 @@ export const api = {
     request(`/api/v1/intake/calls/${callId}/end`, { method: 'POST', body: { expected_turns: expectedTurns }, kind: 'caller' }),
   staffCallArchives: (ref) => request(`/api/v1/tickets/${ref}/call-archives`),
 
+  // Gate M5: approved static caller copy and the policy controls.
+  copyLocales: () => request('/api/v1/intake/copy'),
+  copyDictionary: (locale) => request(`/api/v1/intake/copy/${encodeURIComponent(locale)}`, { kind: 'caller' }),
+  callerSessionPolicy: () => request('/api/v1/admin/caller-session-policy'),
+  updateCallerSessionPolicy: (body) => request('/api/v1/admin/caller-session-policy', { method: 'PUT', body }),
+  slaPolicies: () => request('/api/v1/admin/sla/policies'),
+  createSlaPolicy: (body) => request('/api/v1/admin/sla/policies', { method: 'POST', body }),
+
   notifications: () => request('/api/v1/runner/notifications'),
   readNotification: (id) => request(`/api/v1/runner/notifications/${id}/read`, { method: 'POST', body: {} })
 };
