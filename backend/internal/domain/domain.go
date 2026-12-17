@@ -175,16 +175,21 @@ type CatalogLocation struct {
 }
 
 type Receipt struct {
-	TicketID      string        `json:"ticket_id"`
-	PublicRef     string        `json:"public_ref"`
-	RequestNumber int64         `json:"request_number"`
-	Status        string        `json:"status"`
-	Summary       string        `json:"summary"`
-	Location      string        `json:"location"`
-	CreatedAt     string        `json:"created_at"`
-	TaskID        string        `json:"task_id"`
-	TeamLabel     string        `json:"team_label,omitempty"`
-	OwnerName     string        `json:"owner_name,omitempty"`
+	TicketID      string `json:"ticket_id"`
+	PublicRef     string `json:"public_ref"`
+	RequestNumber int64  `json:"request_number"`
+	Status        string `json:"status"`
+	Summary       string `json:"summary"`
+	Location      string `json:"location"`
+	CreatedAt     string `json:"created_at"`
+	TaskID        string `json:"task_id"`
+	TeamLabel     string `json:"team_label,omitempty"`
+	OwnerName     string `json:"owner_name,omitempty"`
+	// Compound receipts share one group id with their index and total, so the caller can follow
+	// "1 of 2" honestly.
+	CompoundID    string        `json:"parent_compound_id,omitempty"`
+	CompoundIndex int           `json:"compound_index,omitempty"`
+	CompoundTotal int           `json:"compound_total,omitempty"`
 	Items         []ReceiptItem `json:"items"`
 }
 

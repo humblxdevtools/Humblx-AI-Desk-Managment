@@ -311,6 +311,12 @@ export default function CallerRequest() {
                     {ticket.location || 'no room'} · {ticket.urgency}
                     {(ticket.tasks || []).map((task) => ` · ${task.service_label || task.summary}: ${task.assignment_state || 'unassigned'}`)}
                   </p>
+                  {ticket.compound ? (
+                    <p className="muted">
+                      {ticket.compound.completed} of {ticket.compound.total} services completed
+                      {ticket.compound.state === 'PARTIAL' ? ' — the rest are still open' : ''}
+                    </p>
+                  ) : null}
                 </div>
                 {['UNASSIGNED', 'ASSIGNED', 'IN_PROGRESS', 'ON_HOLD'].includes(ticket.status) && ticket.urgency === 'ROUTINE' ? (
                   <button className="button button-secondary" type="button" disabled={busy} onClick={() => urgent(ticket.public_ref)}>

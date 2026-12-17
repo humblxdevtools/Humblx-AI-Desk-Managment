@@ -212,7 +212,7 @@ func (s *Server) handleOperatorTickets(w http.ResponseWriter, r *http.Request) {
 	scope := principalFrom(r.Context())
 	query := r.URL.Query()
 	limit, _ := strconv.Atoi(query.Get("limit"))
-	tickets, err := s.store.OperatorTickets(r.Context(), scope.principal.SiteID, query.Get("status"), query.Get("q"), limit)
+	tickets, err := s.store.OperatorTickets(r.Context(), scope.principal.SiteID, query.Get("status"), query.Get("q"), query.Get("attention"), limit)
 	if err != nil {
 		writeStoreError(w, err)
 		return

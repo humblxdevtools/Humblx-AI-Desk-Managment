@@ -142,6 +142,19 @@ export const api = {
     request(`/api/v1/operator/tickets/${ref}/actions/${action}`, { method: 'POST', body }),
   dashboard: () => request('/api/v1/operator/dashboard'),
 
+  // Gate M2: assignment, notes, corrections and routing
+  assignmentOptions: (taskId, teamId) =>
+    request(`/api/v1/assignment/tasks/${taskId}/candidates${teamId ? `?team_id=${teamId}` : ''}`),
+  assignOwner: (taskId, body) => request(`/api/v1/assignment/tasks/${taskId}/owner`, { method: 'POST', body }),
+  retryAssignment: (taskId) => request(`/api/v1/assignment/tasks/${taskId}/route`, { method: 'POST', body: {} }),
+  addNote: (ref, bodyText) =>
+    request(`/api/v1/operator/tickets/${ref}/notes`, { method: 'POST', body: { body: bodyText } }),
+  correctTask: (ref, taskId, body) =>
+    request(`/api/v1/operator/tickets/${ref}/tasks/${taskId}/correction`, { method: 'POST', body }),
+  teamOptions: () => request('/api/v1/admin/assignment/teams'),
+  serviceRoutes: () => request('/api/v1/admin/catalog/routes'),
+  updateRouting: (serviceId, body) => request(`/api/v1/admin/catalog/${serviceId}/routing`, { method: 'PUT', body }),
+
   runnerTasks: () => request('/api/v1/runner/tasks'),
   runnerAction: (taskId, action, body = {}) =>
     request(`/api/v1/runner/tasks/${taskId}/actions/${action}`, { method: 'POST', body }),

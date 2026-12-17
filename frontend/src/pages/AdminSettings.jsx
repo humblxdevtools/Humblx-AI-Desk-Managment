@@ -2,22 +2,34 @@ import { useCallback, useEffect, useState } from 'react';
 import AppShell from '../shell/AppShell.jsx';
 import { api } from '../lib/api.js';
 
-// U14/M03: the admin settings surface for gate M1: locations, QR issue/revoke and the catalog view.
-// Catalog editing, routing, SLA and policy editors arrive with gate M2.
+// U14/M03: the admin surface for gates M1 and M2 - locations, QR issue/revoke, the persisted service
+// routing editor and the synthetic presence control. SLA and policy editors belong to a later gate.
 export default function AdminSettings() {
   const [locations, setLocations] = useState([]);
   const [bindings, setBindings] = useState([]);
   const [catalog, setCatalog] = useState([]);
+  const [routeServices, setRouteServices] = useState([]);
+  const [teams, setTeams] = useState([]);
+  const [routingDraft, setRoutingDraft] = useState({});
   const [issued, setIssued] = useState(null);
+  const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const [locationList, bindingList, catalogList] = await Promise.all([api.locations(), api.qrBindings(), api.catalog()]);
+      const [locationList, bindingList, catalogList, routeList, teamList] = await Promise.all([
+        api.locations(),
+        api.qrBindings(),
+        api.catalog(),
+        api.serviceRoutes(),
+        api.teamOptions()
+      ]);
       setLocations(locationList.locations || []);
       setBindings(bindingList.bindings || []);
       setCatalog(catalogList.services || []);
+      setRouteServices(routeList.services || []);
+      setTeams(teamList.teams || []);
       setError('');
     } catch (err) {
       setError(err.message);
@@ -31,6 +43,7 @@ export default function AdminSettings() {
   const issue = async (locationId, label) => {
     setBusy(true);
     setError('');
+    setMessage('');
     try {
       const result = await api.issueQR(locationId, label);
       setIssued({ ...result, location_label: label });
@@ -55,9 +68,67 @@ export default function AdminSettings() {
     }
   };
 
+  const refreshPresence = async () => {
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      await api.refreshPresence();
+      setMessage('Synthetic presence moved to now, so eligible runners can receive work again.');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const skillsFor = (service) => {
+    const teamId = Number(routingDraft[service.service_id]?.team_id || service.team_id || 0);
+    const team = teams.find((entry) => entry.team_id === teamId);
+    return team?.skills || [];
+  };
+
+  const chooseTeam = (service, teamId) => {
+    const team = teams.find((entry) => entry.team_id === teamId);
+    const skills = team?.skills || [];
+    const keepSkill = skills.includes(service.required_skill) ? service.required_skill : skills[0] || '';
+    setRoutingDraft({ ...routingDraft, [service.service_id]: { team_id: teamId, required_skill: keepSkill } });
+  };
+
+  const saveRouting = async (service) => {
+    const draft = routingDraft[service.service_id] || {};
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      const result = await api.updateRouting(service.service_id, {
+        team_id: draft.team_id,
+        required_skill: draft.required_skill,
+        expected_version: service.version
+      });
+      setMessage(
+        `${result.service.display_name} now routes to ${result.service.team_label} (needs ${result.service.required_skill}). Waiting unowned work picks this up on its next attempt.`
+      );
+      setRoutingDraft({ ...routingDraft, [service.service_id]: undefined });
+      await load();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const byDepartment = routeServices.reduce((groups, service) => {
+    const key = service.department || 'No department';
+    groups[key] = groups[key] || [];
+    groups[key].push(service);
+    return groups;
+  }, {});
+
   return (
     <AppShell title="Settings">
       {error ? <p className="error-text">{error}</p> : null}
+      {message ? <p className="muted">{message}</p> : null}
 
       {issued ? (
         <section className="card receipt">
@@ -66,7 +137,10 @@ export default function AdminSettings() {
             The raw token is shown once; only its hash is stored, so it cannot be reconstructed later. Revoking the binding
             ends access.
           </p>
-          <p className="mono wrap">{issued.browser_base}{issued.caller_path}</p>
+          <p className="mono wrap">
+            {issued.browser_base}
+            {issued.caller_path}
+          </p>
           <div className="answer-row">
             <button
               className="button button-secondary"
@@ -134,14 +208,100 @@ export default function AdminSettings() {
       </section>
 
       <section className="card">
-        <h2>Catalog (read-only at this gate)</h2>
+        <h2>Service routing</h2>
+        <p className="muted">
+          A service routes to an active site team and a skill that team's members actually hold. Saving writes the route the
+          dispatcher reads; a team without a holder of that skill is refused instead of silently failing later.
+        </p>
+        {Object.keys(byDepartment).map((department) => (
+          <div key={department} className="department-group">
+            <h3>{department}</h3>
+            <ul className="ticket-list">
+              {byDepartment[department].map((service) => (
+                <li key={service.service_id}>
+                  <div>
+                    <strong>{service.display_name}</strong>
+                    <p className="muted">
+                      {service.service_code} · required: {(service.required_fields || []).join(', ') || 'none'} ·{' '}
+                      {service.items} item(s) · version {service.version}
+                      {service.human_review_required ? ' · staff review' : ''}
+                    </p>
+                    {service.has_active_route ? (
+                      <p className="muted">
+                        Route: {service.team_label} needs {service.required_skill}
+                      </p>
+                    ) : (
+                      <p className="error-text">No active route: dispatch keeps this work unassigned.</p>
+                    )}
+                  </div>
+                  <div className="stack">
+                    <select
+                      value={routingDraft[service.service_id]?.team_id || ''}
+                      onChange={(event) => chooseTeam(service, Number(event.target.value))}
+                    >
+                      <option value="">Select a team</option>
+                      {teams.map((team) => (
+                        <option key={team.team_id} value={team.team_id}>
+                          {team.label} ({team.members})
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      value={routingDraft[service.service_id]?.required_skill || ''}
+                      onChange={(event) =>
+                        setRoutingDraft({
+                          ...routingDraft,
+                          [service.service_id]: { ...routingDraft[service.service_id], required_skill: event.target.value }
+                        })
+                      }
+                    >
+                      <option value="">Select a skill</option>
+                      {(skillsFor(service) || []).map((skill) => (
+                        <option key={skill} value={skill}>
+                          {skill}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      className="button"
+                      type="button"
+                      disabled={
+                        busy ||
+                        !routingDraft[service.service_id]?.team_id ||
+                        !routingDraft[service.service_id]?.required_skill
+                      }
+                      onClick={() => saveRouting(service)}
+                    >
+                      Save routing
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </section>
+
+      <section className="card">
+        <h2>Synthetic demo controls</h2>
+        <p className="muted">
+          The roster presence window is 120 seconds, so the demo states that runners are present before showing assignment.
+          This does not simulate physical delivery and it never invents an owner.
+        </p>
+        <button className="button" type="button" disabled={busy} onClick={refreshPresence}>
+          Refresh synthetic presence
+        </button>
+      </section>
+
+      <section className="card">
+        <h2>Catalog (read-only list)</h2>
         <ul className="ticket-list">
           {catalog.map((service) => (
             <li key={service.service_code}>
               <div>
                 <strong>{service.display_name}</strong>
                 <p className="muted">
-                  {service.service_code} · required: {service.required_fields.join(', ') || 'none'}
+                  {service.service_code} · required: {(service.required_fields || []).join(', ') || 'none'}
                   {service.human_review_required ? ' · staff review' : ''} · {service.items.length} item(s)
                 </p>
               </div>
@@ -149,7 +309,7 @@ export default function AdminSettings() {
           ))}
         </ul>
         <p className="muted">
-          Department-grouped editing, routing and the SLA/policy editors are gate M2 work. Nothing here pretends to be
+          Service and item editing, and the SLA and policy editors, belong to later gates. Nothing here pretends to be
           hospital-approved policy.
         </p>
       </section>

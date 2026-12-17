@@ -542,6 +542,13 @@ func (s *Store) CommitDraft(ctx context.Context, siteID, draftID, intakeSessionI
 		if ownerAcc.Valid {
 			staffArg = ownerAcc.String
 		}
+		// The submission key identifies the whole save, so the first ticket of a compound request carries
+		// it and its siblings link through the shared group. intake_idempotency owns the replay record.
+		var idempotencyArg, payloadHashArg any
+		if index == 0 {
+			idempotencyArg = idempotencyKey
+			payloadHashArg = payloadHash
+		}
 
 		err = tx.QueryRowContext(ctx, `
 			INSERT INTO tickets (
@@ -557,7 +564,7 @@ func (s *Store) CommitDraft(ctx context.Context, siteID, draftID, intakeSessionI
 			parentCompound, compoundIndex, compoundTotal,
 			ticketSource(draft.IntakeChannel), string(draft.IntakeChannel), department,
 			task.Urgency, status, draft.SourceTranscript, siteID, locationArg, sessionArg, draftID,
-			publicRef, idempotencyKey, payloadHash, staffArg).
+			publicRef, idempotencyArg, payloadHashArg, staffArg).
 			Scan(&ticketID, &requestNumber, &createdAt)
 		if err != nil {
 			return CommitResult{}, err
@@ -635,6 +642,13 @@ func (s *Store) CommitDraft(ctx context.Context, siteID, draftID, intakeSessionI
 			CreatedAt:     createdAt.UTC().Format(time.RFC3339),
 			TaskID:        taskID,
 			Items:         receiptItems,
+			CompoundID:    compoundID,
+			CompoundIndex: index + 1,
+			CompoundTotal: len(draft.Tasks),
+		}
+		if compoundID == "" {
+			receipt.CompoundIndex = 0
+			receipt.CompoundTotal = 0
 		}
 
 		if status != "PENDING_APPROVAL" {

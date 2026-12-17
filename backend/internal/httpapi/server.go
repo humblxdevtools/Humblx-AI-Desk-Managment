@@ -61,7 +61,17 @@ func New(cfg config.Config, st *store.Store, buildID string) *Server {
 	mux.HandleFunc("GET /api/v1/operator/tickets", s.staff(s.handleOperatorTickets, store.CapTicketsRead))
 	mux.HandleFunc("GET /api/v1/operator/tickets/{ref}", s.staff(s.handleStaffTicket, store.CapTicketsRead))
 	mux.HandleFunc("POST /api/v1/operator/tickets/{ref}/actions/{action}", s.staff(s.handleOperatorAction, store.CapTicketsWrite))
+	mux.HandleFunc("POST /api/v1/operator/tickets/{ref}/notes", s.staff(s.handleAddNote, store.CapTicketsWrite))
+	mux.HandleFunc("POST /api/v1/operator/tickets/{ref}/tasks/{taskID}/correction", s.staff(s.handleCorrectTask, store.CapTicketsWrite))
 	mux.HandleFunc("GET /api/v1/operator/dashboard", s.staff(s.handleDashboard, store.CapTicketsRead))
+
+	// Assignment and routing (gate M2)
+	mux.HandleFunc("GET /api/v1/assignment/tasks/{id}/candidates", s.staff(s.handleAssignmentOptions, store.CapTicketsWrite))
+	mux.HandleFunc("POST /api/v1/assignment/tasks/{id}/owner", s.staff(s.handleAssignOwner, store.CapTicketsWrite))
+	mux.HandleFunc("POST /api/v1/assignment/tasks/{id}/route", s.staff(s.handleRetryAssignment, store.CapTicketsWrite))
+	mux.HandleFunc("GET /api/v1/admin/assignment/teams", s.staff(s.handleTeamOptions, store.CapAdminRead))
+	mux.HandleFunc("GET /api/v1/admin/catalog/routes", s.staff(s.handleServiceRoutes, store.CapCatalogRead))
+	mux.HandleFunc("PUT /api/v1/admin/catalog/{id}/routing", s.staff(s.handleUpdateRouting, store.CapCatalogWrite))
 
 	// Runner console and shared notifications
 	mux.HandleFunc("GET /api/v1/runner/tasks", s.staff(s.handleRunnerTasks, store.CapTicketsRead))

@@ -171,7 +171,9 @@ func TestGateM1EndToEnd(t *testing.T) {
 		BrowserBaseURL:    "http://127.0.0.1",
 	}
 	// The roster heartbeat window is 120 seconds, so a demo run refreshes presence exactly as an
-	// operator would (fixtures/README.md step 3).
+	// operator would (fixtures/README.md step 3). Operational rows are cleared first so this gate's
+	// assertions do not depend on another test having run.
+	resetOperations(t, st)
 	if err := st.RefreshPresence(context.Background(), "p4-synthetic-demo"); err != nil {
 		t.Fatalf("refresh presence: %v", err)
 	}

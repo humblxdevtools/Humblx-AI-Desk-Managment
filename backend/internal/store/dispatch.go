@@ -27,6 +27,12 @@ type assignmentOutcome struct {
 func (s *Store) assignTaskTx(ctx context.Context, tx *sql.Tx, siteID, ticketID, taskID string, task domain.DraftTask, catalog domain.Catalog) (assignmentOutcome, error) {
 	outcome := assignmentOutcome{ticketStatus: "UNASSIGNED"}
 
+	// The attempt clock drives the 30-second retry throttle and the one-notice-per-interval rule.
+	if _, err := tx.ExecContext(ctx, `
+		UPDATE ticket_tasks SET last_assignment_attempt_at = NOW() WHERE id = $1`, taskID); err != nil {
+		return outcome, err
+	}
+
 	route, err := s.routeForServiceTx(ctx, tx, siteID, task.ServiceCode)
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
@@ -322,12 +328,15 @@ func (s *Store) deskRoleStaffTx(ctx context.Context, tx *sql.Tx, siteID string) 
 
 // queueDeskReview records the deduplicated in-app notice for the active desk roles of the site.
 func (s *Store) queueDeskReview(ctx context.Context, tx *sql.Tx, siteID, ticketID, taskID, reason, serviceCode string) error {
-	// One unchanged waiting interval produces one notice per recipient.
+	// One unchanged waiting interval produces one notice per recipient: an existing notice created at or
+	// after the last automatic attempt means this interval has already been announced.
 	var existing int
 	if err := tx.QueryRowContext(ctx, `
-		SELECT count(*) FROM delivery_outbox
-		WHERE site_id = $1 AND aggregate_id = $2 AND event_type = 'DESK_REVIEW_REQUIRED'
-		  AND delivered_at IS NULL AND cancelled_at IS NULL`, siteID, taskID).Scan(&existing); err != nil {
+		SELECT count(*)
+		FROM staff_notifications n
+		JOIN ticket_tasks t ON t.id = n.aggregate_id
+		WHERE n.site_id = $1 AND n.aggregate_id = $2 AND n.event_type = 'DESK_REVIEW_REQUIRED'
+		  AND n.created_at >= COALESCE(t.last_assignment_attempt_at, 'epoch'::timestamptz)`, siteID, taskID).Scan(&existing); err != nil {
 		return err
 	}
 	if existing > 0 {
@@ -348,6 +357,31 @@ func (s *Store) queueDeskReview(ctx context.Context, tx *sql.Tx, siteID, ticketI
 
 func (s *Store) notifyStaffTx(ctx context.Context, tx *sql.Tx, siteID string, staffID int, ticketID, eventType string, payload map[string]any) error {
 	return s.deliverInAppTx(ctx, tx, siteID, "ticket", ticketID, eventType, payload, []int{staffID})
+}
+
+// candidatesRead loads eligibility facts outside a transaction (candidate preview).
+func (s *Store) candidatesRead(ctx context.Context, siteID string, teamID int) ([]dispatch.Candidate, error) {
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	return s.candidatesTx(ctx, tx, siteID, teamID)
+}
+
+// routeForServiceRead resolves the persisted route for a service without a transaction.
+func (s *Store) routeForServiceRead(ctx context.Context, siteID, serviceCode string) (serviceRoute, error) {
+	var route serviceRoute
+	err := s.db.QueryRowContext(ctx, `
+		SELECT r.team_id, t.display_name, r.required_skill
+		FROM assignment_service_routes r
+		JOIN hospital_site_teams t ON t.site_id = r.site_id AND t.team_id = r.team_id
+		WHERE r.site_id = $1 AND r.service_code = $2 AND r.active AND t.active`, siteID, serviceCode).
+		Scan(&route.TeamID, &route.TeamLabel, &route.RequiredSkill)
+	if errors.Is(err, sql.ErrNoRows) {
+		return route, ErrNotFound
+	}
+	return route, err
 }
 
 // RunnerTask is one row of the runner console.
@@ -372,6 +406,7 @@ type RunnerTask struct {
 	Items           []domain.ReceiptItem `json:"items"`
 	TicketStatus    string               `json:"ticket_status"`
 	CanStart        bool                 `json:"can_start"`
+	RetryAfter      int                  `json:"retry_after_seconds"`
 }
 
 // RunnerTasks lists the caller-facing work of one runner in queue order.
@@ -439,7 +474,7 @@ func (s *Store) RunnerTasks(ctx context.Context, siteID string, staffID int) ([]
 
 func (s *Store) taskItems(ctx context.Context, taskID string) ([]domain.ReceiptItem, error) {
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT i.display_name, ti.quantity, ti.unit
+		SELECT COALESCE(NULLIF(i.display_name, ''), ti.reported_name) AS name, ti.quantity, ti.unit
 		FROM ticket_task_items ti
 		LEFT JOIN service_items i ON i.id = ti.item_id
 		WHERE ti.task_id = $1

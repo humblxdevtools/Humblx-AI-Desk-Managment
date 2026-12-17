@@ -6,6 +6,7 @@ import ManualIntake from './pages/ManualIntake.jsx';
 import OperatorTickets from './pages/OperatorTickets.jsx';
 import RunnerConsole from './pages/RunnerConsole.jsx';
 import AdminSettings from './pages/AdminSettings.jsx';
+import Dashboard from './pages/Dashboard.jsx';
 import Placeholder from './shell/Placeholder.jsx';
 
 // Routes present at gate M1. Everything the documentation describes but this gate does not build yet
@@ -21,10 +22,7 @@ export default function App() {
       <Route path="/operator/tickets" element={<OperatorTickets />} />
       <Route path="/runner" element={<RunnerConsole />} />
       <Route path="/admin" element={<AdminSettings />} />
-      <Route
-        path="/operator/dashboard"
-        element={<Placeholder title="Dashboard" note="Timing cohorts, SLA cycles and drill-down arrive with gate M2." />}
-      />
+      <Route path="/operator/dashboard" element={<Dashboard />} />
       <Route
         path="/demo/voice-lab"
         element={<Placeholder title="Voice lab" note="Guarded synthetic voice checks arrive with gate M4." />}

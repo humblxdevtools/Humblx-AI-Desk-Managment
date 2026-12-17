@@ -209,6 +209,60 @@ func AllowedTransition(action, current string) (string, error) {
 	}
 }
 
+// RetryInterval is the documented automatic-dispatch retry throttle.
+const RetryInterval = 30 * time.Second
+
+// RetryAllowed reports whether another automatic assignment attempt may run for a task whose last
+// attempt is recorded in lastAttempt. A zero time means no attempt has been recorded yet.
+func RetryAllowed(lastAttempt, now time.Time) bool {
+	if lastAttempt.IsZero() {
+		return true
+	}
+	return now.Sub(lastAttempt) >= RetryInterval
+}
+
+// RetryAfterSeconds is the remaining throttle for a waiting task, for display.
+func RetryAfterSeconds(lastAttempt, now time.Time) int {
+	if lastAttempt.IsZero() {
+		return 0
+	}
+	remaining := RetryInterval - now.Sub(lastAttempt)
+	if remaining <= 0 {
+		return 0
+	}
+	return int(remaining.Seconds()) + 1
+}
+
+// GroupProgress describes compound progress across sibling service tasks.
+type GroupProgress struct {
+	Index     int    `json:"index"`
+	Total     int    `json:"total"`
+	Completed int    `json:"completed"`
+	State     string `json:"state"`
+}
+
+// GroupState derives the honest aggregate state of a compound request:
+// partial means some service tasks finished while others are still open.
+func GroupState(childStatuses []string) string {
+	if len(childStatuses) == 0 {
+		return "NO_TASKS"
+	}
+	finished := 0
+	for _, status := range childStatuses {
+		if status == StatusResolved {
+			finished++
+		}
+	}
+	switch {
+	case finished == len(childStatuses):
+		return "COMPLETED"
+	case finished > 0:
+		return "PARTIAL"
+	default:
+		return "OPEN"
+	}
+}
+
 // ParentStatus aggregates child assignment statuses into the parent ticket status the caller sees.
 // One completed child never implies parent delivery.
 func ParentStatus(childStatuses []string) string {

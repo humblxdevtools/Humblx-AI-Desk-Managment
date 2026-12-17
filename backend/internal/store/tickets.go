@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"localhost/deskfirework/internal/dispatch"
 	"localhost/deskfirework/internal/domain"
 )
 
@@ -35,26 +36,27 @@ type TaskView struct {
 
 // TicketView is the shared card/detail projection.
 type TicketView struct {
-	TicketID      string      `json:"ticket_id"`
-	PublicRef     string      `json:"public_ref"`
-	RequestNumber int64       `json:"request_number"`
-	Status        string      `json:"status"`
-	Urgency       string      `json:"urgency"`
-	Department    string      `json:"department"`
-	LocationID    string      `json:"location_id,omitempty"`
-	Location      string      `json:"location"`
-	Summary       string      `json:"summary"`
-	Source        string      `json:"source"`
-	IntakeChannel string      `json:"intake_channel"`
-	Transcript    string      `json:"transcript"`
-	CreatedAt     time.Time   `json:"created_at"`
-	UpdatedAt     time.Time   `json:"updated_at"`
-	CompletedAt   *time.Time  `json:"completed_at,omitempty"`
-	CompoundID    string      `json:"parent_compound_id,omitempty"`
-	CompoundIndex int         `json:"compound_index,omitempty"`
-	CompoundTotal int         `json:"compound_total,omitempty"`
-	Tasks         []TaskView  `json:"tasks"`
-	Events        []EventView `json:"events,omitempty"`
+	TicketID      string                  `json:"ticket_id"`
+	PublicRef     string                  `json:"public_ref"`
+	RequestNumber int64                   `json:"request_number"`
+	Status        string                  `json:"status"`
+	Urgency       string                  `json:"urgency"`
+	Department    string                  `json:"department"`
+	LocationID    string                  `json:"location_id,omitempty"`
+	Location      string                  `json:"location"`
+	Summary       string                  `json:"summary"`
+	Source        string                  `json:"source"`
+	IntakeChannel string                  `json:"intake_channel"`
+	Transcript    string                  `json:"transcript"`
+	CreatedAt     time.Time               `json:"created_at"`
+	UpdatedAt     time.Time               `json:"updated_at"`
+	CompletedAt   *time.Time              `json:"completed_at,omitempty"`
+	CompoundID    string                  `json:"parent_compound_id,omitempty"`
+	CompoundIndex int                     `json:"compound_index,omitempty"`
+	CompoundTotal int                     `json:"compound_total,omitempty"`
+	Compound      *dispatch.GroupProgress `json:"compound,omitempty"`
+	Tasks         []TaskView              `json:"tasks"`
+	Events        []EventView             `json:"events,omitempty"`
 }
 
 // EventView is one append-only history entry.
@@ -136,18 +138,26 @@ func (s *Store) ticketIDByReference(ctx context.Context, siteID, reference strin
 }
 
 // OperatorTickets lists site requests with optional status filter and search.
-func (s *Store) OperatorTickets(ctx context.Context, siteID, status, search string, limit int) ([]TicketView, error) {
+func (s *Store) OperatorTickets(ctx context.Context, siteID, status, search, attention string, limit int) ([]TicketView, error) {
 	if limit <= 0 || limit > 200 {
 		limit = 50
 	}
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT id FROM tickets
-		WHERE site_id = $1
-		  AND ($2 = '' OR status::text = $2)
-		  AND ($3 = '' OR public_ref ILIKE '%' || $3 || '%' OR request_number::text ILIKE '%' || $3 || '%'
-		       OR transcript ILIKE '%' || $3 || '%' OR department ILIKE '%' || $3 || '%')
-		ORDER BY created_at DESC
-		LIMIT $4`, siteID, strings.ToUpper(status), search, limit)
+		SELECT k.id FROM tickets k
+		WHERE k.site_id = $1
+		  AND ($2 = '' OR k.status::text = $2)
+		  AND ($3 = '' OR k.public_ref ILIKE '%' || $3 || '%' OR k.request_number::text ILIKE '%' || $3 || '%'
+		       OR k.transcript ILIKE '%' || $3 || '%' OR k.department ILIKE '%' || $3 || '%')
+		  AND ($5 = ''
+		       OR ($5 = 'unassigned' AND k.status::text = 'UNASSIGNED')
+		       OR ($5 = 'pending_approval' AND k.status::text = 'PENDING_APPROVAL')
+		       OR ($5 = 'in_progress' AND k.status::text = 'IN_PROGRESS')
+		       OR ($5 = 'on_hold' AND k.status::text = 'ON_HOLD')
+		       OR ($5 = 'urgent' AND k.urgency::text = 'URGENT' AND k.status::text NOT IN ('COMPLETED', 'CLOSED', 'CANCELLED'))
+		       OR ($5 = 'completed' AND k.status::text IN ('COMPLETED', 'CLOSED'))
+		       OR ($5 = 'open' AND k.status::text NOT IN ('COMPLETED', 'CLOSED', 'CANCELLED')))
+		ORDER BY k.created_at DESC
+		LIMIT $4`, siteID, strings.ToUpper(status), search, limit, strings.ToLower(attention))
 	if err != nil {
 		return nil, err
 	}
@@ -217,6 +227,7 @@ func (s *Store) ticketViewByID(ctx context.Context, siteID, ticketID string, cal
 		return view, err
 	}
 	view.Tasks = tasks
+	s.attachCompound(ctx, siteID, &view)
 	if len(tasks) > 0 && view.Summary == "" {
 		view.Summary = tasks[0].Summary
 	}
@@ -483,7 +494,7 @@ func (s *Store) UnreadCount(ctx context.Context, siteID string, staffID int) (in
 
 // PendingApprovals lists requests that wait for desk approval before dispatch.
 func (s *Store) PendingApprovals(ctx context.Context, siteID string) ([]TicketView, error) {
-	return s.OperatorTickets(ctx, siteID, "PENDING_APPROVAL", "", 50)
+	return s.OperatorTickets(ctx, siteID, "PENDING_APPROVAL", "", "", 50)
 }
 
 // OperatorAction approves, closes or reopens one request under version and reason checks.

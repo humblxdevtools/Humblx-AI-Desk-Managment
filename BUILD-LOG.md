@@ -218,3 +218,88 @@ wrong password refused.
 Gate **M2 - Reception and operations**: General Desk recap/correction refinements, compound parent visibility,
 persisted routing and catalog editors, queue concurrency and unassigned notifications, request views/dashboard
 drill-down, notes, corrections and reassignment.
+
+---
+
+## 2026-12-17 - Gate M2 Reception and operations (complete)
+
+**Scope:** compound aggregate, the dispatch retry interval with notice de-duplication, candidate preview and
+manual assignment with stand-down, desk notes and audited corrections, the persisted routing editor, request
+views with dashboard drill-down, and the desk screens for all of it.
+
+### Changes
+
+- `internal/dispatch`: `GroupState` (OPEN / PARTIAL / COMPLETED), the 30-second retry throttle decision and the
+  remaining-throttle helper, plus the existing parent aggregation.
+- `internal/store/operations.go`: compound progress, `AssignmentOptionsFor` (route team, required skill, zone,
+  task version, retry clock, eligible candidates and excluded candidates with reason codes), `AssignOwner`
+  (reason and version required, the chosen person still passes every hard filter inside the transaction, the
+  previous owner is stood down with audit, one active owner), `RetryAssignment` (throttled automatic retry),
+  `AddNote`, `CorrectTask` (before/after audit, source untouched), `TeamOptions`, `ServiceRoutes` and
+  `UpdateRouting` (active team + a real skill holder, version-locked, audit row).
+- Dispatch bookkeeping: every automatic attempt moves `ticket_tasks.last_assignment_attempt_at`, and the desk
+  notice is suppressed when one already exists for the current waiting interval.
+- `OperatorTickets` gained an attention filter (`open`, `pending_approval`, `unassigned`, `in_progress`,
+  `on_hold`, `urgent`, `completed`); `TicketView` carries `compound {index,total,completed,state}`; receipts
+  carry the compound group so a caller can follow "1 of 2".
+- 9 new routes: assignment candidates, owner, retry, notes, correction, team options, service routes and the
+  routing PUT.
+- Browser: request workspace with cards/list/board, attention chips, Overview/Activity tabs, the assignment
+  dialog (eligible people, excluded reasons, required reason), retry, notes, corrections; a dashboard whose
+  metrics open the matching requests; a department-grouped routing editor in Settings; caller-visible compound
+  progress.
+
+### Evidence (commands actually run)
+
+| Check | Command | Result |
+|---|---|---|
+| Unit tests | `go test ./internal/dispatch/...` | 10 tests including the throttle, group state and manual-eligibility checks |
+| Integration M2 | `go test ./internal/httpapi/... -run TestGateM2Operations` | passes (30 assertions) |
+| Full suite | `go test ./... -count=1` | all packages ok, 30 test functions, order-independent |
+| Hygiene | `go vet ./...`, `gofmt -l .` | clean |
+| Browser | dashboard | `All 4 · Open 2 · Unassigned tasks 3 · Completed 2` with working drill-down links |
+| Browser | requests workspace | attention filter (`Unassigned` → 1), board columns, cards with `Group 1/2` |
+| Browser | assignment | route team `Synthetic Linen Team`, skill `LINEN_HANDLING`, zone any, task version 1, retry clock; choosing the last eligible person with a reason changed the owner to `Demo Linen D` |
+| Browser | activity | `REQUEST_SAVED → OWNER_CHANGED → STAFF_NOTE → TASK_CORRECTION` on one request |
+| Browser | correction | summary and quantity corrected; the caller transcript stayed `2 towels and the AC is not cooling` |
+| Browser | routing editor | `ENG_AC_REPAIR` moved from `Synthetic Engineering Team needs HVAC` (v2) to `Synthetic Linen Team needs LINEN_HANDLING` (v3), then restored |
+| API | compound partial | one service resolved: parent `COMPLETED`, group `1/2 … PARTIAL`, sibling untouched |
+| API | retry throttle | a second automatic attempt inside 30 s is refused, and the desk notice count did not grow in the same interval |
+
+### Deliberate differences and additions at this gate
+
+1. **One submission key per compound save.** `uq_tickets_session_idempotency` allows one ticket per key and
+   session, so the first task's ticket carries the key and siblings link through the shared group UUID; the
+   replay record lives in `intake_idempotency`.
+2. **Routing updates do not write a catalog department.** The dictionary's `service_catalog` has no department
+   column (only the legacy `team_code`), and `docs/TRD.md` names `assignment_service_routes` as the single
+   routing authority. The route row is written and `team_code` follows the routed team's display name; the
+   department shown in the desk views is read from the site team.
+3. **Manual assignment re-checks eligibility inside the transaction** and refuses with the same reason codes
+   the preview shows, so a desk choice can never bypass team, skill, zone, duty, presence or capacity.
+4. **The retry clock is the notice clock.** A desk notice is written once per waiting interval and never
+   repeats while the attempt clock is unchanged; a retry inside 30 seconds is `409`.
+5. **Corrected items keep a readable label.** The desk view falls back to the stored `reported_name` when an
+   item has no catalog link (previously the label rendered empty).
+
+### Failures encountered and fixed
+
+- Compound commit hit `uq_tickets_session_idempotency` (see 1).
+- The compound total was missing from receipts, so the caller UI could not show progress.
+- `service_catalog.department` does not exist; the routing write and the routes query were corrected.
+- The desk item label disappeared for items without a catalog link.
+- The two integration tests shared one database, so M2's rows broke M1's queue-head assertions; both now reset
+  operational rows first and the runner helper drains the queue in order.
+
+### Limitations (honest state at this gate)
+
+- No reassignment *suggestion* beyond the deterministic ranking, no notes editing or deletion, no SLA cycles,
+  escalation recipients, policy editors or catalog item editing.
+- Dashboard metrics are counts from persisted rows only: no cohorts, percentiles, ETA or SLA breach claims.
+- Recorded messages (M3) and the browser Call assistant (M4) remain unbuilt, as at M1.
+- Owner UAT for the 51 acceptance cases is still PENDING.
+
+### Next step
+
+Gate **M3 - Original Record and photo**: capture, review and idle stop, private upload and original replay,
+attachment and caption handling, real metadata and retention boundaries.
