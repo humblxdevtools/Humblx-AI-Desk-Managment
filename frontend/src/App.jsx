@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import DemoEntry from './pages/DemoEntry.jsx';
 import LoginPage from './pages/LoginPage.jsx';
@@ -32,11 +33,35 @@ export default function App() {
   );
 }
 
+
+// The build identity comes from the running service, so the footer states which build is serving the page
+// instead of printing "unknown". Health is a tiny read and it is requested once per mount.
+function useBuildIdentity() {
+  const [build, setBuild] = useState('');
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/healthz')
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (!cancelled && data?.build) setBuild(data.build);
+      })
+      .catch(() => {
+        /* the footer simply omits the build when health is unreachable */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return build;
+}
+
 export function BuildFooter({ build }) {
+  const discovered = useBuildIdentity();
+  const identity = build || discovered;
   return (
     <footer className="footer">
-      <span>Build {build || 'unknown'}</span>
-      <span>Synthetic local demo · no hospital policy, patient data or delivery is represented</span>
+      <span>Build {identity || 'unavailable: /healthz did not answer'}</span>
+      <span>Synthetic local demo Â· no hospital policy, patient data or delivery is represented</span>
       <Link to="/demo">Role entry</Link>
     </footer>
   );

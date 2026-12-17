@@ -507,31 +507,22 @@ export default function CallerRequest() {
                 onChange={(event) => setPhotoFile(event.target.files?.[0] || null)}
               />
 
-              {photoFile ? (
-                <div className="photo-strip">
-                  <span className="mono">{photoFile.name}</span>
-                  <input
-                    className="photo-caption"
-                    value={caption}
-                    onChange={(event) => setCaption(event.target.value)}
-                    placeholder="What does the photo show?"
-                  />
-                  <button className="button" type="button" disabled={busy} onClick={() => attachPhoto(photoFile)}>
-                    Send photo
-                  </button>
-                  <button
-                    className="icon-button"
-                    type="button"
-                    aria-label="Remove the selected photo"
-                    onClick={() => {
-                      setPhotoFile(null);
-                      setCaption('');
-                    }}
-                  >
-                    ×
-                  </button>
-                </div>
-              ) : null}
+              <label className="field min-w-0 flex-1">
+                <span className="sr-only">Your message</span>
+                <input
+                  className="composer-input"
+                  type="text"
+                  value={text}
+                  onChange={(event) => setText(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' && !event.shiftKey) {
+                      event.preventDefault();
+                      sendText();
+                    }
+                  }}
+                  placeholder={question ? 'Answer the question…' : 'Message the hospital desk…'}
+                />
+              </label>
 
               {text.trim().length > 0 ? (
                 <button
@@ -557,24 +548,33 @@ export default function CallerRequest() {
                   ]);
                 }}
               />
-
-              <label className="field min-w-0 flex-1">
-                <span className="sr-only">Your message</span>
-                <input
-                  className="composer-input"
-                  type="text"
-                  value={text}
-                  onChange={(event) => setText(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' && !event.shiftKey) {
-                      event.preventDefault();
-                      sendText();
-                    }
-                  }}
-                  placeholder={question ? 'Answer the question…' : 'Message the hospital desk…'}
-                />
-              </label>
             </div>
+
+            {photoFile ? (
+              <div className="photo-strip">
+                <span className="mono">{photoFile.name}</span>
+                <input
+                  className="photo-caption"
+                  value={caption}
+                  onChange={(event) => setCaption(event.target.value)}
+                  placeholder="What does the photo show?"
+                />
+                <button className="button" type="button" disabled={busy} onClick={() => attachPhoto(photoFile)}>
+                  Send photo
+                </button>
+                <button
+                  className="icon-button"
+                  type="button"
+                  aria-label="Remove the selected photo"
+                  onClick={() => {
+                    setPhotoFile(null);
+                    setCaption('');
+                  }}
+                >
+                  ×
+                </button>
+              </div>
+            ) : null}
           </div>
         </div>
 

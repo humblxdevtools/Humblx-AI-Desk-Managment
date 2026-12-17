@@ -1215,6 +1215,28 @@
     padding: 0.75rem 0.75rem 6rem;
   }
 
+  /* Filter pills and the view switcher scroll inside their own track rather than widening the page. */
+  .pill-track,
+  .view-switch,
+  .tab-bar,
+  .tabs {
+    max-width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+  }
+
+  .tab-bar,
+  .tabs {
+    @apply pb-3;
+  }
+
+  /* A data table cannot shrink below its content, so it scrolls inside its card. */
+  .data-table {
+    display: block;
+    overflow-x: auto;
+    white-space: normal;
+  }
+
   .card {
     padding: 0.875rem;
   }
