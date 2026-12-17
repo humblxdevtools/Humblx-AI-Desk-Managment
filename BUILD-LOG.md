@@ -7,7 +7,8 @@ what actually ran. Prior-prototype results live in `docs/` and are never reused 
 
 ## 2026-12-17 - Gate M0 Foundation (complete)
 
-**Build:** `uncommitted-20261217180932` (first commit recorded below; later builds carry the commit id)
+**Commit:** `05462fd` - "Gate M0: foundation, isolated stack, schema, seed and same-origin shell"
+**Build:** `05462fd-20261217181106`
 **Scope:** fresh repo, isolated stack, migrations from the dictionary, synthetic seed, same-origin
 service with `/healthz` and `/demo`. No product behavior yet.
 
@@ -41,6 +42,7 @@ service with `/healthz` and `/demo`. No product behavior yet.
 | Runtime smoke | `GET /healthz` | 200 `application/json` |
 | Runtime smoke | `GET /api/v1/demo` | 200 JSON: synthetic site `p4-synthetic-demo`, 12 locations, 12 services, 8 active teams, 4 roles marked unavailable |
 | SPA deep link | `GET /demo`, `GET /operator/tickets` | 200 `text/html` (bundle served for both) |
+| Browser render | integrated browser at `http://127.0.0.1:18080/demo` | U01 renders the synthetic notice, four role cards with their honest "gate M1" reason, seeded counts (12 locations, 12 services, 8 active teams) and the build id `05462fd-20261217181106` |
 | API boundary | `GET /api/v1/unknown` | 404 `application/json` - unknown API paths never receive HTML |
 | Isolation | `Select-String 15432|hospital_postgres` over new code | none |
 | Go hygiene | `go build ./...`, `go vet ./...`, `gofmt -l .` | clean |
