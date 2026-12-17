@@ -1,0 +1,336 @@
+package intake
+
+import (
+	"testing"
+
+	"localhost/deskfirework/internal/domain"
+)
+
+func testCatalog() domain.Catalog {
+	linen := domain.CatalogService{
+		ServiceID: "svc-linen", ServiceCode: "LINEN_DELIVERY", DisplayName: "Linen delivery",
+		Aliases: []string{"linen", "towel delivery"}, RequiredFields: []string{"location", "item", "quantity"},
+		Items: []domain.CatalogItem{
+			{ItemID: "item-towel", ItemCode: "TOWEL", DisplayName: "Towel", Aliases: []string{"towels", "towls"}, AllowedUnits: []string{"piece"}, ServiceCode: "LINEN_DELIVERY"},
+		},
+	}
+	housekeeping := domain.CatalogService{
+		ServiceID: "svc-supply", ServiceCode: "HK_ROOM_SUPPLY_DELIVERY", DisplayName: "Room supply delivery",
+		Aliases: []string{"room supply"}, RequiredFields: []string{"location", "item", "quantity"},
+		Items: []domain.CatalogItem{
+			{ItemID: "item-soap", ItemCode: "SOAP", DisplayName: "Soap", Aliases: []string{"soap", "sabun"}, AllowedUnits: []string{"piece"}, ServiceCode: "HK_ROOM_SUPPLY_DELIVERY"},
+		},
+	}
+	hvac := domain.CatalogService{
+		ServiceID: "svc-ac", ServiceCode: "ENG_AC_REPAIR", DisplayName: "Air conditioning repair",
+		Aliases:        []string{"ac repair", "air conditioner not cooling", "ac not working", "room too hot"},
+		RequiredFields: []string{"location", "equipment"},
+	}
+	bio := domain.CatalogService{
+		ServiceID: "svc-bio", ServiceCode: "HK_SPILL_BIO", DisplayName: "Biohazard spill",
+		Aliases: []string{"blood spill"}, RequiredFields: []string{"location", "hazard_review"}, HumanReviewReq: true,
+	}
+	countUnit := "piece"
+	return domain.Catalog{
+		SiteID: "site-1", SiteCode: "p4-synthetic-demo", CountUnit: countUnit,
+		Services: []domain.CatalogService{linen, housekeeping, hvac, bio},
+		Locations: []domain.CatalogLocation{
+			{LocationID: "loc-203", Code: "ROOM-203", Label: "Room 203", Aliases: []string{"203"}, Kind: "ROOM", Zone: "MAIN-LOWER", Active: true},
+			{LocationID: "loc-204", Code: "ROOM-204", Label: "Room 204", Aliases: []string{"204"}, Kind: "ROOM", Zone: "MAIN-LOWER", Active: true},
+			{LocationID: "loc-main2", Code: "MAIN-2", Label: "Demo Main · floor 2", Kind: "FLOOR", Zone: "MAIN-LOWER", Active: true},
+			{LocationID: "loc-desk", Code: "GENERAL_DESK", Label: "General Desk", Kind: "SERVICE_POINT", Active: true},
+		},
+	}
+}
+
+func trustedRoom() *domain.LocationRef {
+	return &domain.LocationRef{LocationID: "loc-203", Label: "Room 203", Source: domain.FactTrustedContext}
+}
+
+func newDraft(text string, channel domain.IntakeChannel, location *domain.LocationRef, catalog domain.Catalog) *domain.Draft {
+	draft := &domain.Draft{
+		DraftID:          "draft-1",
+		Revision:         1,
+		SchemaVersion:    domain.SchemaVersion,
+		CatalogVersion:   domain.CatalogVersion,
+		SourceTranscript: text,
+		IntakeChannel:    channel,
+		Intent:           "CREATE_REQUEST",
+		Location:         location,
+		Provenance:       domain.Provenance{Extractor: ExtractorName, Provider: "none", Model: "rules"},
+	}
+	draft.Tasks = Extract(text, catalog, channel)
+	Evaluate(draft, catalog)
+	return draft
+}
+
+func TestTypedRequestAsksQuantityOnly(t *testing.T) {
+	catalog := testCatalog()
+	draft := newDraft("Please bring towels", domain.ChannelQRText, trustedRoom(), catalog)
+
+	if len(draft.Tasks) != 1 {
+		t.Fatalf("want 1 task, got %d", len(draft.Tasks))
+	}
+	task := draft.Tasks[0]
+	if task.ServiceCode != "LINEN_DELIVERY" {
+		t.Fatalf("want LINEN_DELIVERY, got %s", task.ServiceCode)
+	}
+	if len(task.Items) != 1 || task.Items[0].Quantity != nil {
+		t.Fatalf("plural wording must not supply a quantity: %+v", task.Items)
+	}
+	if draft.Readiness != domain.ReadinessNeedsClarify {
+		t.Fatalf("want NEEDS_CLARIFICATION, got %s", draft.Readiness)
+	}
+	if draft.NextQuestion == nil || draft.NextQuestion.Field != "quantity" || draft.NextQuestion.CopyKey != "ask.quantity" {
+		t.Fatalf("want a quantity question, got %+v", draft.NextQuestion)
+	}
+	if draft.NextQuestion.Fallback != "How many towel should we bring?" {
+		t.Fatalf("unexpected question wording: %q", draft.NextQuestion.Fallback)
+	}
+	if draft.NextQuestion.Path != "items[0].quantity" {
+		t.Fatalf("unexpected path: %q", draft.NextQuestion.Path)
+	}
+}
+
+func TestNativeQuantityWordAndMisspellingAlias(t *testing.T) {
+	catalog := testCatalog()
+	draft := newDraft("need 2 towls pls in my room", domain.ChannelQRText, trustedRoom(), catalog)
+
+	if len(draft.Tasks) != 1 || draft.Tasks[0].ServiceCode != "LINEN_DELIVERY" {
+		t.Fatalf("misspelt alias must still resolve: %+v", draft.Tasks)
+	}
+	item := draft.Tasks[0].Items[0]
+	if item.Quantity == nil || *item.Quantity != 2 {
+		t.Fatalf("want quantity 2, got %+v", item.Quantity)
+	}
+	if item.Unit != "piece" {
+		t.Fatalf("catalog must supply the unit, got %q", item.Unit)
+	}
+	if draft.Readiness != domain.ReadinessReadyToCommit || !draft.CommitAllowed {
+		t.Fatalf("fixed-room typed request with complete facts must be ready to commit, got %s", draft.Readiness)
+	}
+}
+
+func TestStockDepletionNeverInventsQuantity(t *testing.T) {
+	catalog := testCatalog()
+	draft := newDraft("Sabun khatam ho gaya hai", domain.ChannelQRText, trustedRoom(), catalog)
+
+	if len(draft.Tasks) != 1 || draft.Tasks[0].ServiceCode != "HK_ROOM_SUPPLY_DELIVERY" {
+		t.Fatalf("sabun must resolve to soap under the room-supply service: %+v", draft.Tasks)
+	}
+	item := draft.Tasks[0].Items[0]
+	if item.Quantity != nil {
+		t.Fatalf("depletion must leave quantity unknown, got %v", *item.Quantity)
+	}
+	if draft.NextQuestion == nil || draft.NextQuestion.Field != "quantity" {
+		t.Fatalf("want exactly one quantity question, got %+v", draft.NextQuestion)
+	}
+	if len(draft.Tasks[0].Uncertainties) == 0 {
+		t.Fatal("depletion should be recorded as an uncertainty")
+	}
+}
+
+func TestAnswerClearsOnlyItsField(t *testing.T) {
+	catalog := testCatalog()
+	draft := newDraft("Please bring towels", domain.ChannelQRText, trustedRoom(), catalog)
+
+	if err := ApplyAnswer(draft, Answer{Field: "quantity", TaskKey: "t1", Text: "2", Path: "items[0].quantity"}, catalog, "CALLER"); err != nil {
+		t.Fatalf("answer rejected: %v", err)
+	}
+	if draft.Revision != 2 {
+		t.Fatalf("want revision 2, got %d", draft.Revision)
+	}
+	if got := *draft.Tasks[0].Items[0].Quantity; got != 2 {
+		t.Fatalf("want 2, got %v", got)
+	}
+	if draft.SourceTranscript != "Please bring towels" {
+		t.Fatalf("original source must not change: %q", draft.SourceTranscript)
+	}
+	if draft.Readiness != domain.ReadinessReadyToCommit {
+		t.Fatalf("want READY_TO_COMMIT after the last answer, got %s", draft.Readiness)
+	}
+	if len(draft.ConversationState) != 1 || draft.ConversationState[0].Revision != 2 {
+		t.Fatalf("answer turn must be recorded once: %+v", draft.ConversationState)
+	}
+}
+
+func TestUnsupportedAnswerIsRejected(t *testing.T) {
+	catalog := testCatalog()
+	draft := newDraft("Please bring towels", domain.ChannelQRText, trustedRoom(), catalog)
+
+	for _, text := range []string{"about two", "several", "2 to 3", "-2", "many"} {
+		if err := ApplyAnswer(draft, Answer{Field: "quantity", TaskKey: "t1", Text: text, Path: "items[0].quantity"}, catalog, "CALLER"); err == nil {
+			t.Fatalf("answer %q must be rejected", text)
+		}
+		if draft.Revision != 1 {
+			t.Fatalf("a rejected answer must not advance the revision, got %d", draft.Revision)
+		}
+	}
+}
+
+func TestRepairAsksNoItemCount(t *testing.T) {
+	catalog := testCatalog()
+	draft := newDraft("The AC is not cooling", domain.ChannelQRText, trustedRoom(), catalog)
+
+	if len(draft.Tasks) != 1 || draft.Tasks[0].ServiceCode != "ENG_AC_REPAIR" {
+		t.Fatalf("want the AC repair service: %+v", draft.Tasks)
+	}
+	if len(draft.Tasks[0].Items) != 0 {
+		t.Fatalf("a repair must not gain delivery items: %+v", draft.Tasks[0].Items)
+	}
+	if draft.NextQuestion != nil {
+		t.Fatalf("the equipment is named in the request, so nothing should be asked: %+v", draft.NextQuestion)
+	}
+	if draft.Readiness != domain.ReadinessReadyToCommit {
+		t.Fatalf("want READY_TO_COMMIT, got %s", draft.Readiness)
+	}
+}
+
+func TestCompoundRequestSplitsServices(t *testing.T) {
+	catalog := testCatalog()
+	draft := newDraft("Two towels and the AC is not cooling", domain.ChannelQRText, trustedRoom(), catalog)
+
+	if len(draft.Tasks) != 2 {
+		t.Fatalf("want two service tasks, got %d", len(draft.Tasks))
+	}
+	codes := map[string]bool{}
+	for _, task := range draft.Tasks {
+		codes[task.ServiceCode] = true
+		if task.ServiceCode == "LINEN_DELIVERY" {
+			if len(task.Items) != 1 || task.Items[0].Quantity == nil || *task.Items[0].Quantity != 2 {
+				t.Fatalf("linen task must carry quantity 2: %+v", task.Items)
+			}
+		}
+	}
+	if !codes["LINEN_DELIVERY"] || !codes["ENG_AC_REPAIR"] {
+		t.Fatalf("unexpected services: %+v", codes)
+	}
+	if draft.Readiness != domain.ReadinessReadyToCommit {
+		t.Fatalf("both tasks are complete, want READY_TO_COMMIT, got %s", draft.Readiness)
+	}
+}
+
+func TestGeneralDeskNeedsRegisteredRoomThenConfirmation(t *testing.T) {
+	catalog := testCatalog()
+	desk := &domain.LocationRef{LocationID: "loc-desk", Label: "General Desk", Source: domain.FactTrustedContext}
+
+	draft := newDraft("Towels", domain.ChannelQRText, desk, catalog)
+	draft.ReceptionMode = true
+	draft.RequiresRoomChoice = true
+	Evaluate(draft, catalog)
+
+	if draft.NextQuestion == nil || draft.NextQuestion.CopyKey != "ask.quantity" {
+		t.Fatalf("quantity must be asked before the room: %+v", draft.NextQuestion)
+	}
+	if err := ApplyAnswer(draft, Answer{Field: "quantity", TaskKey: "t1", Text: "2", Path: "items[0].quantity"}, catalog, "CALLER"); err != nil {
+		t.Fatalf("quantity answer rejected: %v", err)
+	}
+	if draft.NextQuestion == nil || draft.NextQuestion.CopyKey != "ask.room" {
+		t.Fatalf("want the registered-room question next, got %+v", draft.NextQuestion)
+	}
+	if draft.Readiness != domain.ReadinessNeedsClarify || draft.CommitAllowed {
+		t.Fatalf("an unconfirmed reception request must not be committable, got %s", draft.Readiness)
+	}
+
+	// A floor code must not satisfy the delivery-room question.
+	if err := ApplyAnswer(draft, Answer{Field: "location", TaskKey: "t1", Text: "MAIN-2"}, catalog, "CALLER"); err == nil {
+		t.Fatal("a floor must be rejected as a delivery room")
+	}
+	if err := ApplyAnswer(draft, Answer{Field: "location", TaskKey: "t1", Text: "999"}, catalog, "CALLER"); err == nil {
+		t.Fatal("an unknown room must be rejected")
+	}
+	if err := ApplyAnswer(draft, Answer{Field: "location", TaskKey: "t1", Text: "204"}, catalog, "CALLER"); err != nil {
+		t.Fatalf("Room 204 must resolve: %v", err)
+	}
+	if draft.Readiness != domain.ReadinessReadyToConfirm {
+		t.Fatalf("want READY_TO_CONFIRM after the corrected room, got %s", draft.Readiness)
+	}
+	if draft.CommitAllowed {
+		t.Fatal("explicit confirmation is still required")
+	}
+
+	if err := Confirm(draft, draft.Revision); err != nil {
+		t.Fatalf("confirm rejected: %v", err)
+	}
+	Evaluate(draft, catalog)
+	if draft.Readiness != domain.ReadinessReadyToCommit || !draft.CommitAllowed {
+		t.Fatalf("want READY_TO_COMMIT after confirmation, got %s", draft.Readiness)
+	}
+
+	// A later edit invalidates the confirmation.
+	if err := ApplyAnswer(draft, Answer{Field: "quantity", TaskKey: "t1", Text: "3", Path: "items[0].quantity"}, catalog, "CALLER"); err != nil {
+		t.Fatalf("correction rejected: %v", err)
+	}
+	if draft.Readiness != domain.ReadinessReadyToConfirm || draft.CommitAllowed {
+		t.Fatalf("an edit must invalidate stale confirmation, got %s", draft.Readiness)
+	}
+}
+
+func TestManualIntakeNeedsExplicitReview(t *testing.T) {
+	catalog := testCatalog()
+	draft := newDraft("2 towels", domain.ChannelDeskTyping, trustedRoom(), catalog)
+
+	if draft.Readiness != domain.ReadinessNeedsReview || draft.CommitAllowed {
+		t.Fatalf("manual intake must wait for review, got %s", draft.Readiness)
+	}
+	if err := Confirm(draft, draft.Revision+1); err == nil {
+		t.Fatal("a stale confirmation revision must be refused")
+	}
+	if err := Confirm(draft, draft.Revision); err != nil {
+		t.Fatalf("confirm rejected: %v", err)
+	}
+	Evaluate(draft, catalog)
+	if !draft.CommitAllowed {
+		t.Fatalf("confirmed manual draft must be committable, got %s", draft.Readiness)
+	}
+}
+
+func TestBiohazardFlagsHumanAttentionWithoutCallerQuestion(t *testing.T) {
+	catalog := testCatalog()
+	draft := newDraft("blood spill in the corridor", domain.ChannelQRText, trustedRoom(), catalog)
+
+	if len(draft.Tasks) != 1 || draft.Tasks[0].ServiceCode != "HK_SPILL_BIO" {
+		t.Fatalf("want the biohazard service: %+v", draft.Tasks)
+	}
+	if !draft.Tasks[0].HumanAttentionRequired {
+		t.Fatal("biohazard work must be flagged for staff review")
+	}
+	if draft.NextQuestion != nil {
+		t.Fatalf("hazard review is a staff flag, not a caller question: %+v", draft.NextQuestion)
+	}
+	if draft.Readiness != domain.ReadinessReadyToCommit {
+		t.Fatalf("caller facts are complete, want READY_TO_COMMIT, got %s", draft.Readiness)
+	}
+}
+
+func TestUrgencyClassification(t *testing.T) {
+	cases := map[string]string{
+		"please bring towels":       "ROUTINE",
+		"this is urgent, water now": "URGENT",
+		"blood on the floor":        "POSSIBLE_HAZARD",
+		"need it asap":              "URGENT",
+	}
+	for text, want := range cases {
+		if got := ClassifyUrgency(Normalize(text)); got != want {
+			t.Fatalf("urgency for %q: want %s, got %s", text, want, got)
+		}
+	}
+}
+
+func TestLocationResolutionRejectsAmbiguity(t *testing.T) {
+	catalog := testCatalog()
+	catalog.Locations = append(catalog.Locations,
+		domain.CatalogLocation{LocationID: "loc-annex203", Code: "ANNEX-ROOM-203", Label: "Annex Room 203", Kind: "ROOM", Active: true},
+	)
+	if _, err := ResolveLocation("203", nil, catalog, true); err == nil {
+		t.Fatal("two rooms matching 203 must be reported as ambiguous")
+	}
+	if location, err := ResolveLocation("Room 204", nil, catalog, true); err != nil || location.LocationID != "loc-204" {
+		t.Fatalf("exact label must resolve: %v %+v", err, location)
+	}
+	inactive := catalog
+	inactive.Locations = []domain.CatalogLocation{{LocationID: "loc-999", Code: "ROOM-999", Label: "Room 999", Kind: "ROOM", Active: false}}
+	if _, err := ResolveLocation("999", nil, inactive, true); err == nil {
+		t.Fatal("an inactive room must not resolve")
+	}
+}

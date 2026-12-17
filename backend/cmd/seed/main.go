@@ -488,6 +488,13 @@ func upsertServices(ctx context.Context, tx *sql.Tx, siteID string, fx fixtures)
 	return ids, count, nil
 }
 
+// demoAliasSupplement carries the small alias additions the documented synthetic walk-through needs but
+// the declarative fixtures do not list (fixtures/README.md "Paani chahiye" -> two drinking water bottles).
+// Items and services stay catalog-owned: this only extends the alias list of an existing item.
+var demoAliasSupplement = map[string][]string{
+	"WATER_BOTTLE": {"paani", "pani", "पानी", "water"},
+}
+
 func upsertItems(ctx context.Context, tx *sql.Tx, siteID string, fx fixtures, serviceIDs map[string]string) (int, error) {
 	count := 0
 	for _, it := range fx.DeliveryItems {
@@ -495,7 +502,11 @@ func upsertItems(ctx context.Context, tx *sql.Tx, siteID string, fx fixtures, se
 		if !ok {
 			return count, fmt.Errorf("item %s references unknown service %s", it.Code, it.Service)
 		}
-		aliases := textArray(it.Aliases)
+		aliases := append([]string(nil), it.Aliases...)
+		if extra, ok := demoAliasSupplement[it.Code]; ok {
+			aliases = append(aliases, extra...)
+		}
+		aliasesArray := textArray(aliases)
 		units := textArray(fx.CountUnits)
 		if _, err := tx.ExecContext(ctx, `
 			INSERT INTO service_items (site_id, service_id, item_code, display_name, aliases, allowed_units)
@@ -506,7 +517,7 @@ func upsertItems(ctx context.Context, tx *sql.Tx, siteID string, fx fixtures, se
 			      allowed_units = EXCLUDED.allowed_units,
 			      active = TRUE,
 			      version = service_items.version + 1,
-			      updated_at = NOW()`, siteID, serviceID, it.Code, it.Label, aliases, units); err != nil {
+			      updated_at = NOW()`, siteID, serviceID, it.Code, it.Label, aliasesArray, units); err != nil {
 			return count, err
 		}
 		count++
@@ -695,26 +706,61 @@ func upsertRoutes(ctx context.Context, tx *sql.Tx, siteID string, fx fixtures, t
 	return count, nil
 }
 
-// upsertAccountsAndCredentials provisions the approved login aliases with locally generated secrets
-// and writes them only to the ignored local credential file.
+// upsertAccountsAndCredentials provisions every synthetic identity with a locally generated secret and
+// writes them only to the ignored local credential file. The approved aliases from the overlay keep
+// their published usernames; other identities get a deterministic synthetic one so the demo chooser can
+// enter any assigned runner.
 func upsertAccountsAndCredentials(ctx context.Context, tx *sql.Tx, siteID string, fx fixtures, staffIDs map[string]int, credentialsOut string) (int, error) {
-	secrets := map[string]any{}
+	type row struct {
+		Role     string `json:"role"`
+		StaffID  int    `json:"staff_id"`
+		Name     string `json:"name"`
+		Username string `json:"username"`
+		Password string `json:"password"`
+		Approved bool   `json:"approved_alias"`
+	}
+	var accounts []row
+
+	staffRows, err := tx.QueryContext(ctx, `
+		SELECT id, name, role::text FROM staff WHERE is_active ORDER BY id`)
+	if err != nil {
+		return 0, err
+	}
+	defer staffRows.Close()
+	type identity struct {
+		id   int
+		name string
+		role string
+	}
+	var identities []identity
+	for staffRows.Next() {
+		var entry identity
+		if err := staffRows.Scan(&entry.id, &entry.name, &entry.role); err != nil {
+			return 0, err
+		}
+		identities = append(identities, entry)
+	}
+	if err := staffRows.Err(); err != nil {
+		return 0, err
+	}
+
 	count := 0
-	for _, alias := range fx.Aliases {
-		var staffID int
-		var ok bool
-		if alias.StaffReference != "" {
-			staffID, ok = staffIDs[alias.StaffReference]
-			if !ok {
-				return count, fmt.Errorf("alias %s references unknown staff %s", alias.Username, alias.StaffReference)
+	for _, entry := range identities {
+		username := syntheticUsername(entry.name)
+		isApproved := false
+		for _, alias := range fx.Aliases {
+			if alias.StaffReference != "" {
+				if staffID, ok := staffIDs[alias.StaffReference]; ok && staffID == entry.id {
+					username = alias.Username
+					isApproved = true
+				}
+				continue
 			}
-		} else {
-			name := "Synthetic " + strings.ToUpper(alias.Role[:1]) + strings.ToLower(alias.Role[1:])
-			var found int
-			if err := tx.QueryRowContext(ctx, `SELECT id FROM staff WHERE name = $1`, name).Scan(&found); err != nil {
-				return count, fmt.Errorf("alias %s: desk identity %s missing: %w", alias.Username, name, err)
+			// Desk aliases name a role rather than a staff id: match the named synthetic identity.
+			if alias.Role == entry.role && entry.name == "Synthetic "+titleCase(alias.Role) {
+				username = alias.Username
+				isApproved = true
 			}
-			staffID = found
 		}
 
 		password, err := randomSecret()
@@ -731,7 +777,7 @@ func upsertAccountsAndCredentials(ctx context.Context, tx *sql.Tx, siteID string
 			INSERT INTO staff_accounts (site_id, staff_id, identity_provider, subject)
 			VALUES ($1, $2, 'LOCAL', $3)
 			ON CONFLICT (identity_provider, subject) DO UPDATE SET site_id = EXCLUDED.site_id, staff_id = EXCLUDED.staff_id, active = TRUE
-			RETURNING id`, siteID, staffID, alias.Username).Scan(&accountID); err != nil {
+			RETURNING id`, siteID, entry.id, username).Scan(&accountID); err != nil {
 			return count, err
 		}
 		if _, err := tx.ExecContext(ctx, `
@@ -740,14 +786,20 @@ func upsertAccountsAndCredentials(ctx context.Context, tx *sql.Tx, siteID string
 			ON CONFLICT (staff_account_id) DO UPDATE
 			  SET login_name = EXCLUDED.login_name,
 			      password_hash = EXCLUDED.password_hash,
-			      updated_at = NOW()`, accountID, alias.Username, string(hash)); err != nil {
+			      updated_at = NOW()`, accountID, username, string(hash)); err != nil {
 			return count, err
 		}
 
-		secrets[alias.Role] = map[string]any{"username": alias.Username, "password": password}
+		accounts = append(accounts, row{
+			Role:     entry.role,
+			StaffID:  entry.id,
+			Name:     entry.name,
+			Username: username,
+			Password: password,
+			Approved: isApproved,
+		})
 		count++
 	}
-
 	if count > 0 {
 		if err := os.MkdirAll(filepath.Dir(credentialsOut), 0o700); err != nil {
 			return count, err
@@ -756,7 +808,7 @@ func upsertAccountsAndCredentials(ctx context.Context, tx *sql.Tx, siteID string
 			"notice":       "Locally generated synthetic demo credentials. Ignored by Git. Not hospital accounts.",
 			"site":         fx.Site.Code,
 			"generated_at": time.Now().UTC().Format(time.RFC3339),
-			"accounts":     secrets,
+			"accounts":     accounts,
 		}, "", "  ")
 		if err != nil {
 			return count, err
@@ -766,6 +818,36 @@ func upsertAccountsAndCredentials(ctx context.Context, tx *sql.Tx, siteID string
 		}
 	}
 	return count, nil
+}
+
+// syntheticUsername derives a stable synthetic login from a fixture display name.
+func syntheticUsername(name string) string {
+	var builder strings.Builder
+	lastDot := false
+	for _, r := range strings.ToLower(name) {
+		switch {
+		case r >= 'a' && r <= 'z', r >= '0' && r <= '9':
+			builder.WriteRune(r)
+			lastDot = false
+		default:
+			if !lastDot {
+				builder.WriteRune('.')
+				lastDot = true
+			}
+		}
+	}
+	slug := strings.Trim(builder.String(), ".")
+	if slug == "" {
+		slug = "synthetic.identity"
+	}
+	return slug + "@deskfirework.test"
+}
+
+func titleCase(value string) string {
+	if value == "" {
+		return value
+	}
+	return strings.ToUpper(value[:1]) + strings.ToLower(value[1:])
 }
 
 func upsertRecordingPolicy(ctx context.Context, tx *sql.Tx, siteID string, fx fixtures) error {

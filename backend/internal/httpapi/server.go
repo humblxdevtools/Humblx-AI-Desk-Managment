@@ -2,7 +2,9 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"log"
 	"net/http"
 	"os"
@@ -25,8 +27,48 @@ func New(cfg config.Config, st *store.Store, buildID string) *Server {
 	s := &Server{cfg: cfg, store: st, buildID: buildID}
 	mux := http.NewServeMux()
 
+	// Service
 	mux.HandleFunc("GET /healthz", s.handleHealth)
 	mux.HandleFunc("GET /api/v1/demo", s.handleDemo)
+	mux.HandleFunc("POST /api/v1/demo/sessions", s.handleDemoSession)
+
+	// Staff sessions and desk reads
+	mux.HandleFunc("POST /api/v1/staff/sessions", s.handleStaffLogin)
+	mux.HandleFunc("GET /api/v1/staff/sessions/current", s.staff(s.handleStaffCurrent, ""))
+	mux.HandleFunc("DELETE /api/v1/staff/sessions/current", s.handleStaffLogout)
+	mux.HandleFunc("GET /api/v1/admin/locations", s.staff(s.handleAdminLocations, store.CapLocationsRead))
+	mux.HandleFunc("GET /api/v1/admin/catalog", s.staff(s.handleAdminCatalog, store.CapCatalogRead))
+	mux.HandleFunc("GET /api/v1/admin/qr-bindings", s.staff(s.handleListQR, store.CapAdminRead))
+	mux.HandleFunc("POST /api/v1/admin/qr-bindings", s.staff(s.handleIssueQR, store.CapQRWrite))
+	mux.HandleFunc("POST /api/v1/admin/qr-bindings/{id}/revoke", s.staff(s.handleRevokeQR, store.CapQRWrite))
+	mux.HandleFunc("POST /api/v1/admin/synthetic/presence", s.staff(s.handleRefreshPresence, store.CapAdminWrite))
+
+	// Caller intake
+	mux.HandleFunc("POST /api/v1/intake/sessions", s.handleCallerSessionExchange)
+	mux.HandleFunc("GET /api/v1/intake/sessions/current", s.caller(s.handleCallerCurrent))
+	mux.HandleFunc("POST /api/v1/intake/sessions/current/activity", s.caller(s.handleCallerRenew))
+	mux.HandleFunc("POST /api/v1/intake/drafts", s.intake(s.handleCreateDraft))
+	mux.HandleFunc("GET /api/v1/intake/drafts/{id}", s.intake(s.handleReadDraft))
+	mux.HandleFunc("POST /api/v1/intake/drafts/{id}/answers", s.intake(s.handleAnswer))
+	mux.HandleFunc("POST /api/v1/intake/drafts/{id}/confirm", s.intake(s.handleConfirm))
+	mux.HandleFunc("POST /api/v1/intake/drafts/{id}/commit", s.intake(s.handleCommit))
+	mux.HandleFunc("GET /api/v1/intake/submissions/{key}", s.intake(s.handleSubmission))
+	mux.HandleFunc("GET /api/v1/intake/tickets", s.caller(s.handleCallerTickets))
+	mux.HandleFunc("GET /api/v1/intake/tickets/{ref}", s.caller(s.handleCallerTicket))
+	mux.HandleFunc("POST /api/v1/intake/tickets/{ref}/urgent", s.caller(s.handleMarkUrgent))
+
+	// Desk console
+	mux.HandleFunc("GET /api/v1/operator/tickets", s.staff(s.handleOperatorTickets, store.CapTicketsRead))
+	mux.HandleFunc("GET /api/v1/operator/tickets/{ref}", s.staff(s.handleStaffTicket, store.CapTicketsRead))
+	mux.HandleFunc("POST /api/v1/operator/tickets/{ref}/actions/{action}", s.staff(s.handleOperatorAction, store.CapTicketsWrite))
+	mux.HandleFunc("GET /api/v1/operator/dashboard", s.staff(s.handleDashboard, store.CapTicketsRead))
+
+	// Runner console and shared notifications
+	mux.HandleFunc("GET /api/v1/runner/tasks", s.staff(s.handleRunnerTasks, store.CapTicketsRead))
+	mux.HandleFunc("POST /api/v1/runner/tasks/{id}/actions/{action}", s.staff(s.handleRunnerAction, store.CapTicketsWrite))
+	mux.HandleFunc("GET /api/v1/runner/notifications", s.staff(s.handleNotifications, store.CapTicketsRead))
+	mux.HandleFunc("POST /api/v1/runner/notifications/{id}/read", s.staff(s.handleNotificationRead, store.CapTicketsRead))
+
 	mux.HandleFunc("/api/", s.handleUnknownAPI)
 	mux.HandleFunc("/", s.handleSPA)
 
@@ -35,6 +77,145 @@ func New(cfg config.Config, st *store.Store, buildID string) *Server {
 }
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) { s.handler.ServeHTTP(w, r) }
+
+// ---- middleware -----------------------------------------------------------------------------
+
+type contextKey string
+
+const scopeKey contextKey = "scope"
+
+// scope carries whichever principal the token resolved to: staff or caller.
+type scope struct {
+	principal *store.Principal
+	caller    *store.CallerSession
+}
+
+func withScope(ctx context.Context, value scope) context.Context {
+	return context.WithValue(ctx, scopeKey, value)
+}
+
+func principalFrom(ctx context.Context) scope {
+	value, _ := ctx.Value(scopeKey).(scope)
+	return value
+}
+
+// staff resolves a staff bearer token and enforces a capability.
+func (s *Server) staff(next http.HandlerFunc, capability string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		token := bearerToken(r)
+		if token == "" {
+			writeError(w, http.StatusUnauthorized, "unauthorized", "a staff session token is required")
+			return
+		}
+		principal, err := s.store.StaffSession(r.Context(), token)
+		if err != nil {
+			writeError(w, http.StatusUnauthorized, "unauthorized", "the staff session is not valid")
+			return
+		}
+		if capability != "" && !principal.Has(capability) {
+			writeError(w, http.StatusForbidden, "forbidden", "this account does not hold "+capability)
+			return
+		}
+		ctx := withScope(r.Context(), scope{principal: &principal})
+		next(w, r.WithContext(ctx))
+	}
+}
+
+// caller resolves a caller token for read/track routes.
+func (s *Server) caller(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		session, ok := s.resolveCaller(w, r)
+		if !ok {
+			return
+		}
+		ctx := withScope(r.Context(), scope{caller: &session})
+		next(w, r.WithContext(ctx))
+	}
+}
+
+// intake accepts either a caller session or a staff session, because both write drafts.
+func (s *Server) intake(next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		token := bearerToken(r)
+		if token == "" {
+			writeError(w, http.StatusUnauthorized, "unauthorized", "a session token is required")
+			return
+		}
+		if principal, err := s.store.StaffSession(r.Context(), token); err == nil {
+			ctx := withScope(r.Context(), scope{principal: &principal})
+			next(w, r.WithContext(ctx))
+			return
+		}
+		session, err := s.store.CallerSessionByToken(r.Context(), token)
+		if err != nil {
+			writeError(w, http.StatusUnauthorized, "unauthorized", "the session is not valid")
+			return
+		}
+		ctx := withScope(r.Context(), scope{caller: &session})
+		next(w, r.WithContext(ctx))
+	}
+}
+
+func (s *Server) resolveCaller(w http.ResponseWriter, r *http.Request) (store.CallerSession, bool) {
+	token := bearerToken(r)
+	if token == "" {
+		writeError(w, http.StatusUnauthorized, "unauthorized", "a caller session token is required")
+		return store.CallerSession{}, false
+	}
+	session, err := s.store.CallerSessionByToken(r.Context(), token)
+	if err != nil {
+		writeError(w, http.StatusUnauthorized, "unauthorized", "the caller session is not valid or has expired")
+		return store.CallerSession{}, false
+	}
+	return session, true
+}
+
+func bearerToken(r *http.Request) string {
+	header := r.Header.Get("Authorization")
+	if header != "" {
+		parts := strings.SplitN(header, " ", 2)
+		if len(parts) == 2 && strings.EqualFold(parts[0], "Bearer") {
+			return strings.TrimSpace(parts[1])
+		}
+	}
+	return strings.TrimSpace(r.Header.Get("X-Session-Token"))
+}
+
+// ---- shared responses -----------------------------------------------------------------------
+
+func writeJSON(w http.ResponseWriter, status int, payload any) {
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(status)
+	if err := json.NewEncoder(w).Encode(payload); err != nil {
+		log.Printf("write response: %v", err)
+	}
+}
+
+func writeError(w http.ResponseWriter, status int, code, message string) {
+	writeJSON(w, status, map[string]any{"error": code, "message": message})
+}
+
+// writeStoreError maps store errors to stable API error categories.
+func writeStoreError(w http.ResponseWriter, err error) {
+	switch {
+	case errors.Is(err, store.ErrNotFound):
+		writeError(w, http.StatusNotFound, "not_found", "the resource is not available in this scope")
+	case errors.Is(err, store.ErrConflict):
+		writeError(w, http.StatusConflict, "stale_or_conflict", err.Error())
+	default:
+		log.Printf("store error: %v", err)
+		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
+	}
+}
+
+func decodeJSON(r *http.Request, target any) error {
+	decoder := json.NewDecoder(http.MaxBytesReader(nil, r.Body, 1<<20))
+	decoder.DisallowUnknownFields()
+	return decoder.Decode(target)
+}
+
+// ---- service routes -------------------------------------------------------------------------
 
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	health, err := s.store.Health(r.Context())
@@ -60,17 +241,41 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// handleDemo is the guarded synthetic role entry point. In M0 it reports real seeded site counts and
-// the four allowed synthetic roles; it issues no session yet and grants no authority.
+// handleDemo is the guarded synthetic entry: real seeded counts, real runner identities, no authority
+// beyond the chosen role session.
 func (s *Server) handleDemo(w http.ResponseWriter, r *http.Request) {
 	if !s.cfg.DemoMode {
-		writeJSON(w, http.StatusNotFound, map[string]any{"error": "demo mode is disabled"})
+		writeError(w, http.StatusNotFound, "not_found", "demo mode is disabled")
 		return
 	}
 	summary, err := s.store.SiteSummary(r.Context(), s.cfg.SyntheticSiteCode)
 	if err != nil {
-		writeJSON(w, http.StatusServiceUnavailable, map[string]any{"error": err.Error()})
+		writeError(w, http.StatusServiceUnavailable, "unavailable", err.Error())
 		return
+	}
+	siteID, err := s.store.SiteID(r.Context(), s.cfg.SyntheticSiteCode)
+	if err != nil {
+		writeError(w, http.StatusServiceUnavailable, "unavailable", err.Error())
+		return
+	}
+	runners, err := s.store.SiteStaff(r.Context(), siteID, "RUNNER")
+	if err != nil {
+		writeError(w, http.StatusServiceUnavailable, "unavailable", err.Error())
+		return
+	}
+	rollup := make([]map[string]any, 0, len(runners))
+	for _, runner := range runners {
+		tasks, err := s.store.RunnerTasks(r.Context(), siteID, runner.StaffID)
+		if err != nil {
+			writeError(w, http.StatusServiceUnavailable, "unavailable", err.Error())
+			return
+		}
+		rollup = append(rollup, map[string]any{
+			"staff_id":      runner.StaffID,
+			"name":          runner.Name,
+			"team_label":    runner.TeamLabel,
+			"pending_tasks": len(tasks),
+		})
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"synthetic_only": true,
@@ -83,20 +288,48 @@ func (s *Server) handleDemo(w http.ResponseWriter, r *http.Request) {
 			"active_teams": summary.ActiveTeams,
 		},
 		"roles": []map[string]any{
-			{"role": "ADMIN", "available": false, "reason": "role sessions arrive with gate M1"},
-			{"role": "OPERATOR", "available": false, "reason": "role sessions arrive with gate M1"},
-			{"role": "SUPERVISOR", "available": false, "reason": "role sessions arrive with gate M1"},
-			{"role": "RUNNER", "available": false, "reason": "role sessions arrive with gate M1"},
+			{"role": "ADMIN", "available": true},
+			{"role": "OPERATOR", "available": true},
+			{"role": "SUPERVISOR", "available": true},
+			{"role": "RUNNER", "available": true, "requires_runner": true},
 		},
-		"build": s.buildID,
+		"runners": rollup,
+		"build":   s.buildID,
+	})
+}
+
+func (s *Server) handleDemoSession(w http.ResponseWriter, r *http.Request) {
+	if !s.cfg.DemoMode {
+		writeError(w, http.StatusNotFound, "not_found", "demo mode is disabled")
+		return
+	}
+	var body struct {
+		Role          string `json:"role"`
+		RunnerStaffID int    `json:"runner_staff_id"`
+	}
+	if err := decodeJSON(r, &body); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
+		return
+	}
+	siteID, err := s.store.SiteID(r.Context(), s.cfg.SyntheticSiteCode)
+	if err != nil {
+		writeError(w, http.StatusServiceUnavailable, "unavailable", err.Error())
+		return
+	}
+	principal, token, _, err := s.store.GuardedDemoSession(r.Context(), siteID, body.Role, body.RunnerStaffID)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusCreated, map[string]any{
+		"token":      token,
+		"expires_at": principal.SessionExpiry,
+		"principal":  principalPayload(principal),
 	})
 }
 
 func (s *Server) handleUnknownAPI(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusNotFound, map[string]any{
-		"error": "unknown API route",
-		"path":  r.URL.Path,
-	})
+	writeError(w, http.StatusNotFound, "not_found", "unknown API route: "+r.URL.Path)
 }
 
 // handleSPA serves the built bundle and hands unknown browser routes to index.html so deep links work.
@@ -114,7 +347,6 @@ func (s *Server) handleSPA(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte("Browser bundle not built yet. Run `npm install && npm run build` in frontend/.\n"))
 		return
 	}
-
 	if r.URL.Path != "/" {
 		relative := strings.TrimPrefix(filepath.Clean(r.URL.Path), string(filepath.Separator))
 		candidate := filepath.Join(dist, relative)
@@ -135,7 +367,6 @@ func (s *Server) browserDist() string {
 		if _, err := os.Stat(local); err == nil {
 			return local
 		}
-		// Running from backend/ during development: the bundle lives beside it.
 		sibling := filepath.Join(wd, "..", s.cfg.BrowserDist)
 		if _, err := os.Stat(sibling); err == nil {
 			return filepath.Clean(sibling)
@@ -147,15 +378,6 @@ func (s *Server) browserDist() string {
 func (s *Server) spaAvailable() bool {
 	_, err := os.Stat(filepath.Join(s.browserDist(), "index.html"))
 	return err == nil
-}
-
-func writeJSON(w http.ResponseWriter, status int, payload any) {
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-store")
-	w.WriteHeader(status)
-	if err := json.NewEncoder(w).Encode(payload); err != nil {
-		log.Printf("write response: %v", err)
-	}
 }
 
 func logRequests(next http.Handler) http.Handler {

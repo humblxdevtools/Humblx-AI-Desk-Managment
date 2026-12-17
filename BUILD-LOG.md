@@ -94,3 +94,127 @@ service with `/healthz` and `/demo`. No product behavior yet.
 Gate **M1 - Trust and two request paths**: staff login and guarded synthetic access, signed/revocable QR,
 caller scope renewal, manual and fixed-room typed revisioned draft with commit, and the desk-to-runner
 lifecycle for the Room 203 towel walk-through.
+
+---
+
+## 2026-12-17 - Gate M1 Trust and two request paths (complete)
+
+**Build:** `d0a0cac-20261217224403`
+**Scope:** staff and caller sessions, QR issue/revoke, the shared draft pipeline with answers, confirmation
+and idempotent commit, dispatch with the balanced-queue policy, the runner lifecycle, desk reads and
+escalation, plus the screens for all of it.
+
+### Changes
+
+- `internal/auth`-equivalent session logic in `internal/store/staff.go` and `internal/store/qr.go`: opaque
+  bearer tokens (SHA-256 digests, never the raw value), per-role capabilities, staff + caller session
+  records, guarded synthetic role sessions, logout that revokes both session rows.
+- `internal/intake`: deterministic catalog-rule extractor (alias phrases, longest-match item aliases, distinctive-token
+  fallback needing two tokens or one plus a fault word, explicit quantity parsing, stock depletion, urgency
+  classification, attribute inference for repairs and spills) and the readiness/question evaluator.
+- `internal/store/draft.go`: revision-checked draft create/patch/answer/confirm and a single-transaction
+  commit that writes tickets, tasks, items, events, assignment and the idempotency record together.
+- `internal/store/dispatch.go`: eligibility (team, skill validity window, zone, duty, 120-second presence,
+  usable capacity) and balanced ranking (normalized reserved load + workload ÷ 10 + 7-day count × 2), runner
+  actions with queue-head and one-in-progress rules, parent status aggregation.
+- `internal/store/tickets.go`: caller tracking, desk list/detail with the event timeline, dashboard counts,
+  caller-initiated urgent escalation, in-app notification bell and read state.
+- `internal/httpapi`: 30 mounted M1 routes across `/api/v1/staff`, `/admin`, `/intake`, `/operator`,
+  `/runner`; bearer middleware, capability checks, stable error categories.
+- Migrations unchanged (8 files). The seed now provisions a local credential for every synthetic identity
+  and appends the walk-through aliases.
+- Browser bundle: `/login`, `/request` (caller chat, read-only Record/Call with honest labels), `/manual`,
+  `/operator/tickets`, `/runner`, `/admin`, plus the shared staff shell with the notification bell.
+
+### Evidence (commands actually run)
+
+| Check | Command | Result |
+|---|---|---|
+| Unit tests | `go test ./internal/intake/... ./internal/dispatch/...` | 12 intake + 7 dispatch tests pass |
+| Session tests | `go test ./internal/store/...` (isolated DB) | 2 tests pass: staff session round trip, caller renewal + revocation |
+| End-to-end | `go test ./internal/httpapi/...` (isolated DB) | 1 integration test, 40+ assertions, passes |
+| Full suite | `go test ./... -count=1` | all packages ok (25 test functions) |
+| Hygiene | `go vet ./...`, `gofmt -l .` | clean |
+| Runtime | `GET /healthz` | `ready=true database=connected migrations=8 build=d0a0cac-20261217224403` |
+| Browser | `/demo` → Runner identity list | 26 seeded runners with live pending counts |
+| Browser | `/request?qr=…` → “Please bring towels” | one question: “How many towel should we bring?”, item `Towel` with catalog unit, composer cleared |
+| Browser | answer “2” | request saved automatically (#1002), receipt and session tracking rendered |
+| Browser | `/runner` as Demo Linen B | queue `#1003 · ASSIGNED · queue 1/1 · 2 × Towel (piece)` |
+| Browser | Start → Resolve with note | In-progress empty, queue clear |
+| API | caller view of the resolved request | `status=COMPLETED`, item `1 × Blanket` preserved |
+| API | desk detail #1003 | events `REQUEST_SAVED → TASK_start → TASK_resolve` |
+| API | dashboard | total 3, completed 1, unassigned 1, assigned 1 |
+| API | urgent on a completed request | `409` — a finished request cannot be raised |
+
+### Integration coverage (one test, real database)
+
+Guarded demo entry and capability separation (operator cannot issue QR), QR issue → exchange → caller scope,
+revocation ending new sessions, fixed-room typed request with one question, stale revision `409`, answer,
+commit `201`, replay with the same key `200` and the same receipt, submission lookup by key, caller-scope
+isolation (another session gets `404`), automatic assignment, non-owner `404`, resolve-before-start `409`,
+second start `409`, resolve without a note `400`, parent completion after the only child resolves, General
+Desk (quantity before room, floor code and unknown room refused, `READY_TO_CONFIRM`, commit refused before
+confirmation, corrected room saved), manual intake (review then confirm), desk list/detail/dashboard,
+urgent escalation on an open request and refusal on a finished one, notification delivery and read, unknown
+content staying `NO_ACTION` with no invented task, QR revocation, staff logout, and credential login with a
+wrong password refused.
+
+### Deliberate differences and additions at this gate
+
+1. **Deterministic extractor instead of a provider call.** The contract requires the model to propose facts and
+   the server to validate them; the same validation path now runs behind a catalog-rule extractor, so a
+   provider adapter can be added later without changing validation, readiness or commit.
+2. **`idempotency_key` must be a UUID** on the wire, because both stored columns (`intake_idempotency.key`,
+   `tickets.request_idempotency_key`) are UUID. The browser generates it once per save and reuses it on retry.
+3. **Confirmation records the approved revision and does not create a new one.** `commit` therefore uses the
+   confirmed revision, and any later edit invalidates the confirmation.
+4. **`POST /api/v1/admin/synthetic/presence`** is a new demo affordance (admin + demo mode only): the
+   eligibility window is 120 seconds, so an interactive demo states presence explicitly instead of pretending
+   runners are live. It is not in the predecessor route inventory.
+5. **Seed provisions a credential for every synthetic identity** (29 accounts) and the credential file is now
+   a list. Reason: dispatch can assign to any of the 26 runners, so the demonstrable owner must be enterable.
+   The four approved aliases keep their published usernames.
+6. **Item alias supplement** for the documented walk-through: `WATER_BOTTLE` gains `paani`, `pani`, `पानी`
+   and `water`; the fixtures themselves are untouched.
+7. **In-app delivery is synchronous.** Assignment, desk-review and escalation write one outbox row per
+   recipient and mark it delivered in the same transaction; there is no background worker yet, and no
+   external channel is claimed.
+8. **Parent status uses the latest assignment per child**, including a closed one, so a resolved child counts
+   while one completed child still never completes a compound parent.
+
+### Failures encountered and fixed
+
+- Token digest mismatch: the session and QR digests hashed the raw bytes while lookups hashed the encoded
+  token, so every freshly issued session failed to resolve. `newToken` now hashes the token string.
+- `pq.Array` was missing for `TEXT[]` parameters and `pq.StringArray` for scans, breaking session creation,
+  catalog loading and profile loading.
+- Parameter type conflict: one parameter fed both a `ticket_status` column and a text comparison; both are now
+  cast explicitly.
+- A single outbox row cannot back several notifications (`outbox_id` is unique), so multi-recipient notices now
+  write one intent per recipient.
+- Draft revisions collided on confirmation (no increment) — revision rows are now written only when the
+  revision advances.
+- Manual intake was blocked from confirming because confirmation only accepted `READY_TO_CONFIRM`/`READY_TO_COMMIT`.
+- Nil-location drafts panicked on a location answer; `ApplyAnswer` now handles a missing location.
+- Empty collections were marshalled as `null`, which crashed the caller view; drafts now emit empty arrays and
+  the UI guards as well.
+- The browser client preferred the caller token for staff routes, so the runner console returned 401; the
+  client now prefers the staff token and falls back to the caller token.
+
+### Limitations (honest state at this gate)
+
+- Recorded messages (F3) and the browser Call assistant (F4) are not built: `/request` shows them disabled with
+  their gate named. The catalog already accepts `QR_RECORDING`/`QR_CALL`, so no schema change is needed later.
+- No provider call runs anywhere: extraction is deterministic, and there is no STT/TTS or audio archive.
+- Desk reassignment, assignment candidate preview, notes, dashboard drill-down, SLA cycles, catalog/routing
+  editors and policy editors are gate M2. The desk can approve, close and reopen a request.
+- Compound splitting is verified by unit tests; the browser check covered single-service requests.
+- A resolved request shows the parent status in the caller view; the child's own final state is not yet
+  labelled per task there.
+- Owner UAT for the 51 acceptance cases remains PENDING, and nothing here passes them.
+
+### Next step
+
+Gate **M2 - Reception and operations**: General Desk recap/correction refinements, compound parent visibility,
+persisted routing and catalog editors, queue concurrency and unassigned notifications, request views/dashboard
+drill-down, notes, corrections and reassignment.
