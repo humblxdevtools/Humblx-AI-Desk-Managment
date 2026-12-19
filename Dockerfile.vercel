@@ -1,0 +1,25 @@
+FROM node:24-alpine AS browser
+WORKDIR /src/frontend
+COPY frontend/package*.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
+
+FROM golang:1.26-alpine AS backend
+WORKDIR /src/backend
+COPY backend/go.mod backend/go.sum ./
+RUN go mod download
+COPY backend/ ./
+RUN CGO_ENABLED=0 go build -trimpath -o /out/deskfirework ./cmd/deskfirework && \
+    CGO_ENABLED=0 go build -trimpath -o /out/seed ./cmd/seed
+
+FROM alpine:3.23
+RUN apk add --no-cache ca-certificates tzdata
+WORKDIR /app
+COPY --from=backend /out/ /usr/local/bin/
+COPY --from=browser /src/frontend/dist/ frontend/dist/
+COPY db/migrations/ db/migrations/
+COPY fixtures/ fixtures/
+ENV DESKFIREWORK_HOSTED_DEMO=true
+EXPOSE 80
+CMD ["deskfirework"]

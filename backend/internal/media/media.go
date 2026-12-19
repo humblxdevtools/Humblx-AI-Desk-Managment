@@ -1,14 +1,16 @@
-// Package media owns the private local object store for caller recordings and reference photos.
+// Package media owns private object storage for caller recordings and reference photos.
 //
 // Design boundaries (docs/TRD.md "Durable media"):
-//   - bytes live on the local filesystem under one ignored root, never in the database
+//   - local bytes live under one ignored filesystem root; the isolated hosted demo uses PostgreSQL
 //   - metadata, hash and lifecycle live in the database (voice_media, request_photos, their audit rows)
 //   - reads are always authorised by the caller's own session or the staff scope, never by a public URL
 package media
 
 import (
+	"bytes"
 	"crypto/rand"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/binary"
 	"errors"
 	"fmt"
@@ -53,7 +55,10 @@ var PhotoTypes = map[string]bool{
 type Store struct {
 	root     string
 	disabled error
+	db       *sql.DB
 }
+
+func NewPostgres(db *sql.DB) *Store { return &Store{root: "private PostgreSQL storage", db: db} }
 
 func New(root string) (*Store, error) {
 	if strings.TrimSpace(root) == "" {
@@ -105,6 +110,20 @@ func (s *Store) Put(key string, reader io.Reader, limit int64) (PutResult, error
 	if err != nil {
 		return PutResult{}, err
 	}
+	if s.db != nil {
+		payload, err := io.ReadAll(io.LimitReader(reader, limit+1))
+		if err != nil {
+			return PutResult{}, err
+		}
+		if int64(len(payload)) > limit {
+			return PutResult{}, ErrTooLarge
+		}
+		if _, err := s.db.Exec(`INSERT INTO private_media_objects(storage_key, contents) VALUES ($1,$2)`, key, payload); err != nil {
+			return PutResult{}, err
+		}
+		hash := sha256.Sum256(payload)
+		return PutResult{Key: key, ByteLength: int64(len(payload)), SHA256: hash[:]}, nil
+	}
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return PutResult{}, err
 	}
@@ -145,6 +164,16 @@ func (s *Store) Open(key string) (io.ReadCloser, error) {
 	if err != nil {
 		return nil, err
 	}
+	if s.db != nil {
+		var payload []byte
+		if err := s.db.QueryRow(`SELECT contents FROM private_media_objects WHERE storage_key=$1`, key).Scan(&payload); err != nil {
+			if errors.Is(err, sql.ErrNoRows) {
+				return nil, os.ErrNotExist
+			}
+			return nil, err
+		}
+		return io.NopCloser(bytes.NewReader(payload)), nil
+	}
 	return os.Open(path)
 }
 
@@ -155,6 +184,10 @@ func (s *Store) Remove(key string) error {
 	}
 	path, err := s.path(key)
 	if err != nil {
+		return err
+	}
+	if s.db != nil {
+		_, err := s.db.Exec(`DELETE FROM private_media_objects WHERE storage_key=$1`, key)
 		return err
 	}
 	err = os.Remove(path)
@@ -172,6 +205,11 @@ func (s *Store) Exists(key string) bool {
 	path, err := s.path(key)
 	if err != nil {
 		return false
+	}
+	if s.db != nil {
+		var exists bool
+		err := s.db.QueryRow(`SELECT EXISTS(SELECT 1 FROM private_media_objects WHERE storage_key=$1)`, key).Scan(&exists)
+		return err == nil && exists
 	}
 	_, err = os.Stat(path)
 	return err == nil

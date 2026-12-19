@@ -30,8 +30,9 @@ var ErrConflict = errors.New("conflict")
 var ErrInvalid = errors.New("invalid")
 
 type Store struct {
-	db        *sql.DB
-	mediaRoot string
+	db              *sql.DB
+	mediaRoot       string
+	mediaInPostgres bool
 
 	mediaOnce sync.Once
 	media     *media.Store
@@ -53,6 +54,9 @@ func (s *Store) SetMediaRoot(root string) {
 	s.media = nil
 	s.mediaErr = nil
 }
+
+// UsePostgresMedia selects durable private media storage for the hosted synthetic demo.
+func (s *Store) UsePostgresMedia() { s.mediaInPostgres = true }
 
 func Open(databaseURL string) (*Store, error) {
 	db, err := sql.Open("postgres", databaseURL)

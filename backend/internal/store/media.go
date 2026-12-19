@@ -927,6 +927,10 @@ func (s *Store) auditMedia(ctx context.Context, siteID, actorAccountID, objectTy
 // every operation instead of a nil pointer.
 func (s *Store) mediaStore() *media.Store {
 	s.mediaOnce.Do(func() {
+		if s.mediaInPostgres {
+			s.media = media.NewPostgres(s.db)
+			return
+		}
 		store, err := media.New(s.mediaRoot)
 		if err != nil {
 			s.mediaErr = err

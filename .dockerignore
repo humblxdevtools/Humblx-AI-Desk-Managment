@@ -1,0 +1,9 @@
+.git
+.local
+.private-*
+.env*
+data-local
+media-local
+**/node_modules
+**/dist
+**/.local
