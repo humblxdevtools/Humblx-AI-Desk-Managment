@@ -1,4 +1,4 @@
-# DeskFirework.ai
+# Humblx AI Desk Managment
 
 A specification workspace for rebuilding Hospital AI Desk during the Fireworks Ultra-fast Buildathon. The reference product is a QR-first hospital service desk with typed, recorded and live conversational intake, staff manual entry, and accountable desk-to-runner fulfilment. The target reflects the 17 December 2026 reconciliation and the 15 December caller chat fix.
 
