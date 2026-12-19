@@ -140,6 +140,7 @@ export const api = {
   locations: () => request('/api/v1/admin/locations'),
   updateLocation: (locationId, body) =>
     request(`/api/v1/admin/locations/${locationId}`, { method: 'PATCH', body }),
+  saveLocation: (locationId, body) => request(`/api/v1/admin/locations${locationId ? `/${locationId}` : ''}`, { method: locationId ? 'PATCH' : 'POST', body }),
   catalog: () => request('/api/v1/admin/catalog'),
   qrBindings: () => request('/api/v1/admin/qr-bindings'),
   issueQR: (locationId, label) =>
@@ -175,6 +176,11 @@ export const api = {
 
   operatorTickets: (query = '') => request(`/api/v1/operator/tickets${query}`),
   ticketFilterOptions: () => request('/api/v1/operator/tickets/filter-options'),
+  assignmentProfiles: () => request('/api/v1/admin/assignment/profiles'),
+  updateAssignmentProfile: (staffId, body) => request(`/api/v1/admin/assignment/profiles/${staffId}`, { method: 'PUT', body }),
+  saveTeam: (teamId, body) => request(`/api/v1/admin/assignment/teams${teamId ? `/${teamId}` : ''}`, { method: teamId ? 'PATCH' : 'POST', body }),
+  saveService: (serviceId, body) => request(`/api/v1/admin/catalog-editor/service${serviceId ? `/${serviceId}` : ''}`, { method: serviceId ? 'PUT' : 'POST', body }),
+  saveCatalogItem: (itemId, body) => request(`/api/v1/admin/catalog-editor/item${itemId ? `/${itemId}` : ''}`, { method: itemId ? 'PUT' : 'POST', body }),
   staffTicket: (ref) => request(`/api/v1/operator/tickets/${ref}`),
   operatorAction: (ref, action, body = {}) =>
     request(`/api/v1/operator/tickets/${ref}/actions/${action}`, { method: 'POST', body }),

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { api, clearStaffSession, getStaffSession } from '../lib/api.js';
 import { Badge, Button } from '../components/ui/index.js';
+import NotificationPanel from '../components/ui/NotificationPanel.jsx';
 import { cn } from '../lib/ui.js';
 
 const SITE_NAME = 'P4 Synthetic Demo Hospital';
@@ -120,6 +121,7 @@ export default function AppShell({ title, children, actions }) {
       </div>
 
       <div className="shell">
+        {drawerOpen ? <button className="drawer-scrim" type="button" aria-label="Close navigation drawer" onClick={() => setForcedOpen(false)} /> : null}
         <aside
           className={cn('sidebar', rail ? 'sidebar-rail' : 'sidebar-expanded', drawerOpen ? 'sidebar-drawer' : '')}
           aria-label="Workspace navigation"
@@ -195,43 +197,21 @@ export default function AppShell({ title, children, actions }) {
                   {unread > 0 ? <span className="icon-badge">{unread}</span> : null}
                 </button>
                 {bellOpen ? (
-                  <div className="absolute right-0 z-40 mt-2 w-[380px] rounded-lg border border-border bg-card p-4 shadow-md">
-                    <p className="eyebrow">Updates</p>
-                    {notifications.length === 0 ? (
-                      <p className="muted text-body">
-                        Nothing yet. Assignment and desk-review updates appear here.
-                      </p>
-                    ) : (
-                      <ul className="notice-list">
-                        {notifications.map((notice) => (
-                          <li key={notice.id}>
-                            <div className="min-w-0">
-                              <strong className="text-body">{notice.event_type}</strong>
-                              <p className="m-0 mono">{new Date(notice.created_at).toLocaleString()}</p>
-                            </div>
-                            <Button
-                              variant="secondary"
-                              size="sm"
-                              disabled={Boolean(notice.read_at)}
-                              onClick={async () => {
-                                const result = await api.readNotification(notice.id);
-                                setUnread(result.unread || 0);
-                                setNotifications((current) =>
-                                  current.map((entry) =>
-                                    entry.id === notice.id
-                                      ? { ...entry, read_at: new Date().toISOString() }
-                                      : entry
-                                  )
-                                );
-                              }}
-                            >
-                              {notice.read_at ? 'Read' : 'Mark read'}
-                            </Button>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
+                  <NotificationPanel
+                    notifications={notifications}
+                    unread={unread}
+                    onClose={() => setBellOpen(false)}
+                    onRefresh={loadNotices}
+                    onRead={async (id) => {
+                      const result = await api.readNotification(id);
+                      setUnread(result.unread || 0);
+                      setNotifications((current) => current.map((entry) => entry.id === id ? { ...entry, read_at: new Date().toISOString() } : entry));
+                    }}
+                    onOpenTicket={(notice) => {
+                      setBellOpen(false);
+                      if (notice.aggregate_id) navigate(`/operator/tickets?ref=${notice.aggregate_id}`);
+                    }}
+                  />
                 ) : null}
               </div>
 

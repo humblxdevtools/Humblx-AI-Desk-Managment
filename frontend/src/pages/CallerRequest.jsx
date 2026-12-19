@@ -12,7 +12,9 @@ import {
 } from '../lib/api.js';
 import Recorder from '../shell/Recorder.jsx';
 import CallPanel from '../shell/CallPanel.jsx';
-import { AudioPlayer, PhotoImage } from '../shell/MediaPanel.jsx';
+import PhotoDialog from '../components/PhotoDialog.jsx';
+import RequestLibrary from '../components/RequestLibrary.jsx';
+import RequestReviewDialog from '../components/RequestReviewDialog.jsx';
 import { useCopy } from '../lib/useCopy.js';
 
 const STATUS_LABEL = {
@@ -46,6 +48,8 @@ export default function CallerRequest() {
   const [tickets, setTickets] = useState([]);
   const [tokenInput, setTokenInput] = useState(params.get('qr') || '');
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const [photoDialogOpen, setPhotoDialogOpen] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
   const copy = useCopy();
 
   const qrToken = params.get('qr') || '';
@@ -225,7 +229,7 @@ export default function CallerRequest() {
     return (
       <div className="min-h-screen bg-background">
         <div className="flex items-center justify-center gap-3 border-b border-border bg-secondary px-4 py-1.5 text-secondary text-muted-foreground">
-          <span>Local demo · {SITE_NAME}</span>
+          <span>Local demo Â· {SITE_NAME}</span>
           <Link to="/demo" className="text-foreground underline decoration-dotted underline-offset-2">
             Switch role
           </Link>
@@ -237,7 +241,7 @@ export default function CallerRequest() {
           </header>
           <section className="section">
             <p className="muted m-0">
-              The room poster carries a QR link. Opening <span className="mono">/request?qr=…</span> verifies the
+              The room poster carries a QR link. Opening <span className="mono">/request?qr=â€¦</span> verifies the
               location automatically; you can also paste the token issued by the desk.
             </p>
             <label className="field">
@@ -256,7 +260,7 @@ export default function CallerRequest() {
               disabled={busy || !tokenInput.trim()}
               onClick={() => exchange(tokenInput.trim())}
             >
-              {busy ? 'Verifying…' : 'Continue'}
+              {busy ? 'Verifyingâ€¦' : 'Continue'}
             </button>
             <p className="muted m-0">
               No account is needed and none is created. Staff can issue a QR from <Link to="/admin">Settings</Link>.
@@ -271,7 +275,7 @@ export default function CallerRequest() {
   return (
     <div className="caller-page">
       <div className="flex items-center justify-center gap-3 border-b border-border bg-secondary px-4 py-1.5 text-secondary text-muted-foreground">
-        <span>Local demo · {SITE_NAME}</span>
+        <span>Local demo Â· {SITE_NAME}</span>
         <Link to="/demo" className="text-foreground underline decoration-dotted underline-offset-2">
           Switch role
         </Link>
@@ -322,22 +326,22 @@ export default function CallerRequest() {
             type="button"
             className="caller-strip"
             aria-expanded={libraryOpen}
-            onClick={() => setLibraryOpen((current) => !current)}
+            onClick={() => { if (libraryOpen) refreshTickets(); setLibraryOpen((current) => !current); }}
           >
             <span className="inline-flex items-center gap-2 font-semibold">
               <ClipboardList size={16} />
               Your requests
             </span>
             <span className="inline-flex items-center gap-1.5">
-              {activeCount} active · {tickets.length} total
+              {activeCount} active Â· {tickets.length} total
               <ChevronRight size={16} />
             </span>
           </button>
 
-          <div className={libraryOpen ? 'caller-canvas caller-canvas-short' : 'caller-canvas'}>
+          <div className="caller-canvas">
             <div className="chat-log">
               <div className="bubble bubble-assistant">
-                <span className="bubble-tag">Hospital desk · AI</span>
+                <span className="bubble-tag">Hospital desk Â· AI</span>
                 <span className="bubble-text">Hi! How can we help?</span>
               </div>
 
@@ -346,14 +350,14 @@ export default function CallerRequest() {
                   key={index}
                   className={turn.role === 'CALLER' ? 'bubble bubble-caller' : 'bubble bubble-assistant'}
                 >
-                  {turn.role === 'ASSISTANT' ? <span className="bubble-tag">Hospital desk · AI</span> : null}
+                  {turn.role === 'ASSISTANT' ? <span className="bubble-tag">Hospital desk Â· AI</span> : null}
                   <span className="bubble-text">{turn.text}</span>
                 </div>
               ))}
 
               {question ? (
                 <div className="bubble bubble-assistant">
-                  <span className="bubble-tag">Hospital desk · AI</span>
+                  <span className="bubble-tag">Hospital desk Â· AI</span>
                   <span className="bubble-text">{copy.questionCopy(question)}</span>
                 </div>
               ) : null}
@@ -367,7 +371,7 @@ export default function CallerRequest() {
                       {(draft.attachments || []).map((attachment) =>
                         attachment.kind === 'recording' ? (
                           <div key={attachment.id} className="mono">
-                            Your recording · {(attachment.byte_length / 1024).toFixed(0)} KB ·{' '}
+                            Your recording Â· {(attachment.byte_length / 1024).toFixed(0)} KB Â·{' '}
                             {(attachment.duration_ms / 1000).toFixed(1)}s
                             {attachment.transcript_original ? (
                               <p className="muted m-0">Reviewed words: {attachment.transcript_original}</p>
@@ -375,8 +379,8 @@ export default function CallerRequest() {
                           </div>
                         ) : (
                           <div key={attachment.id} className="mono">
-                            {attachment.label} · {attachment.width}x{attachment.height}
-                            {attachment.caption ? ` · ${attachment.caption}` : ''}
+                            {attachment.label} Â· {attachment.width}x{attachment.height}
+                            {attachment.caption ? ` Â· ${attachment.caption}` : ''}
                           </div>
                         )
                       )}
@@ -385,9 +389,9 @@ export default function CallerRequest() {
                   <p className="muted m-0">{STATUS_LABEL[draft.readiness] || 'Recording your request'}</p>
                   {draft.readiness === 'READY_TO_CONFIRM' ? (
                     <>
-                      <p className="muted m-0">Confirming here confirms this exact recap and the selected room.</p>
-                      <button className="composer-send px-4" type="button" onClick={confirmRecap} disabled={busy}>
-                        Confirm request
+                      <p className="muted m-0">Review the request and delivery room, then confirm.</p>
+                      <button className="button" type="button" onClick={() => setReviewOpen(true)} disabled={busy}>
+                        Review and confirm
                       </button>
                     </>
                   ) : null}
@@ -400,9 +404,9 @@ export default function CallerRequest() {
                   <ul className="m-0 flex list-none flex-col gap-1 p-0">
                     {(receipt.tickets || []).map((ticket) => (
                       <li key={ticket.ticket_id}>
-                        <strong>#{ticket.request_number}</strong> · {ticket.summary} · {ticket.status}
-                        {ticket.owner_name ? ` · ${ticket.owner_name}` : ' · waiting for an eligible owner'}
-                        {ticket.location ? ` · ${ticket.location}` : ''}
+                        <strong>#{ticket.request_number}</strong> Â· {ticket.summary} Â· {ticket.status}
+                        {ticket.owner_name ? ` Â· ${ticket.owner_name}` : ' Â· waiting for an eligible owner'}
+                        {ticket.location ? ` Â· ${ticket.location}` : ''}
                       </li>
                     ))}
                   </ul>
@@ -414,6 +418,14 @@ export default function CallerRequest() {
 
               {error ? <p className="error-text">{error}</p> : null}
             </div>
+
+            {draft && !receipt ? (
+              <div className="caller-actions">
+                {draft.readiness === 'READY_TO_CONFIRM' ? <button className="button" type="button" onClick={() => setReviewOpen(true)}>Review and confirm</button> : null}
+                {draft.readiness === 'READY_TO_COMMIT' && draft.commit_allowed ? <button className="button" type="button" onClick={async () => { setBusy(true); try { const result = await api.commit(draft.draft_id, draft.revision, newIdempotencyKey()); setReceipt(result); setTurns((items) => [...items, { role: 'ASSISTANT', text: `Request saved. ${result.tickets.map((ticket) => `#${ticket.request_number}`).join(', ')}` }]); } catch (err) { setError(err.message); } finally { setBusy(false); } }}>Confirm and submit request</button> : null}
+                {draft.readiness === 'NEEDS_CLARIFICATION' ? <span className="muted">Answer the question above to finish the request.</span> : null}
+              </div>
+            ) : null}
 
             <button
               className="composer-call"
@@ -427,67 +439,32 @@ export default function CallerRequest() {
           </div>
 
           {libraryOpen ? (
-            <section className="request-library">
-              <p className="eyebrow">Your requests in this session</p>
-              {tickets.length === 0 ? (
-                <p className="muted m-0">No saved request in this session yet.</p>
-              ) : (
-                <ul className="ticket-list">
-                  {tickets.map((ticket) => (
-                    <li key={ticket.ticket_id}>
-                      <div>
-                        <strong>#{ticket.request_number}</strong> · {ticket.summary} · {ticket.status}
-                        <p className="muted m-0">
-                          {ticket.location || 'no room'} · {ticket.urgency}
-                          {(ticket.tasks || []).map(
-                            (task) => ` · ${task.service_label || task.summary}: ${task.assignment_state || 'unassigned'}`
-                          )}
-                        </p>
-                        <CallerMedia reference={ticket.public_ref} />
-                        {ticket.compound ? (
-                          <p className="muted m-0">
-                            {ticket.compound.completed} of {ticket.compound.total} services completed
-                            {ticket.compound.state === 'PARTIAL' ? ' — the rest are still open' : ''}
-                          </p>
-                        ) : null}
-                      </div>
-                      {['UNASSIGNED', 'ASSIGNED', 'IN_PROGRESS', 'ON_HOLD'].includes(ticket.status) &&
-                      ticket.urgency === 'ROUTINE' ? (
-                        <button
-                          className="button button-secondary"
-                          type="button"
-                          disabled={busy}
-                          onClick={() => urgent(ticket.public_ref)}
-                        >
-                          Mark urgent
-                        </button>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {receipt ? (
-                <button
-                  className="button button-secondary"
-                  type="button"
-                  style={{ alignSelf: 'flex-start' }}
-                  onClick={() => {
-                    clearCallerSession();
-                    setSession(null);
-                    setDraft(null);
-                    setTurns([]);
-                    setReceipt(null);
-                  }}
-                >
-                  Start a new session
-                </button>
-              ) : null}
-            </section>
+            <RequestLibrary tickets={tickets} busy={busy} onClose={() => setLibraryOpen(false)} onRefresh={refreshTickets} onUrgent={async (ref) => { await urgent(ref); await refreshTickets(); }} />
           ) : null}
+
+          {photoDialogOpen ? <PhotoDialog onClose={() => setPhotoDialogOpen(false)} onSelect={(file) => { setPhotoFile(file); setPhotoDialogOpen(false); }} /> : null}
+
+          {reviewOpen && draft ? <RequestReviewDialog draft={draft} busy={busy} onClose={() => setReviewOpen(false)} onConfirm={async () => { await confirmRecap(); setReviewOpen(false); }} onCorrect={async ({ room, quantity }) => {
+            setBusy(true);
+            setError('');
+            try {
+              let current = draft;
+              if (room.trim() && room.trim() !== (draft.location?.label || '')) {
+                current = (await api.answer(draft.draft_id, { expected_revision: current.revision, task_key: draft.tasks?.[0]?.task_key, field: 'location', answer_text: room.trim() })).draft;
+              }
+              const item = current.tasks?.[0]?.items?.[0];
+              if (item && quantity && Number(quantity) !== Number(item.quantity)) {
+                current = (await api.answer(current.draft_id, { expected_revision: current.revision, task_key: current.tasks[0].task_key, field: 'quantity', path: 'items[0].quantity', answer_text: String(quantity), quantity: Number(quantity) })).draft;
+              }
+              setDraft(current);
+              setReviewOpen(false);
+              setTurns((items) => [...items, { role: 'ASSISTANT', text: 'The request recap was updated. Review it again before confirming.' }]);
+            } catch (err) { setError(err.message); } finally { setBusy(false); }
+          }} /> : null}
 
           <div className="composer">
             <details className="record-notice">
-              <summary>Voice is recorded · Details</summary>
+              <summary>Voice is recorded Â· Details</summary>
               <p className="m-0">
                 This build has no speech-to-text provider, so a recording is stored as your own audio and reaches the
                 desk with the words you type in the review step. Nothing is transcribed automatically.
@@ -495,17 +472,10 @@ export default function CallerRequest() {
             </details>
 
             <div className="composer-row">
-              <label className="composer-icon" htmlFor="photo-input" title="Attach a photo for the person who helps you">
+              <button className="composer-icon" type="button" title="Attach a photo for the person who helps you" onClick={() => setPhotoDialogOpen(true)}>
                 <Paperclip size={20} />
                 <span className="sr-only">Attach a photo</span>
-              </label>
-              <input
-                id="photo-input"
-                className="sr-only"
-                type="file"
-                accept="image/jpeg,image/png"
-                onChange={(event) => setPhotoFile(event.target.files?.[0] || null)}
-              />
+              </button>
 
               <label className="field min-w-0 flex-1">
                 <span className="sr-only">Your message</span>
@@ -520,7 +490,7 @@ export default function CallerRequest() {
                       sendText();
                     }
                   }}
-                  placeholder={question ? 'Answer the question…' : 'Message the hospital desk…'}
+                  placeholder={question ? 'Answer the questionâ€¦' : 'Message the hospital deskâ€¦'}
                 />
               </label>
 
@@ -571,7 +541,7 @@ export default function CallerRequest() {
                     setCaption('');
                   }}
                 >
-                  ×
+                  Ã—
                 </button>
               </div>
             ) : null}
@@ -587,7 +557,7 @@ export default function CallerRequest() {
                 ...items,
                 {
                   role: 'ASSISTANT',
-                  text: `Call ended · archive ${closed.coverage.state} · ${recapped.lines.length} turn(s) kept`
+                  text: `Call ended Â· archive ${closed.coverage.state} Â· ${recapped.lines.length} turn(s) kept`
                 }
               ]);
             }}
@@ -602,35 +572,3 @@ export default function CallerRequest() {
 }
 
 // CallerMedia fetches the authorised media for one saved request and plays the caller's own audio.
-function CallerMedia({ reference }) {
-  const [media, setMedia] = useState(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    api
-      .callerMedia(reference)
-      .then((result) => {
-        if (!cancelled) setMedia(result);
-      })
-      .catch(() => {
-        if (!cancelled) setMedia({ recordings: [], photos: [] });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [reference]);
-
-  if (!media) return null;
-  if ((media.recordings || []).length === 0 && (media.photos || []).length === 0) return null;
-
-  return (
-    <div className="media-block">
-      {(media.recordings || []).map((recording) => (
-        <AudioPlayer key={recording.media_id} path={recording.path} label="Your recording" kind="caller" />
-      ))}
-      {(media.photos || []).map((photo) => (
-        <PhotoImage key={photo.media_id} path={photo.path} label={photo.caption || 'Your photo'} kind="caller" />
-      ))}
-    </div>
-  );
-}

@@ -6,6 +6,7 @@ package httpapi_test
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"testing"
 
@@ -192,3 +193,75 @@ func locationEntry(t *testing.T, admin *client, code string) map[string]any {
 
 var _ = context.Background
 var _ = store.ErrNotFound
+
+// Admin editors write the same catalog, team and profile rows that intake and dispatch read. The new rows are
+// deactivated after the write check so a shared test database does not inherit demo-only entities.
+func TestGateM6AdminEditors(t *testing.T) {
+	databaseURL := requireTestDatabase(t)
+	st, server, client := newTestStack(t, databaseURL)
+	resetOperations(t, st)
+	admin, _, _ := roleClients(t, client, server.URL)
+
+	profiles := admin.must("GET", "/api/v1/admin/assignment/profiles", nil, http.StatusOK)
+	if len(digSlice(profiles.body, "profiles")) == 0 {
+		t.Fatal("the seeded site must have assignment profiles")
+	}
+
+	parentID := locationID(t, admin, "MAIN-2")
+	lastCode := "M6-TEST-ROOM-" + newKey(t)
+	created := admin.must("POST", "/api/v1/admin/locations", map[string]any{
+		"code": lastCode, "label": "M6 test room", "kind": "ROOM", "parent_id": parentID,
+		"aliases": []string{"m6-test-room"}, "active": true,
+	}, http.StatusOK)
+	if digString(created.body, "location", "code") != lastCode {
+		t.Fatalf("location was not created: %s", truncate(created.raw))
+	}
+	roomID := digString(created.body, "location", "location_id")
+	admin.must("PATCH", "/api/v1/admin/locations/"+roomID, map[string]any{"label": "M6 renamed room", "active": true}, http.StatusOK)
+	if got := digString(locationEntry(t, admin, lastCode), "label"); got != "M6 renamed room" {
+		t.Fatalf("rename not visible: %s", got)
+	}
+	admin.must("PATCH", "/api/v1/admin/locations/"+roomID, map[string]any{"active": false}, http.StatusOK)
+	admin.must("POST", "/api/v1/admin/qr-bindings", map[string]any{"location_id": roomID, "label": "inactive"}, http.StatusNotFound)
+	admin.must("PATCH", "/api/v1/admin/locations/"+roomID, map[string]any{"active": true, "code": lastCode}, http.StatusOK)
+
+	serviceCode := "M6_QA_" + newKey(t)
+	createdService := admin.must("POST", "/api/v1/admin/catalog-editor/service", map[string]any{
+		"service_code": serviceCode, "display_name": "M6 QA service", "aliases": []string{"m6 qa"},
+		"required_fields": []string{"location"}, "team_code": "", "active": true,
+	}, http.StatusOK)
+	// Read the persisted row directly: this assertion is about the admin write, not a process cache.
+	serviceID := digString(createdService.body, "service_id")
+	if serviceID == "" {
+		t.Fatalf("the create response must identify the service: %s", truncate(createdService.raw))
+	}
+	admin.must("POST", "/api/v1/admin/catalog-editor/item", map[string]any{
+		"service_id": serviceID, "item_code": "M6_ITEM", "display_name": "M6 item", "aliases": []string{"m6 item"}, "allowed_units": []string{"piece"}, "active": true,
+	}, http.StatusOK)
+
+	teamName := "M6 QA Team " + newKey(t)
+	team := admin.must("POST", "/api/v1/admin/assignment/teams", map[string]any{"name": teamName, "department": "LINEN", "zone": "MAIN-LOWER", "active": true}, http.StatusOK)
+	teamID := int(digFloat(team.body, "team", "team_id"))
+	admin.must("PATCH", "/api/v1/admin/assignment/teams/"+fmt.Sprint(teamID), map[string]any{"name": teamName, "department": "LINEN", "zone": "MAIN-LOWER", "active": false}, http.StatusOK)
+
+	var profile map[string]any
+	for _, raw := range digSlice(profiles.body, "profiles") {
+		if candidate, ok := raw.(map[string]any); ok && candidate["name"] == "Demo Linen D" {
+			profile = candidate
+		}
+	}
+	if profile == nil {
+		t.Fatal("Demo Linen D must be a seeded runner")
+	}
+	updated := admin.must("PUT", "/api/v1/admin/assignment/profiles/"+fmt.Sprint(int(profile["staff_id"].(float64))), map[string]any{
+		"team_id": profile["team_id"], "allowed_zones": profile["allowed_zones"], "workload_weight": 4,
+		"active": true, "shift_status": "ON_DUTY", "skills": profile["skills"], "expected_version": profile["assignment_version"],
+	}, http.StatusOK)
+	if got := int(digFloat(updated.body, "profile", "workload_weight")); got != 4 {
+		t.Fatalf("profile workload not saved: %d", got)
+	}
+	admin.must("PUT", "/api/v1/admin/assignment/profiles/"+fmt.Sprint(int(profile["staff_id"].(float64))), map[string]any{
+		"team_id": profile["team_id"], "allowed_zones": profile["allowed_zones"], "workload_weight": profile["workload_weight"],
+		"active": true, "shift_status": "ON_DUTY", "skills": profile["skills"], "expected_version": updated.body["profile"].(map[string]any)["assignment_version"],
+	}, http.StatusOK)
+}

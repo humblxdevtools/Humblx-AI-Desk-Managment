@@ -21,6 +21,7 @@ import {
 import AppShell from '../shell/AppShell.jsx';
 import { api } from '../lib/api.js';
 import { Badge, Button, Input, Select, Textarea } from '../components/ui/index.js';
+import { Modal, ModalActions } from '../components/ui/Modal.jsx';
 import { cn } from '../lib/ui.js';
 
 /* U14/M03 workspace settings, rebuilt from 02-admin/pages/desktop.
@@ -52,10 +53,14 @@ export default function AdminSettings() {
   const [catalog, setCatalog] = useState([]);
   const [routeServices, setRouteServices] = useState([]);
   const [teams, setTeams] = useState([]);
+  const [profiles, setProfiles] = useState([]);
+  const [teamDialog, setTeamDialog] = useState(null);
+  const [profileDialog, setProfileDialog] = useState(null);
+  const [serviceDialog, setServiceDialog] = useState(null);
+  const [itemDialog, setItemDialog] = useState(null);
   const [routingDraft, setRoutingDraft] = useState({});
   const [qrDialog, setQrDialog] = useState(null);
   const [editLocation, setEditLocation] = useState(null);
-  const [issued, setIssued] = useState(null);
   const [policy, setPolicy] = useState(null);
   const [policyAudit, setPolicyAudit] = useState([]);
   const [cleanup, setCleanup] = useState(null);
@@ -77,18 +82,20 @@ export default function AdminSettings() {
 
   const load = useCallback(async () => {
     try {
-      const [locationList, bindingList, catalogList, routeList, teamList] = await Promise.all([
+      const [locationList, bindingList, catalogList, routeList, teamList, profileList] = await Promise.all([
         api.locations(),
         api.qrBindings(),
         api.catalog(),
         api.serviceRoutes(),
-        api.teamOptions()
+        api.teamOptions(),
+        api.assignmentProfiles()
       ]);
       setLocations(locationList.locations || []);
       setBindings(bindingList.bindings || []);
       setCatalog(catalogList.services || []);
       setRouteServices(routeList.services || []);
       setTeams(teamList.teams || []);
+      setProfiles(profileList.profiles || []);
 
       const [policyResult, callerResult, slaResult, cleanupResult] = await Promise.all([
         api.recordingPolicy(),
@@ -121,7 +128,6 @@ export default function AdminSettings() {
     try {
       const result = await api.issueQR(locationId, label);
       const issuedEntry = { ...result, location_label: label, mode };
-      setIssued(issuedEntry);
       if (mode === 'qr') setQrDialog(issuedEntry);
       if (mode === 'open') window.open(`${result.browser_base}${result.caller_path}`, '_blank', 'noopener');
       await load();
@@ -156,29 +162,6 @@ export default function AdminSettings() {
           ? `${result.location.label} is active again and can be scanned.`
           : `${result.location.label} was deactivated: the registry keeps it, callers can no longer resolve it.`
       );
-      await load();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const saveLocation = async (event) => {
-    event.preventDefault();
-    setBusy(true);
-    setError('');
-    setMessage('');
-    try {
-      const aliases = (editLocation.aliasesText || '')
-        .split(',')
-        .map((value) => value.trim())
-        .filter(Boolean);
-      const result = await api.updateLocation(editLocation.location_id, { label: editLocation.label, aliases });
-      setMessage(
-        `${result.location.label} saved. Alias conflicts are refused, so one room never answers to another room's name.`
-      );
-      setEditLocation(null);
       await load();
     } catch (err) {
       setError(err.message);
@@ -323,10 +306,7 @@ export default function AdminSettings() {
                   type="button"
                   disabled={busy}
                   onClick={() => {
-                    setEditLocation({ location_id: '', label: '', aliasesText: '', isNew: true });
-                    setMessage(
-                      'Adding a location is not available in this build: the registry edits what the seed installed, and creating rows would need the parent hierarchy rules first.'
-                    );
+                    setEditLocation({ location_id: '', code: '', label: '', kind: 'WARD', parent_id: '', aliasesText: '', isNew: true });
                   }}
                 >
                   <Plus size={16} />
@@ -457,50 +437,31 @@ export default function AdminSettings() {
               </section>
             </>
           ) : (
-            <section className="section">
-              <div className="section-head">
-                <span>
-                  <ListTree size={17} />
-                  Service catalog
-                </span>
-                <span className="muted">{catalog.length} services</span>
+            <section className="stack">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div className="stack">
+                  <h3 className="m-0 text-h2">Service catalog</h3>
+                  <p className="muted m-0">Canonical services, aliases, required fields, item units and human-review policy</p>
+                </div>
+                <Button type="button" onClick={() => setServiceDialog({})}><Plus size={16} />Add service</Button>
               </div>
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>Service</th>
-                    <th>Required facts</th>
-                    <th>Items</th>
-                    <th>Routing</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {catalog.map((service) => {
-                    const route = routeServices.find((entry) => entry.service_code === service.service_code);
-                    return (
-                      <tr key={service.service_code}>
-                        <td>
-                          <strong className="text-foreground">{service.display_name}</strong>
-                          <span className="mono block">{service.service_code}</span>
-                          {service.human_review_required ? <Badge variant="pending">Staff review</Badge> : null}
-                        </td>
-                        <td>{(service.required_fields || []).join(', ') || 'none'}</td>
-                        <td>{service.items.length}</td>
-                        <td>
-                          {route?.has_active_route ? (
-                            <>
-                              <strong className="text-foreground">{route.team_label}</strong>
-                              <span className="muted block">needs {route.required_skill}</span>
-                            </>
-                          ) : (
-                            <span className="error-text">No active route: dispatch keeps this work unassigned.</span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+              <div className="registry-grid">
+                {catalog.map((service) => (
+                  <article key={service.service_id} className="registry-card catalog-card">
+                    <div className="flex items-start justify-between gap-2">
+                      <div><span className="mono text-muted-foreground">{service.service_code}</span><h4 className="registry-title">{service.display_name}</h4></div>
+                      <Button variant="secondary" size="sm" type="button" onClick={() => setServiceDialog(service)}><Pencil size={14} />Edit</Button>
+                    </div>
+                    <p className="registry-meta">{(service.aliases || []).length ? `${service.aliases.join(', ')} · ` : 'No aliases · '}Active · v{service.version || 1}</p>
+                    {service.team_code ? <Badge variant="secondary">Team {service.team_code}</Badge> : null}
+                    <p className="registry-meta">Required: {(service.required_fields || []).join(', ') || 'none'}</p>
+                    <div className="section-head"><strong>Items ({service.items.length})</strong><Button variant="secondary" size="sm" type="button" onClick={() => setItemDialog({ service_id: service.service_id, service_name: service.display_name })}><Plus size={14} />Add item</Button></div>
+                    {service.items.map((item) => (
+                      <div key={item.item_id} className="catalog-item"><div><strong>{item.display_name}</strong><p className="registry-meta">{item.item_code} · {(item.allowed_units || []).join(', ')} · Active</p></div><Button variant="secondary" size="icon" aria-label={`Edit ${item.display_name}`} onClick={() => setItemDialog({ ...item, service_id: service.service_id, service_name: service.display_name })}><Pencil size={14} /></Button></div>
+                    ))}
+                  </article>
+                ))}
+              </div>
             </section>
           )}
         </>
@@ -508,29 +469,18 @@ export default function AdminSettings() {
 
       {tab === 'staff' ? (
         <>
-          <section className="section">
-            <div className="section-head">
-              <span>
-                <Users size={17} />
-                Site teams
-              </span>
-              <span className="muted">{teams.length} teams</span>
+          <section className="stack">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div className="stack"><p className="eyebrow">P4 · dispatch eligibility</p><h3 className="m-0 text-h2">Assignment readiness</h3><p className="page-lede">Configure capacity, service skills and zones. Assignment remains fail-closed when skill, shift, site, heartbeat or capacity rules are not satisfied.</p></div>
+              <Button type="button" onClick={() => setProfileDialog({ isNew: true })}><Plus size={16} />Add runner</Button>
             </div>
-            <ul className="ticket-list">
-              {teams.map((team) => (
-                <li key={team.team_id}>
-                  <div>
-                    <strong>{team.label}</strong>
-                    <p className="muted m-0">
-                      {team.members} member(s) · skills: {(team.skills || []).join(', ') || 'none'}
-                      {team.zone ? ` · zone ${team.zone}` : ''}
-                      {team.department ? ` · ${team.department}` : ''}
-                    </p>
-                  </div>
-                </li>
-              ))}
-              {teams.length === 0 ? <li className="muted">No active site team exists yet.</li> : null}
-            </ul>
+            <div className="section-head"><div><h3 className="m-0 text-h3">Hospital teams</h3><p className="muted m-0">Teams are scoped to this hospital.</p></div><Button type="button" onClick={() => setTeamDialog({ active: true })}><Plus size={15} />Add team</Button></div>
+            <div className="registry-grid">
+              {teams.map((team) => <article className="team-card" key={team.team_id}><div><strong>{team.label}</strong><p className="registry-meta">{team.department} · {team.zone}<br />{team.active ? 'Active' : 'Inactive'}</p></div><Button variant="secondary" size="sm" onClick={() => setTeamDialog(team)}><Pencil size={14} />Edit</Button></article>)}
+            </div>
+            <div className="table-scroll"><table className="data-table"><thead><tr><th>Staff / team</th><th>Role</th><th>Skills</th><th>Zones</th><th>Workload weight</th><th>Eligibility signal</th><th /></tr></thead><tbody>
+              {profiles.map((profile) => <tr key={profile.staff_id}><td><strong className="text-foreground">{profile.name}</strong><span className="muted block">{profile.team_label}</span></td><td>{profile.role}</td><td>{profile.skills.filter((skill) => skill.active).map((skill) => skill.code).join(', ')}</td><td>{profile.allowed_zones.join(', ')}</td><td>{profile.workload_weight} · weighted queue</td><td className={profile.recent_heartbeat ? 'text-[#1d6b3d]' : 'text-[#805811]'}>{profile.recent_heartbeat ? 'Recent heartbeat' : 'No recent heartbeat'}</td><td><Button variant="secondary" size="sm" onClick={() => setProfileDialog(profile)}><Pencil size={14} />Edit</Button></td></tr>)}
+            </tbody></table></div>
           </section>
 
           <section className="section">
@@ -893,120 +843,87 @@ export default function AdminSettings() {
       ) : null}
 
       {editLocation ? (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Edit location">
-          <form className="modal" onSubmit={saveLocation}>
-            <h3 className="m-0 text-h2">
-              {editLocation.isNew ? 'Add location' : `Edit ${editLocation.code || 'location'}`}
-            </h3>
-            {editLocation.isNew ? (
-              <p className="muted m-0">
-                This build does not create locations: the registry edits the hierarchy the seed installed, so a new row would
-                have no parent rules yet.
-              </p>
-            ) : (
-              <>
-                <label className="field">
-                  <span>Display name</span>
-                  <Input
-                    value={editLocation.label}
-                    onChange={(event) => setEditLocation({ ...editLocation, label: event.target.value })}
-                    required
-                  />
-                </label>
-                <label className="field">
-                  <span>Aliases (comma separated)</span>
-                  <Textarea
-                    rows={2}
-                    value={editLocation.aliasesText}
-                    onChange={(event) => setEditLocation({ ...editLocation, aliasesText: event.target.value })}
-                    placeholder="ANNEX, Floor 1"
-                  />
-                </label>
-                <p className="muted m-0">
-                  Two locations may not claim the same alias for this site: the caller resolver would otherwise have to guess.
-                </p>
-              </>
-            )}
-            <div className="toolbar-row justify-end">
-              <Button variant="secondary" type="button" onClick={() => setEditLocation(null)}>
-                Cancel
-              </Button>
-              {!editLocation.isNew ? (
-                <Button type="submit" disabled={busy || !editLocation.label.trim()}>
-                  Save location
-                </Button>
-              ) : null}
-            </div>
-          </form>
-        </div>
+        <LocationEditor value={editLocation} locations={locations} busy={busy} onClose={() => setEditLocation(null)} onSave={async (form) => {
+          setBusy(true); setError(''); setMessage('');
+          try {
+            const payload = { label: form.label.trim(), aliases: form.aliasesText.split(',').map((entry) => entry.trim()).filter(Boolean), active: form.active };
+            if (form.isNew) { payload.code = form.code.trim(); payload.kind = form.kind; payload.parent_id = form.parent_id || null; }
+            await api.saveLocation(form.location_id, payload);
+            setMessage(form.isNew ? 'Location created with its parent and alias checks applied.' : 'Location saved. Alias conflicts are refused.');
+            setEditLocation(null); await load();
+          } catch (err) { setError(err.message); } finally { setBusy(false); }
+        }} />
       ) : null}
+      {teamDialog ? <TeamEditor value={teamDialog} busy={busy} onClose={() => setTeamDialog(null)} onSave={async (form) => {
+        setBusy(true); setError('');
+        try { await api.saveTeam(form.team_id || 0, form); setMessage(form.team_id ? 'Team updated.' : 'Team created for this hospital.'); setTeamDialog(null); await load(); } catch (err) { setError(err.message); } finally { setBusy(false); }
+      }} /> : null}
+      {profileDialog ? <AssignmentEditor value={profileDialog} teams={teams} busy={busy} onClose={() => setProfileDialog(null)} onSave={async (form) => {
+        setBusy(true); setError('');
+        try { await api.updateAssignmentProfile(form.staff_id, form); setMessage('Assignment profile saved. Eligibility remains fail-closed.'); setProfileDialog(null); await load(); } catch (err) { setError(err.message); } finally { setBusy(false); }
+      }} /> : null}
+      {serviceDialog ? <ServiceEditor value={serviceDialog} busy={busy} onClose={() => setServiceDialog(null)} onSave={async (form) => {
+        setBusy(true); setError('');
+        try { await api.saveService(form.service_id || '', form); setMessage('Service saved with its required fields and review policy.'); setServiceDialog(null); await load(); } catch (err) { setError(err.message); } finally { setBusy(false); }
+      }} /> : null}
+      {itemDialog ? <ItemEditor value={itemDialog} busy={busy} onClose={() => setItemDialog(null)} onSave={async (form) => {
+        setBusy(true); setError('');
+        try { await api.saveCatalogItem(form.item_id || '', form); setMessage('Catalog item saved with its unit vocabulary.'); setItemDialog(null); await load(); } catch (err) { setError(err.message); } finally { setBusy(false); }
+      }} /> : null}
 
       {qrDialog ? (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Location QR code">
-          <div className="modal items-center text-center">
-            <h3 className="m-0 text-h2">{qrDialog.location_label}</h3>
-            <p className="muted m-0">
-              A fresh token was issued for this location. The raw link is shown once here; only its hash is stored, and
-              revoking the binding ends access.
-            </p>
-            <div className="qr-canvas">
-              <QRCodeSVG value={`${qrDialog.browser_base}${qrDialog.caller_path}`} size={188} />
-            </div>
-            <p className="mono wrap m-0 text-secondary">
-              {qrDialog.browser_base}
-              {qrDialog.caller_path}
-            </p>
-            <div className="toolbar-row justify-center">
-              <Button
-                variant="secondary"
-                type="button"
-                onClick={() => navigator.clipboard?.writeText(`${qrDialog.browser_base}${qrDialog.caller_path}`)}
-              >
-                Copy link
-              </Button>
-              <Button
-                variant="secondary"
-                type="button"
-                onClick={() => window.open(`${qrDialog.browser_base}${qrDialog.caller_path}`, '_blank', 'noopener')}
-              >
-                Open caller page
-              </Button>
-              <Button type="button" onClick={() => setQrDialog(null)}>
-                Done
-              </Button>
-            </div>
-          </div>
-        </div>
-      ) : null}
-
-      {issued && !qrDialog ? (
-        <section className="section">
-          <div className="section-head">
-            <span>
-              <QrCode size={17} />
-              QR issued for {issued.location_label}
-            </span>
-          </div>
-          <p className="muted m-0">
-            The raw token is shown once; only its hash is stored, so it cannot be reconstructed later. Revoking the binding
-            ends access.
-          </p>
-          <p className="mono wrap m-0">
-            {issued.browser_base}
-            {issued.caller_path}
-          </p>
-          <div className="toolbar-row">
-            <Button variant="secondary" type="button" onClick={() => setQrDialog(issued)} title="Show the code for this token">
-              <QrCode size={15} />
-              View QR
-            </Button>
-            <Button variant="secondary" type="button" onClick={() => setIssued(null)}>
-              <ArrowLeft size={15} />
-              Dismiss
-            </Button>
-          </div>
-        </section>
+        <Modal title={qrDialog.location_label} description="A fresh token was issued for this location. The raw link is shown once here; only its hash is stored, and revoking the binding ends access." onClose={() => setQrDialog(null)} className="qr-modal">
+          <div className="modal-body items-center text-center"><div className="qr-canvas"><QRCodeSVG value={`${qrDialog.browser_base}${qrDialog.caller_path}`} size={188} /></div><p className="mono wrap m-0 text-secondary">{qrDialog.browser_base}{qrDialog.caller_path}</p></div>          <ModalActions><Button variant="secondary" type="button" onClick={() => navigator.clipboard?.writeText(`${qrDialog.browser_base}${qrDialog.caller_path}`)}>Copy link</Button><Button variant="secondary" type="button" onClick={() => window.open(`${qrDialog.browser_base}${qrDialog.caller_path}`, '_blank', 'noopener')}>Open caller page</Button><Button type="button" onClick={() => setQrDialog(null)}>Done</Button></ModalActions>
+        </Modal>
       ) : null}
     </AppShell>
   );
+}
+
+function LocationEditor({ value, locations, busy, onClose, onSave }) {
+  const [form, setForm] = useState({ ...value, active: value.active !== false, label: value.label || '', aliasesText: value.aliasesText || '', code: value.code || '', kind: value.kind || 'WARD', parent_id: value.parent_id || '' });
+  const set = (key, val) => setForm((current) => ({ ...current, [key]: val }));
+  return <Modal title={form.isNew ? 'Add hospital location' : `Edit ${form.code || 'location'}`} description="Locations and aliases are stored under the configured hospital site." onClose={onClose}>
+    <form onSubmit={(event) => { event.preventDefault(); onSave(form); }}>
+      <div className="modal-body"><div className="form-grid">
+        {form.isNew ? <label className="field"><span>Location code</span><Input value={form.code} onChange={(e) => set('code', e.target.value)} required /></label> : null}
+        <label className="field"><span>Display name</span><Input value={form.label} onChange={(e) => set('label', e.target.value)} required /></label>
+        {form.isNew ? <><label className="field"><span>Hierarchy level</span><Select value={form.kind} onChange={(e) => set('kind', e.target.value)}>{['SITE','BUILDING','FLOOR','WARD','ROOM','BED','ZONE','SERVICE_POINT'].map((kind) => <option key={kind}>{kind}</option>)}</Select></label><label className="field"><span>Parent location</span><Select value={form.parent_id} onChange={(e) => set('parent_id', e.target.value)}><option value="">No parent</option>{locations.map((location) => <option key={location.location_id} value={location.location_id}>{location.label}</option>)}</Select></label></> : null}
+        <label className="field field-grow"><span>Aliases (comma separated)</span><Input value={form.aliasesText} onChange={(e) => set('aliasesText', e.target.value)} placeholder="e.g. ICU East, Ward 4A" /></label>
+      </div></div>
+      <ModalActions><Button variant="secondary" type="button" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy || !form.label.trim() || (form.isNew && !form.code.trim())}>Save location</Button></ModalActions>
+    </form>
+  </Modal>;
+}
+
+function TeamEditor({ value, busy, onClose, onSave }) {
+  const [form, setForm] = useState({ ...value, name: value.label || '', department: value.department || '', zone: value.zone || '', active: value.active !== false });
+  const set = (key, val) => setForm((current) => ({ ...current, [key]: val }));
+  return <Modal title={form.team_id ? 'Edit hospital team' : 'Add hospital team'} description="This team is scoped to the current hospital. Deactivation is blocked while active staff or service routes still use it." onClose={onClose}><form onSubmit={(e) => { e.preventDefault(); onSave(form); }}><div className="modal-body"><div className="form-grid"><label className="field"><span>Team name</span><Input value={form.name} onChange={(e) => set('name', e.target.value)} required /></label><label className="field"><span>Department</span><Input value={form.department} onChange={(e) => set('department', e.target.value)} required /></label><label className="field"><span>Primary zone</span><Input value={form.zone} onChange={(e) => set('zone', e.target.value)} required /></label><label className="check-field"><input type="checkbox" checked={form.active} onChange={(e) => set('active', e.target.checked)} /> Active for assignment</label></div></div><ModalActions><Button variant="secondary" type="button" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy || !form.name || !form.department || !form.zone}>Save team</Button></ModalActions></form></Modal>;
+}
+
+function AssignmentEditor({ value, teams, busy, onClose, onSave }) {
+  const [form, setForm] = useState({ ...value, team_id: value.team_id || teams[0]?.team_id || 0, allowed_zones: value.allowed_zones || [], workload_weight: value.workload_weight || 1, active: value.active !== false, shift_status: value.shift_status || 'ON_DUTY', skills: value.skills || [] });
+  const allSkills = [...new Set([...form.skills.map((s) => s.code), ...teams.flatMap((t) => t.skills || [])])].sort();
+  const set = (key, val) => setForm((current) => ({ ...current, [key]: val }));
+  return <Modal title={form.isNew ? 'Add runner' : `Assignment profile · ${form.name}`} description={form.isNew ? 'Choose an existing seeded runner to configure; this build does not create a new staff identity.' : `Edit service skills, zones and queue workload weight for ${form.name}.`} onClose={onClose} className="profile-modal"><form onSubmit={(e) => { e.preventDefault(); onSave(form); }}><div className="modal-body">
+    {form.isNew ? <p className="notice m-0">New runner identities are not created by this demo editor. Select a seeded runner from the workspace to configure an existing profile.</p> : <>
+      <div className="form-grid"><label className="field"><span>Assignment team</span><Select value={form.team_id} onChange={(e) => set('team_id', Number(e.target.value))}>{teams.map((team) => <option key={team.team_id} value={team.team_id}>{team.label}</option>)}</Select></label><label className="field"><span>Duty status</span><Select value={form.shift_status} onChange={(e) => set('shift_status', e.target.value)}><option value="ON_DUTY">ON DUTY</option><option value="OFF_DUTY">OFF DUTY</option><option value="BREAK">BREAK</option></Select></label><label className="field"><span>Queue workload weight</span><Input type="number" min="1" max="100" value={form.workload_weight} onChange={(e) => set('workload_weight', Number(e.target.value))} /></label><label className="field"><span>Allowed assignment zones</span><Input value={form.allowed_zones.join(', ')} onChange={(e) => set('allowed_zones', e.target.value.split(',').map((z) => z.trim()).filter(Boolean))} /></label></div>
+      <fieldset className="skill-fieldset"><legend>Verified service skills</legend><div className="skill-grid">{allSkills.map((code) => { const skill = form.skills.find((s) => s.code === code); return <label key={code} className="check-field"><input type="checkbox" checked={Boolean(skill?.active)} onChange={(e) => set('skills', [...form.skills.filter((s) => s.code !== code), { code, active: e.target.checked }])} />{code}</label>; })}</div></fieldset>
+      <label className="check-field"><input type="checkbox" checked={form.active} onChange={(e) => set('active', e.target.checked)} /> Profile active for new assignments</label>
+      <p className="muted m-0">Finish or reassign active work before disabling this profile or changing duty. Queued work must retain an eligible owner.</p>
+    </>}
+  </div><ModalActions><Button variant="secondary" type="button" onClick={onClose}>Cancel</Button>{form.isNew ? null : <Button type="submit" disabled={busy}>Save profile</Button>}</ModalActions></form></Modal>;
+}
+
+function ServiceEditor({ value, busy, onClose, onSave }) {
+  const [form, setForm] = useState({ service_id: value.service_id || '', service_code: value.service_code || '', display_name: value.display_name || '', aliasesText: (value.aliases || []).join(', '), requiredFieldsText: (value.required_fields || []).join(', '), team_code: value.team_code || '', destination_required: value.destination_required || false, human_review_required: value.human_review_required || false, active: value.active !== false, version: value.version || 1 });
+  const set = (key, val) => setForm((current) => ({ ...current, [key]: val }));
+  return <Modal title={form.service_id ? 'Edit service' : 'Add service'} description="Configure canonical service names and review rules for this hospital." onClose={onClose}><form onSubmit={(e) => { e.preventDefault(); onSave({ ...form, aliases: form.aliasesText.split(',').map((v) => v.trim()).filter(Boolean), required_fields: form.requiredFieldsText.split(',').map((v) => v.trim()).filter(Boolean), expected_version: form.version }); }}><div className="modal-body"><div className="form-grid"><label className="field"><span>Service code</span><Input value={form.service_code} onChange={(e) => set('service_code', e.target.value)} required /></label><label className="field"><span>Display name</span><Input value={form.display_name} onChange={(e) => set('display_name', e.target.value)} required /></label><label className="field field-grow"><span>Aliases</span><Input value={form.aliasesText} onChange={(e) => set('aliasesText', e.target.value)} placeholder="e.g. room cleaning, housekeeping" /></label><label className="field"><span>Required fields</span><Input value={form.requiredFieldsText} onChange={(e) => set('requiredFieldsText', e.target.value)} placeholder="e.g. location, request_summary" /></label><label className="field"><span>Team code</span><Input value={form.team_code} onChange={(e) => set('team_code', e.target.value)} /></label></div><label className="check-field"><input type="checkbox" checked={form.destination_required} onChange={(e) => set('destination_required', e.target.checked)} /> Destination required</label><label className="check-field"><input type="checkbox" checked={form.human_review_required} onChange={(e) => set('human_review_required', e.target.checked)} /> Human review required</label></div><ModalActions><Button variant="secondary" type="button" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy || !form.service_code || !form.display_name}>Save service</Button></ModalActions></form></Modal>;
+}
+
+function ItemEditor({ value, busy, onClose, onSave }) {
+  const [form, setForm] = useState({ item_id: value.item_id || '', service_id: value.service_id || '', item_code: value.item_code || '', display_name: value.display_name || '', aliasesText: (value.aliases || []).join(', '), unitsText: (value.allowed_units || []).join(', '), active: value.active !== false, version: value.version || 1 });
+  const set = (key, val) => setForm((current) => ({ ...current, [key]: val }));
+  return <Modal title={form.item_id ? 'Edit catalog item' : 'Add catalog item'} description={`Item vocabulary for ${value.service_name || 'this service'}.`} onClose={onClose}><form onSubmit={(e) => { e.preventDefault(); onSave({ ...form, aliases: form.aliasesText.split(',').map((v) => v.trim()).filter(Boolean), allowed_units: form.unitsText.split(',').map((v) => v.trim()).filter(Boolean), expected_version: form.version }); }}><div className="modal-body"><div className="form-grid"><label className="field"><span>Item code</span><Input value={form.item_code} onChange={(e) => set('item_code', e.target.value)} required /></label><label className="field"><span>Display name</span><Input value={form.display_name} onChange={(e) => set('display_name', e.target.value)} required /></label><label className="field field-grow"><span>Aliases</span><Input value={form.aliasesText} onChange={(e) => set('aliasesText', e.target.value)} /></label><label className="field field-grow"><span>Allowed units</span><Input value={form.unitsText} onChange={(e) => set('unitsText', e.target.value)} placeholder="piece, pieces, unit" /></label></div></div><ModalActions><Button variant="secondary" type="button" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy || !form.item_code || !form.display_name || !form.unitsText}>Save item</Button></ModalActions></form></Modal>;
 }

@@ -188,7 +188,7 @@
   }
 
   .stack {
-    @apply flex flex-col gap-1.5;
+    @apply flex min-w-0 flex-col gap-1.5;
   }
 
   .task-card {
@@ -257,7 +257,7 @@
   }
 
   .ticket-list > li > div {
-    @apply min-w-0 break-words;
+    @apply min-w-0 flex-1 break-words;
   }
 
   .timeline {
@@ -683,6 +683,10 @@
   .sidebar-drawer {
     @apply absolute inset-y-0 left-0 z-30 shadow-lg;
     width: 255px;
+  }
+
+  .drawer-scrim {
+    @apply fixed inset-0 z-20 cursor-default border-0 bg-black/35;
   }
 
   .shell-main {
@@ -1113,11 +1117,343 @@
   }
 
   .modal {
-    @apply flex w-full max-w-[520px] flex-col gap-4 rounded-lg border border-border bg-card p-6 shadow-md;
+    @apply flex w-full max-w-[520px] flex-col gap-4 rounded-lg border border-border bg-card p-0 shadow-md;
+    max-height: min(90vh, 900px);
+    overflow-y: auto;
   }
 
-  .qr-canvas {
-    @apply flex items-center justify-center rounded-lg border border-border bg-white p-4;
+  .modal-head {
+    @apply flex items-start justify-between gap-4 border-b border-border px-6 py-5;
+  }
+
+  .modal-head h2 {
+    @apply m-0 text-h2 font-semibold;
+  }
+
+  .modal > .modal-body {
+    @apply flex flex-col gap-4 px-6 py-5;
+  }
+
+  .modal-actions {
+    @apply flex justify-end gap-2 border-t border-border px-6 py-4;
+  }
+
+  .modal > form {
+    @apply contents;
+  }
+
+  .modal > label,
+  .modal > .form-grid,
+  .modal > .intake-grid,
+  .modal > p,
+  .modal > .stack,
+  .modal > .toolbar-row,
+  .modal > .qr-canvas {
+    @apply mx-6;
+  }
+
+  .modal > .toolbar-row:last-child {
+    @apply mx-0 mb-0 border-t border-border px-6 py-4;
+  }
+
+  .notification-panel {
+    @apply absolute right-0 top-10 z-40 flex flex-col rounded-lg border border-border bg-card shadow-md;
+    width: min(420px, calc(100vw - 2rem));
+    max-height: min(80vh, 640px);
+  }
+
+  .notification-head {
+    @apply flex items-start justify-between px-4 pt-4;
+  }
+
+  .notification-head h2 {
+    @apply m-0 text-h2;
+  }
+
+  .notification-head p {
+    @apply m-0 mt-1 text-secondary text-muted-foreground;
+  }
+
+  .notification-tabs {
+    @apply flex gap-1 px-4 py-3;
+  }
+
+  .notification-tabs button {
+    @apply cursor-pointer rounded-md border-0 bg-transparent px-3 py-1.5 text-secondary text-muted-foreground;
+  }
+
+  .notification-tabs .active {
+    @apply bg-secondary text-foreground;
+  }
+
+  .notification-empty {
+    @apply flex flex-col items-center gap-2 border-y border-border px-6 py-12 text-center text-muted-foreground;
+  }
+
+  .notification-empty strong {
+    @apply text-body text-foreground;
+  }
+
+  .notification-empty p {
+    @apply m-0 text-body;
+  }
+
+  .notification-list {
+    @apply m-0 flex list-none flex-col overflow-y-auto border-y border-border p-0;
+  }
+
+  .notification-item {
+    @apply flex min-w-0 items-start gap-2 border-b border-border px-4 py-3 text-body;
+  }
+
+  .notification-item strong {
+    overflow-wrap: anywhere;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+
+  .notification-item .notice-title {
+    min-width: 0;
+    flex: 1 1 0%;
+  }
+
+  .notification-item .mono {
+    @apply mt-1 block text-secondary text-muted-foreground;
+  }
+
+  .notification-foot {
+    @apply px-4 py-3 text-secondary text-muted-foreground;
+  }
+
+  /* ---- access and shared screens (reference: 01-access, 07-shared) ---------------------- */
+  .access-page {
+    @apply mx-auto flex min-h-screen w-full max-w-[1160px] flex-col gap-8 px-8 py-12;
+  }
+
+  .access-title {
+    @apply m-0 text-[42px] font-semibold tracking-[-1.6px];
+  }
+
+  .access-site {
+    @apply mt-4 flex items-center gap-2 text-body text-muted-foreground;
+  }
+
+  .access-site > span {
+    @apply h-1.5 w-1.5 rounded-full bg-caller-accent;
+  }
+
+  .role-grid {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .role-card {
+    @apply flex min-h-[320px] flex-col gap-4 rounded-lg border border-border bg-card p-6 shadow-sm;
+  }
+
+  .role-icon {
+    @apply text-foreground;
+  }
+
+  .role-card h2 {
+    @apply m-0 text-h2;
+  }
+
+  .role-description {
+    @apply m-0 text-body text-muted-foreground;
+  }
+
+  .runner-picker {
+    @apply mt-auto;
+  }
+
+  .workflow-section {
+    @apply flex flex-col gap-3 border-t border-border pt-6;
+  }
+
+  .workflow-section h2 {
+    @apply m-0 text-h2;
+  }
+
+  .workflow-section ol {
+    @apply m-0 flex list-none flex-col gap-2 pl-0 text-body text-muted-foreground;
+  }
+
+  .workflow-section p {
+    @apply m-0 text-body text-muted-foreground;
+  }
+
+  .access-bottom {
+    @apply flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5 text-secondary text-muted-foreground;
+  }
+
+  .access-bottom a {
+    @apply text-muted-foreground underline;
+  }
+
+  .login-page {
+    @apply flex min-h-screen flex-col;
+  }
+
+  .login-main {
+    @apply flex flex-1 flex-col items-center justify-center gap-5 px-4 py-10;
+  }
+
+  .login-card {
+    @apply flex w-full max-w-[420px] flex-col gap-5 rounded-lg border border-border bg-card p-8 shadow-sm;
+  }
+
+  .login-logo {
+    @apply flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-[18px] font-semibold text-primary-foreground;
+  }
+
+  .password-wrap {
+    @apply relative;
+  }
+
+  .password-wrap input {
+    @apply pr-10;
+  }
+
+  .password-toggle {
+    @apply absolute right-1 top-1 flex h-8 w-8 cursor-pointer items-center justify-center border-0 bg-transparent text-muted-foreground;
+  }
+
+  .login-help {
+    @apply flex items-start gap-3 border-t border-border pt-5 text-secondary text-muted-foreground;
+  }
+
+  .login-help p {
+    @apply m-0;
+  }
+
+  .caller-back {
+    @apply inline-flex items-center gap-2 text-body font-medium text-foreground no-underline;
+  }
+
+  .login-foot {
+    @apply m-0 text-secondary text-muted-foreground;
+  }
+
+  .profile-modal {
+    max-width: 840px;
+  }
+
+  .table-scroll {
+    @apply min-w-0 overflow-x-auto;
+  }
+
+  .team-card {
+    @apply flex items-start justify-between gap-3 rounded-lg border border-border bg-card p-4;
+  }
+
+  .catalog-item {
+    @apply flex items-center justify-between gap-2 border-t border-border pt-3;
+  }
+
+  .check-field {
+    @apply flex items-center gap-2 text-body text-foreground;
+  }
+
+  .skill-fieldset {
+    @apply rounded-lg border border-border p-4;
+  }
+
+  .skill-fieldset legend {
+    @apply px-1 text-body font-semibold;
+  }
+
+  .skill-grid {
+    display: grid;
+    gap: 0.65rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .qr-modal {
+    @apply items-center text-center;
+  }
+
+  .photo-modal {
+    max-width: 640px;
+  }
+
+  .photo-choice {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .photo-choice > * {
+    @apply flex min-h-[88px] items-center justify-center gap-2;
+  }
+
+  .camera-preview {
+    @apply flex min-h-[320px] items-center justify-center overflow-hidden rounded-lg border border-border bg-[#edf3ef] text-body text-muted-foreground;
+  }
+
+  .camera-preview video {
+    @apply h-full w-full object-cover;
+  }
+
+  .library-modal {
+    max-width: 680px;
+  }
+
+  .library-list {
+    @apply m-0 flex list-none flex-col gap-3 p-0;
+  }
+
+  .library-item {
+    @apply flex flex-col gap-2 rounded-lg border border-border bg-card p-4;
+  }
+
+  .library-item h3 {
+    @apply m-0 text-h2;
+  }
+
+  .library-detail {
+    @apply rounded-md border border-border bg-secondary p-3 text-body;
+  }
+
+  .runner-group {
+    @apply p-0;
+  }
+
+  .runner-group > .fold {
+    @apply px-0;
+  }
+
+  .runner-task-card {
+    @apply flex flex-col gap-4 rounded-lg border border-border bg-card p-5;
+  }
+
+  .runner-task-title {
+    @apply m-0 text-h2 text-caller-heading;
+  }
+
+  .runner-facts {
+    @apply m-0 flex flex-col gap-2;
+  }
+
+  .runner-facts > div {
+    @apply flex items-center gap-2 text-body;
+  }
+
+  .runner-facts dt {
+    @apply inline-flex min-w-[95px] items-center gap-2 text-muted-foreground;
+  }
+
+  .runner-facts dd {
+    @apply m-0 font-semibold;
+  }
+
+  .runner-detail {
+    @apply flex flex-col gap-3 rounded-lg border border-border bg-secondary p-4;
+  }
+
+  .runner-actions {
+    @apply flex flex-wrap items-center gap-2;
   }
 
   .filter-grid {
@@ -1191,6 +1527,10 @@
   .registry-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .role-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 768px) {
@@ -1254,8 +1594,21 @@
   .chart-grid,
   .intake-layout,
   .intake-grid,
-  .registry-grid {
+  .registry-grid,
+  .role-grid {
     grid-template-columns: 1fr;
+  }
+
+  .access-page {
+    @apply px-5 py-8;
+  }
+
+  .access-title {
+    @apply text-[34px];
+  }
+
+  .login-card {
+    @apply p-6;
   }
 
   .toolbar-row {
@@ -1279,4 +1632,116 @@
   .segment {
     flex: 1;
   }
+}
+
+/* Final geometry pass from the captured reference screens. The workspace is a bordered application column,
+ * not a stack of centered feature cards. */
+.shell {
+  min-width: 0;
+}
+
+.shell-body > .stack,
+.shell-body > .section,
+.shell-body > .toolbar-row,
+.shell-body > .registry-grid,
+.shell-body > .request-grid,
+.shell-body > .board,
+.shell-body > .metric-grid,
+.shell-body > .chart-grid {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.shell-body > .toolbar-row,
+.toolbar-row {
+  align-items: center;
+}
+
+.shell-body > .toolbar-row > .pill-track {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.shell-body > .toolbar-row > .ml-auto {
+  margin-left: auto;
+}
+
+/* Explicit content widths stop grid tracks expanding a field or a secondary action to the full page. */
+.stack > .button,
+.stack > button.button,
+.stack > .toolbar-row > .button,
+.section > .toolbar-row > .button,
+.section > .toolbar-row > .button-secondary {
+  width: auto;
+  align-self: flex-start;
+}
+
+.section > .toolbar-row > .input,
+.section > .toolbar-row > .field,
+.section > .toolbar-row > input,
+.section > .toolbar-row > textarea {
+  min-width: 0;
+  flex: 1 1 180px;
+}
+
+@media (min-width: 1200px) {
+  .request-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.request-card {
+  min-width: 0;
+}
+
+.request-card .meta-row,
+.request-card .stack {
+  min-width: 0;
+}
+
+.request-card .meta-row > strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A notification is a bounded popover and its long event names wrap inside it. */
+.notification-panel {
+  right: 0;
+  overflow: hidden;
+}
+
+.notification-item {
+  min-width: 0;
+}
+
+.notification-item > div:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.notification-item .notice-title {
+  min-width: 0;
+  flex: 1 1 0%;
+}
+
+/* The reference uses text labels and borders rather than a filled bar for the team tag. */
+.catalog-card > .badge {
+  align-self: flex-start;
+}
+
+.catalog-card .section-head > .button {
+  width: auto;
+  margin-left: auto;
+}
+
+/* Runner groups are plain folds, not a bordered card around every fold. */
+.runner-group {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+
+.runner-group > .ticket-list {
+  padding: 0;
 }

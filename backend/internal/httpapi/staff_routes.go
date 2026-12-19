@@ -116,16 +116,19 @@ func (s *Server) handleAdminLocations(w http.ResponseWriter, r *http.Request) {
 func (s *Server) handleUpdateLocation(w http.ResponseWriter, r *http.Request) {
 	scope := principalFrom(r.Context())
 	var body struct {
-		Label   *string   `json:"label"`
-		Aliases *[]string `json:"aliases"`
-		Active  *bool     `json:"active"`
+		Label    *string   `json:"label"`
+		Aliases  *[]string `json:"aliases"`
+		Active   *bool     `json:"active"`
+		Code     string    `json:"code"`
+		Kind     string    `json:"kind"`
+		ParentID *string   `json:"parent_id"`
 	}
 	if err := decodeJSON(r, &body); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
 		return
 	}
 	location, err := s.store.UpdateLocation(r.Context(), scope.principal.SiteID, r.PathValue("id"),
-		store.LocationPatch{Label: body.Label, Aliases: body.Aliases, Active: body.Active},
+		store.LocationPatch{Label: body.Label, Aliases: body.Aliases, Active: body.Active, Code: body.Code, Kind: body.Kind, ParentID: body.ParentID},
 		scope.principal.StaffID)
 	if err != nil {
 		writeStoreError(w, err)

@@ -1,9 +1,19 @@
 import { useEffect, useState } from 'react';
+import { ArrowUpRight, ClipboardCheck, ShieldCheck, UsersRound } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { BuildFooter } from '../App.jsx';
 import { api, setStaffSession } from '../lib/api.js';
+import { Button, Select } from '../components/ui/index.js';
 
-// U01: guarded synthetic role entry with real seeded identities and real runner task counts.
+const ROLE_META = [
+  { role: 'ADMIN', title: 'Admin', icon: ShieldCheck, description: 'Create a location QR and open its caller page.' },
+  { role: 'OPERATOR', title: 'Operator', icon: ClipboardCheck, description: 'See incoming requests, routing and request progress.' },
+  { role: 'RUNNER', title: 'Runner', icon: UsersRound, description: 'Acknowledge, start and resolve your assigned work.' },
+  { role: 'SUPERVISOR', title: 'Supervisor', icon: ShieldCheck, description: 'Review requests, team workload and the dashboard.' }
+];
+
+// U01 workspace selection, matching 01-access/shared/pages/workspace-selector. Each card enters the real
+// site-scoped identity; the runner card chooses an actual staff member rather than opening a generic demo.
 export default function DemoEntry() {
   const navigate = useNavigate();
   const [state, setState] = useState({ status: 'loading' });
@@ -16,7 +26,11 @@ export default function DemoEntry() {
     api
       .demo()
       .then((data) => {
-        if (!cancelled) setState({ status: 'ready', data });
+        if (!cancelled) {
+          setState({ status: 'ready', data });
+          const first = (data.runners || [])[0];
+          if (first) setRunner(String(first.staff_id));
+        }
       })
       .catch((err) => {
         if (!cancelled) setState({ status: 'error', error: err.message });
@@ -42,133 +56,94 @@ export default function DemoEntry() {
 
   if (state.status === 'loading') {
     return (
-      <main className="page">
+      <main className="access-page">
         <p className="muted">Loading synthetic demo context…</p>
       </main>
     );
   }
-
   if (state.status === 'error') {
     return (
-      <main className="page">
-        <section className="card card-error">
-          <h1>Demo entry unavailable</h1>
-          <p className="mono">{state.error}</p>
-          <p className="muted">Start the local stack (PostgreSQL, migrations, seed, service) before opening /demo.</p>
+      <main className="access-page">
+        <section className="section">
+          <h1 className="page-title">Demo entry unavailable</h1>
+          <p className="error-text">{state.error}</p>
+          <p className="muted">Start the local stack before opening the synthetic workspace.</p>
         </section>
       </main>
     );
   }
 
-  const { site, roles, runners, notice, build } = state.data;
-
+  const { site, runners, notice, build } = state.data;
   return (
-    <main className="page">
-      <header className="page-head">
-        <div>
-          <p className="eyebrow">Hospital AI Desk · synthetic demo</p>
-          <h1>Choose a workspace</h1>
-        </div>
-        <span className="badge badge-synthetic">Synthetic only</span>
-      </header>
+    <main className="access-page">
+      <div className="access-head">
+        <p className="eyebrow">Hospital AI Desk · local demo</p>
+        <h1 className="access-title">Choose your workspace.</h1>
+        <p className="page-lede">Test the whole journey. No password needed for these synthetic accounts.</p>
+        <p className="access-site"><span aria-hidden="true" />{site.name}</p>
+      </div>
 
-      <p className="notice">{notice}</p>
       {error ? <p className="error-text">{error}</p> : null}
-
-      <section className="grid">
-        {roles.map((entry) => (
-          <article key={entry.role} className="card role-card">
-            <h2>{titleFor(entry.role)}</h2>
-            <p className="muted">
-              {entry.role === 'RUNNER'
-                ? 'Runs the assigned queue: Start, Hold, Unable, Resolve.'
-                : 'Site-scoped desk workspace with real permissions.'}
-            </p>
-            {entry.role === 'RUNNER' ? (
-              <label className="field">
-                <span>Runner identity — pending tasks</span>
-                <select value={runner} onChange={(event) => setRunner(event.target.value)}>
-                  <option value="">Choose the person who will work this queue</option>
-                  {[...runners]
-                    .sort((a, b) => (b.pending_tasks || 0) - (a.pending_tasks || 0))
-                    .map((option) => (
-                      <option key={option.staff_id} value={option.staff_id}>
-                        {option.name} ({option.pending_tasks}){option.team_label ? ` · ${option.team_label}` : ''}
-                      </option>
-                    ))}
-                </select>
+      <section className="role-grid" aria-label="Synthetic workspaces">
+        {ROLE_META.map(({ role, title, icon: Icon, description }) => (
+          <article key={role} className="role-card">
+            <Icon size={25} className="role-icon" />
+            <h2>{title}</h2>
+            <p className="role-description">{description}</p>
+            {role === 'RUNNER' ? (
+              <label className="field runner-picker">
+                <span>Runner identity · pending tasks</span>
+                <Select value={runner} onChange={(event) => setRunner(event.target.value)}>
+                  {(runners || []).map((option) => (
+                    <option key={option.staff_id} value={option.staff_id}>
+                      {option.name} ({option.pending_tasks}) · {option.team_label || 'RUNNER'}
+                    </option>
+                  ))}
+                </Select>
               </label>
             ) : null}
-            <button
+            <Button
               type="button"
-              className="button"
+              className="mt-auto w-full"
               disabled={busy}
-              title={
-                entry.role === 'RUNNER' && !runner
-                  ? 'Pick a runner identity first: the workspace opens as that actual person'
-                  : undefined
-              }
-              onClick={() => {
-                if (entry.role === 'RUNNER' && !runner) {
-                  setError('Choose a runner identity first. The runner workspace opens as that actual person, with their own queue.');
-                  return;
-                }
-                enter(entry.role);
-              }}
+              onClick={() => enter(role)}
             >
-              Enter workspace
-            </button>
+              Enter {title}
+              <ArrowUpRight size={15} />
+            </Button>
           </article>
         ))}
       </section>
 
-      <section className="card">
-        <h2>Seeded synthetic site</h2>
-        <dl className="facts">
-          <div>
-            <dt>Site</dt>
-            <dd>
-              {site.name} <span className="mono">({site.code})</span>
-            </dd>
-          </div>
-          <div>
-            <dt>Active locations</dt>
-            <dd>{site.locations}</dd>
-          </div>
-          <div>
-            <dt>Catalog services</dt>
-            <dd>{site.services}</dd>
-          </div>
-          <div>
-            <dt>Active teams</dt>
-            <dd>{site.active_teams}</dd>
-          </div>
-        </dl>
-        <p className="muted">
-          Counts and the runner list come from the seeded PostgreSQL demo database. Entering a role issues a real
-          site-scoped session; nothing is faked and no physical delivery is represented.
+      <section className="workflow-section">
+        <h2>Try the complete workflow</h2>
+        <ol>
+          <li>Open Admin → Locations → Room 203 → QR → Issue QR.</li>
+          <li>Open the caller link in a new tab. Type, record a message, or call the assistant.</li>
+          <li>Answer any missing details. A complete caller request is saved automatically.</li>
+          <li>Return here and open the assigned runner below. Acknowledge → Start → add a completion note → Resolve.</li>
+          <li>Return to the caller tab and tap Refresh to see the latest request progress.</li>
+        </ol>
+        <p>
+          For a first test: “Please bring two towels to my room.” Room 203 routes linen work to an eligible runner when available.
+          Demo on-duty staff presence is simulated; load, skills, zones and capacity still decide ownership.
         </p>
-        <Link className="button button-secondary" to="/login">
-          Staff sign-in with a local credential
-        </Link>
       </section>
 
+      <section className="workflow-section">
+        <div className="flex items-center justify-between gap-3">
+          <h2>Recent demo requests</h2>
+          <Link className="text-body text-foreground" to="/operator/tickets">Show all requests</Link>
+        </div>
+        <p className="muted m-0">Open the assigned runner to continue an active task.</p>
+        <p className="muted m-0">{notice}</p>
+      </section>
+
+      <div className="access-bottom">
+        <Link to="/login">Use normal staff sign-in</Link>
+        <span>Local synthetic data · browser voice requires microphone support</span>
+      </div>
       <BuildFooter build={build} />
     </main>
   );
-}
-
-function titleFor(role) {
-  switch (role) {
-    case 'ADMIN':
-      return 'Admin';
-    case 'OPERATOR':
-      return 'Operator';
-    case 'SUPERVISOR':
-      return 'Supervisor';
-    case 'RUNNER':
-      return 'Runner';
-    default:
-      return role;
-  }
 }

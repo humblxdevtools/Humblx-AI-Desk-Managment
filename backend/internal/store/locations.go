@@ -29,9 +29,12 @@ type LocationRegistryRow struct {
 // LocationPatch is the editable part of a location. A nil field means "leave as it is", so a deactivate never
 // silently renames anything.
 type LocationPatch struct {
-	Label   *string
-	Aliases *[]string
-	Active  *bool
+	Label    *string
+	Aliases  *[]string
+	Active   *bool
+	Code     string
+	Kind     string
+	ParentID *string
 }
 
 // LocationRegistry lists every location for a site with its aliases and version.
@@ -71,6 +74,9 @@ func (s *Store) LocationRegistry(ctx context.Context, siteID string) ([]Location
 // alias for a site, because the caller resolver would then have to guess.
 func (s *Store) UpdateLocation(ctx context.Context, siteID, locationID string, patch LocationPatch, actorStaffID int) (LocationRegistryRow, error) {
 	var row LocationRegistryRow
+	if locationID == "" {
+		return s.createLocation(ctx, siteID, patch, actorStaffID)
+	}
 	if patch.Label == nil && patch.Aliases == nil && patch.Active == nil {
 		return row, fmt.Errorf("%w: nothing to change", ErrInvalid)
 	}
@@ -159,6 +165,64 @@ func (s *Store) UpdateLocation(ctx context.Context, siteID, locationID string, p
 		}
 	}
 	return row, ErrNotFound
+}
+
+// createLocation adds a location beneath an existing site location. Its parent must belong to the same site,
+// and the unique site/code and alias rules are enforced inside the same transaction as the audit entry.
+func (s *Store) createLocation(ctx context.Context, siteID string, patch LocationPatch, actorStaffID int) (LocationRegistryRow, error) {
+	if patch.Label == nil || strings.TrimSpace(*patch.Label) == "" || strings.TrimSpace(patch.Code) == "" {
+		return LocationRegistryRow{}, fmt.Errorf("%w: code and display name are required", ErrInvalid)
+	}
+	switch patch.Kind {
+	case "SITE", "BUILDING", "FLOOR", "WARD", "ROOM", "BED", "ZONE", "SERVICE_POINT":
+	default:
+		return LocationRegistryRow{}, fmt.Errorf("%w: hierarchy level is not supported", ErrInvalid)
+	}
+	if patch.Kind != "SITE" && patch.ParentID == nil {
+		return LocationRegistryRow{}, fmt.Errorf("%w: a non-site location needs a parent", ErrInvalid)
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return LocationRegistryRow{}, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if patch.ParentID != nil {
+		var parentSite string
+		if err := tx.QueryRowContext(ctx, `SELECT site_id FROM hospital_locations WHERE id = $1`, *patch.ParentID).Scan(&parentSite); errors.Is(err, sql.ErrNoRows) {
+			return LocationRegistryRow{}, fmt.Errorf("%w: parent location is not available", ErrNotFound)
+		} else if err != nil {
+			return LocationRegistryRow{}, err
+		}
+		if parentSite != siteID {
+			return LocationRegistryRow{}, fmt.Errorf("%w: parent must belong to this hospital", ErrInvalid)
+		}
+	}
+	aliases := []string{}
+	if patch.Aliases != nil {
+		aliases = *patch.Aliases
+	}
+	var id string
+	if err := tx.QueryRowContext(ctx, `
+		INSERT INTO hospital_locations (site_id, parent_id, location_code, kind, display_name, aliases)
+		VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`, siteID, patch.ParentID, patch.Code, patch.Kind, *patch.Label, pq.Array(aliases)).Scan(&id); err != nil {
+		return LocationRegistryRow{}, err
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO voice_media_audit (site_id, actor_staff_id, object_type, object_id, action, reason, payload) VALUES ($1, $2, 'LOCATION', $3, 'REGISTRY_CREATE', 'admin registry create', '{}'::jsonb)`, siteID, actorStaffID, id); err != nil {
+		return LocationRegistryRow{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return LocationRegistryRow{}, err
+	}
+	rows, err := s.LocationRegistry(ctx, siteID)
+	if err != nil {
+		return LocationRegistryRow{}, err
+	}
+	for _, entry := range rows {
+		if entry.LocationID == id {
+			return entry, nil
+		}
+	}
+	return LocationRegistryRow{}, ErrNotFound
 }
 
 // aliasArg keeps a nil patch as SQL NULL while an explicit empty list stores an empty array.

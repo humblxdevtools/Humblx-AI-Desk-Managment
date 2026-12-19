@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ChevronDown, ChevronRight, ListChecks, MapPin, PauseCircle, RefreshCw } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Clock3, ListChecks, MapPin, Package, PauseCircle, RefreshCw } from 'lucide-react';
 import AppShell from '../shell/AppShell.jsx';
 import { api } from '../lib/api.js';
-import { Badge, Button, Input } from '../components/ui/index.js';
+import { Badge, Button, Textarea } from '../components/ui/index.js';
 import { statusBadgeVariant } from '../lib/ui.js';
+import { DeskMediaPanel } from '../shell/MediaPanel.jsx';
 
 /* U13 runner console, rebuilt from 05-runner/pages/desktop.
  *
@@ -14,7 +15,7 @@ import { statusBadgeVariant } from '../lib/ui.js';
 export default function RunnerConsole() {
   const [tasks, setTasks] = useState([]);
   const [completed, setCompleted] = useState([]);
-  const [note, setNote] = useState('');
+  const [notes, setNotes] = useState({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [autoRefresh, setAutoRefresh] = useState(true);
@@ -45,10 +46,10 @@ export default function RunnerConsole() {
     setBusy(true);
     setError('');
     try {
-      const result = await api.runnerAction(taskId, action, { reason: note });
+      const result = await api.runnerAction(taskId, action, { reason: notes[taskId] || '' });
       setTasks(result.tasks || []);
       if (result.completed) setCompleted(result.completed);
-      setNote('');
+      setNotes((current) => ({ ...current, [taskId]: '' }));
       await load();
     } catch (err) {
       setError(err.message);
@@ -107,8 +108,8 @@ export default function RunnerConsole() {
           title={`In progress (${inProgress.length})`}
           tasks={inProgress}
           busy={busy}
-          note={note}
-          setNote={setNote}
+          note={notes}
+          setNote={setNotes}
           act={act}
           mode="active"
           defaultOpen
@@ -120,8 +121,8 @@ export default function RunnerConsole() {
           title={`Queued (${queued.length})`}
           tasks={queued}
           busy={busy}
-          note={note}
-          setNote={setNote}
+          note={notes}
+          setNote={setNotes}
           act={act}
           mode="queued"
           defaultOpen
@@ -132,8 +133,8 @@ export default function RunnerConsole() {
         title={`On hold (${onHold.length})`}
         tasks={onHold}
         busy={busy}
-        note={note}
-        setNote={setNote}
+          note={notes}
+          setNote={setNotes}
         act={act}
         mode="hold"
       />
@@ -142,8 +143,8 @@ export default function RunnerConsole() {
         title={`Completed tasks (${completed.length})`}
         tasks={completed}
         busy={busy}
-        note={note}
-        setNote={setNote}
+          note={notes}
+          setNote={setNotes}
         act={act}
         mode="history"
       />
@@ -167,104 +168,82 @@ export default function RunnerConsole() {
 
 function TaskGroup({ title, tasks, busy, note, setNote, act, mode, defaultOpen = false }) {
   const [open, setOpen] = useState(defaultOpen);
-
   return (
-    <section className="section gap-2">
+    <section className="section runner-group">
       <button className="fold" type="button" aria-expanded={open} onClick={() => setOpen((current) => !current)}>
         {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
         {title}
       </button>
-
       {open && tasks.length === 0 ? <p className="muted m-0">Nothing in this group.</p> : null}
-
       {open && tasks.length > 0 ? (
         <ul className="ticket-list">
-          {tasks.map((task) => (
-            <li key={task.task_id}>
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <strong>
-                    #{task.request_number} · {task.service_label || task.service_code}
-                  </strong>
-                  <Badge variant={statusBadgeVariant(task.assignment_state)}>
-                    {task.assignment_state?.replace(/_/g, ' ')}
-                  </Badge>
-                  {task.urgency !== 'ROUTINE' ? (
-                    <Badge variant={statusBadgeVariant(task.urgency)}>{task.urgency.replace(/_/g, ' ')}</Badge>
-                  ) : null}
-                </div>
-                <p className="m-0">{task.summary}</p>
-                <span className="meta-row">
-                  <MapPin size={14} />
-                  {task.location_label || 'no location'}
-                  {task.queue_position ? ` · queue ${task.queue_position}/${task.queue_size}` : ''}
-                </span>
-                <p className="muted m-0">
-                  {(task.items || [])
-                    .map((item) => `${item.quantity} × ${item.name}${item.unit ? ` (${item.unit})` : ''}`)
-                    .join(', ') || 'no item'}
-                </p>
-                {task.instructions ? <p className="muted m-0">Instructions: {task.instructions}</p> : null}
-                {mode === 'history' ? (
-                  <p className="muted m-0">
-                    {task.resolved_at
-                      ? `Closed ${new Date(task.resolved_at).toLocaleString()}`
-                      : `Ended ${new Date(task.assigned_at).toLocaleString()}`}
-                  </p>
-                ) : null}
-              </div>
-
-              {mode !== 'history' ? (
-                <div className="stack min-w-[210px]">
-                  {mode === 'queued' ? (
-                    <Button
-                      type="button"
-                      disabled={busy || !task.can_start}
-                      onClick={() => act(task.task_id, 'start')}
-                      title={task.can_start ? 'Start this task' : 'Another task in your queue is ahead of this one'}
-                    >
-                      {task.can_start ? 'Start' : 'Wait for the queue head'}
-                    </Button>
-                  ) : null}
-
-                  {mode === 'active' ? (
-                    <>
-                      <Input
-                        value={note}
-                        onChange={(event) => setNote(event.target.value)}
-                        placeholder="Completion note"
-                        aria-label="Completion note"
-                      />
-                      <Button type="button" disabled={busy} onClick={() => act(task.task_id, 'resolve')}>
-                        Resolve
-                      </Button>
-                      <Button variant="secondary" type="button" disabled={busy} onClick={() => act(task.task_id, 'hold')}>
-                        Hold
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        type="button"
-                        disabled={busy || !note.trim()}
-                        title="Unable and Stand down need a reason"
-                        onClick={() => act(task.task_id, 'unable')}
-                      >
-                        Unable
-                      </Button>
-                    </>
-                  ) : null}
-
-                  {mode === 'hold' ? (
-                    <span className="muted inline-flex items-center gap-1.5">
-                      <PauseCircle size={15} />
-                      Held with a reason. The desk can reassign it.
-                    </span>
-                  ) : null}
-                </div>
-              ) : null}
-            </li>
-          ))}
+          {tasks.map((task) => <TaskCard key={task.task_id} task={task} busy={busy} note={note[task.task_id] || ''} setNote={(value) => setNote((current) => ({ ...current, [task.task_id]: value }))} act={act} mode={mode} />)}
         </ul>
       ) : null}
     </section>
+  );
+}
+
+// A task card carries the same reference detail hierarchy as the runner's opened task: request title and
+// badges, location/service/queue facts, media, then the action that is actually legal for its current state.
+function TaskCard({ task, busy, note, setNote, act, mode }) {
+  const [more, setMore] = useState(false);
+  const [expanded, setExpanded] = useState(mode === 'active' || mode === 'hold');
+  return (
+    <li className="runner-task-card">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <span className="text-secondary text-muted-foreground">Request #{task.request_number}</span>
+        <div className="flex gap-2">
+          <Badge variant={statusBadgeVariant(task.assignment_state)}>{task.assignment_state?.replace(/_/g, ' ')}</Badge>
+          {task.urgency !== 'ROUTINE' ? <Badge variant="alert">{task.urgency.replace(/_/g, ' ')}</Badge> : null}
+        </div>
+      </div>
+      <h3 className="runner-task-title">{task.summary}</h3>
+      <dl className="runner-facts">
+        <div><dt><MapPin size={14} />Location:</dt><dd>{task.location_label || 'no location'}</dd></div>
+        <div><dt><Package size={14} />Service:</dt><dd>{task.service_label || task.service_code}</dd></div>
+        {task.queue_position ? <div><dt><Clock3 size={14} />Queue:</dt><dd>{task.queue_position} of {task.queue_size}</dd></div> : null}
+      </dl>
+
+      <button className="disclosure" type="button" aria-expanded={expanded} onClick={() => setExpanded((current) => !current)}>
+        {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />} Task details &amp; media
+      </button>
+      {expanded ? (
+        <div className="runner-detail">
+          <p className="m-0">{(task.items || []).map((item) => `${item.quantity} Ã— ${item.name}${item.unit ? ` (${item.unit})` : ''}`).join(', ') || 'no item'}</p>
+          {task.instructions ? <p className="muted m-0">Instructions: {task.instructions}</p> : null}
+          <DeskMediaPanel reference={task.public_ref} />
+        </div>
+      ) : null}
+
+      {mode === 'queued' ? (
+        <div className="runner-actions">
+          <Button type="button" disabled={busy || !task.can_start} onClick={() => act(task.task_id, 'start')} title={task.can_start ? 'Start this task' : 'Another task in your queue is ahead of this one'}>
+            {task.can_start ? 'Start task' : 'Wait for the queue head'}
+          </Button>
+          <Button variant="secondary" type="button" disabled={busy} onClick={() => act(task.task_id, 'hold')}>Put on hold</Button>
+        </div>
+      ) : null}
+
+      {mode === 'active' ? (
+        <>
+          <label className="field"><span>Completion note (required to resolve)</span><Textarea rows={2} value={note} onChange={(event) => setNote(event.target.value)} placeholder="What was delivered or resolved?" /></label>
+          <div className="runner-actions"><Button type="button" disabled={busy || !note.trim()} onClick={() => act(task.task_id, 'resolve')}><Check size={16} />Mark resolved</Button></div>
+          <button className="disclosure" type="button" aria-expanded={more} onClick={() => setMore((current) => !current)}>More actions {more ? <ChevronDown size={14} /> : <ChevronRight size={14} />}</button>
+          {more ? <div className="runner-actions"><Button variant="secondary" type="button" disabled={busy} onClick={() => act(task.task_id, 'hold')}>Put on hold</Button><Button variant="secondary" type="button" disabled={busy || !note.trim()} onClick={() => act(task.task_id, 'unable')}>Unable to serve</Button></div> : null}
+          <p className="muted m-0">Assigned: {new Date(task.assigned_at).toLocaleString()}</p>
+        </>
+      ) : null}
+
+      {mode === 'hold' ? (
+        <>
+          <label className="field"><span>Completion note (required to resolve)</span><Textarea rows={2} value={note} onChange={(event) => setNote(event.target.value)} placeholder="What was delivered or resolved?" /></label>
+          <div className="runner-actions"><Button type="button" disabled={busy} onClick={() => act(task.task_id, 'resume')}>Resume task</Button><Button variant="secondary" type="button" disabled={busy || !note.trim()} onClick={() => act(task.task_id, 'resolve')}>Mark resolved</Button></div>
+          <p className="muted m-0"><PauseCircle size={14} /> Held with a reason. Resume it when you are ready.</p>
+        </>
+      ) : null}
+
+      {mode === 'history' ? <p className="muted m-0">{task.resolved_at ? `Closed ${new Date(task.resolved_at).toLocaleString()}` : `Ended ${new Date(task.assigned_at).toLocaleString()}`}</p> : null}
+    </li>
   );
 }
