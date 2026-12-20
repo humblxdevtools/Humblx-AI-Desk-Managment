@@ -229,7 +229,7 @@ export default function CallerRequest() {
     return (
       <div className="min-h-screen bg-background">
         <div className="flex items-center justify-center gap-3 border-b border-border bg-secondary px-4 py-1.5 text-secondary text-muted-foreground">
-          <span>Local demo Â· {SITE_NAME}</span>
+          <span>Local demo · {SITE_NAME}</span>
           <Link to="/demo" className="text-foreground underline decoration-dotted underline-offset-2">
             Switch role
           </Link>
@@ -241,7 +241,7 @@ export default function CallerRequest() {
           </header>
           <section className="section">
             <p className="muted m-0">
-              The room poster carries a QR link. Opening <span className="mono">/request?qr=â€¦</span> verifies the
+              The room poster carries a QR link. Opening <span className="mono">/request?qr=…</span> verifies the
               location automatically; you can also paste the token issued by the desk.
             </p>
             <label className="field">
@@ -260,7 +260,7 @@ export default function CallerRequest() {
               disabled={busy || !tokenInput.trim()}
               onClick={() => exchange(tokenInput.trim())}
             >
-              {busy ? 'Verifyingâ€¦' : 'Continue'}
+              {busy ? 'Verifying…' : 'Continue'}
             </button>
             <p className="muted m-0">
               No account is needed and none is created. Staff can issue a QR from <Link to="/admin">Settings</Link>.
@@ -275,7 +275,7 @@ export default function CallerRequest() {
   return (
     <div className="caller-page">
       <div className="flex items-center justify-center gap-3 border-b border-border bg-secondary px-4 py-1.5 text-secondary text-muted-foreground">
-        <span>Local demo Â· {SITE_NAME}</span>
+        <span>Local demo · {SITE_NAME}</span>
         <Link to="/demo" className="text-foreground underline decoration-dotted underline-offset-2">
           Switch role
         </Link>
@@ -333,7 +333,7 @@ export default function CallerRequest() {
               Your requests
             </span>
             <span className="inline-flex items-center gap-1.5">
-              {activeCount} active Â· {tickets.length} total
+              {activeCount} active · {tickets.length} total
               <ChevronRight size={16} />
             </span>
           </button>
@@ -341,7 +341,7 @@ export default function CallerRequest() {
           <div className="caller-canvas">
             <div className="chat-log">
               <div className="bubble bubble-assistant">
-                <span className="bubble-tag">Hospital desk Â· AI</span>
+                <span className="bubble-tag">Hospital desk · AI</span>
                 <span className="bubble-text">Hi! How can we help?</span>
               </div>
 
@@ -350,14 +350,14 @@ export default function CallerRequest() {
                   key={index}
                   className={turn.role === 'CALLER' ? 'bubble bubble-caller' : 'bubble bubble-assistant'}
                 >
-                  {turn.role === 'ASSISTANT' ? <span className="bubble-tag">Hospital desk Â· AI</span> : null}
+                  {turn.role === 'ASSISTANT' ? <span className="bubble-tag">Hospital desk · AI</span> : null}
                   <span className="bubble-text">{turn.text}</span>
                 </div>
               ))}
 
               {question ? (
                 <div className="bubble bubble-assistant">
-                  <span className="bubble-tag">Hospital desk Â· AI</span>
+                  <span className="bubble-tag">Hospital desk · AI</span>
                   <span className="bubble-text">{copy.questionCopy(question)}</span>
                 </div>
               ) : null}
@@ -371,7 +371,7 @@ export default function CallerRequest() {
                       {(draft.attachments || []).map((attachment) =>
                         attachment.kind === 'recording' ? (
                           <div key={attachment.id} className="mono">
-                            Your recording Â· {(attachment.byte_length / 1024).toFixed(0)} KB Â·{' '}
+                            Your recording · {(attachment.byte_length / 1024).toFixed(0)} KB ·{' '}
                             {(attachment.duration_ms / 1000).toFixed(1)}s
                             {attachment.transcript_original ? (
                               <p className="muted m-0">Reviewed words: {attachment.transcript_original}</p>
@@ -379,8 +379,8 @@ export default function CallerRequest() {
                           </div>
                         ) : (
                           <div key={attachment.id} className="mono">
-                            {attachment.label} Â· {attachment.width}x{attachment.height}
-                            {attachment.caption ? ` Â· ${attachment.caption}` : ''}
+                            {attachment.label} · {attachment.width}x{attachment.height}
+                            {attachment.caption ? ` · ${attachment.caption}` : ''}
                           </div>
                         )
                       )}
@@ -404,9 +404,9 @@ export default function CallerRequest() {
                   <ul className="m-0 flex list-none flex-col gap-1 p-0">
                     {(receipt.tickets || []).map((ticket) => (
                       <li key={ticket.ticket_id}>
-                        <strong>#{ticket.request_number}</strong> Â· {ticket.summary} Â· {ticket.status}
-                        {ticket.owner_name ? ` Â· ${ticket.owner_name}` : ' Â· waiting for an eligible owner'}
-                        {ticket.location ? ` Â· ${ticket.location}` : ''}
+                        <strong>#{ticket.request_number}</strong> · {ticket.summary} · {ticket.status}
+                        {ticket.owner_name ? ` · ${ticket.owner_name}` : ' · waiting for an eligible owner'}
+                        {ticket.location ? ` · ${ticket.location}` : ''}
                       </li>
                     ))}
                   </ul>
@@ -464,7 +464,7 @@ export default function CallerRequest() {
 
           <div className="composer">
             <details className="record-notice">
-              <summary>Voice is recorded Â· Details</summary>
+              <summary>Voice is recorded · Details</summary>
               <p className="m-0">
                 This build has no speech-to-text provider, so a recording is stored as your own audio and reaches the
                 desk with the words you type in the review step. Nothing is transcribed automatically.
@@ -490,7 +490,7 @@ export default function CallerRequest() {
                       sendText();
                     }
                   }}
-                  placeholder={question ? 'Answer the questionâ€¦' : 'Message the hospital deskâ€¦'}
+                  placeholder={question ? 'Answer the question…' : 'Message the hospital desk…'}
                 />
               </label>
 
@@ -541,7 +541,7 @@ export default function CallerRequest() {
                     setCaption('');
                   }}
                 >
-                  Ã—
+                  ×
                 </button>
               </div>
             ) : null}
@@ -557,7 +557,7 @@ export default function CallerRequest() {
                 ...items,
                 {
                   role: 'ASSISTANT',
-                  text: `Call ended Â· archive ${closed.coverage.state} Â· ${recapped.lines.length} turn(s) kept`
+                  text: `Call ended · archive ${closed.coverage.state} · ${recapped.lines.length} turn(s) kept`
                 }
               ]);
             }}

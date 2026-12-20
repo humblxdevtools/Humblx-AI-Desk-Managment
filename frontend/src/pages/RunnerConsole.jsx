@@ -210,7 +210,7 @@ function TaskCard({ task, busy, note, setNote, act, mode }) {
       </button>
       {expanded ? (
         <div className="runner-detail">
-          <p className="m-0">{(task.items || []).map((item) => `${item.quantity} Ã— ${item.name}${item.unit ? ` (${item.unit})` : ''}`).join(', ') || 'no item'}</p>
+          <p className="m-0">{(task.items || []).map((item) => `${item.quantity} × ${item.name}${item.unit ? ` (${item.unit})` : ''}`).join(', ') || 'no item'}</p>
           {task.instructions ? <p className="muted m-0">Instructions: {task.instructions}</p> : null}
           <DeskMediaPanel reference={task.public_ref} />
         </div>

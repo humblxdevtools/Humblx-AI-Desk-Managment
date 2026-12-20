@@ -61,7 +61,7 @@ export function BuildFooter({ build }) {
   return (
     <footer className="footer">
       <span>Build {identity || 'unavailable: /healthz did not answer'}</span>
-      <span>Synthetic local demo Â· no hospital policy, patient data or delivery is represented</span>
+      <span>Synthetic local demo · no hospital policy, patient data or delivery is represented</span>
       <Link to="/demo">Role entry</Link>
     </footer>
   );
