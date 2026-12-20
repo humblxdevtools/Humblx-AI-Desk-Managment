@@ -1,7 +1,18 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ChevronRight, ClipboardList, MapPin, MessageCircle, Paperclip, Phone, Volume2 } from 'lucide-react';
-import { BuildFooter } from '../App.jsx';
+import {
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  ClipboardList,
+  Hash,
+  MapPin,
+  MessageCircle,
+  Paperclip,
+  Phone,
+  SendHorizontal,
+  Volume2
+} from 'lucide-react';
 import {
   api,
   clearCallerSession,
@@ -17,21 +28,22 @@ import RequestLibrary from '../components/RequestLibrary.jsx';
 import RequestReviewDialog from '../components/RequestReviewDialog.jsx';
 import { useCopy } from '../lib/useCopy.js';
 
+const SITE_NAME = 'P4 Synthetic Demo Hospital';
+
 const STATUS_LABEL = {
   NEEDS_CLARIFICATION: 'Waiting for one answer',
   NEEDS_REVIEW: 'Waiting for desk review',
-  READY_TO_CONFIRM: 'Please confirm the recap',
+  READY_TO_CONFIRM: 'Ready to send',
   READY_TO_COMMIT: 'Ready to send',
   NO_ACTION: 'Nothing to send yet'
 };
 
-const SITE_NAME = 'P4 Synthetic Demo Hospital';
-
-/* U04/U05/U08 caller chat, rebuilt from 06-caller/demo-only.
+/* U04/U05/U08 caller chat, measured from 06-caller/demo-only and 2026-12-09/general-desk-review.
  *
- * The reference frame is a single centred card on a green band: assistant chrome with the verified location
- * and language control, a "Your requests" strip with the active/total count, the warm dotted message
- * canvas, a floating Call pill, the recording disclosure line and the composer row with attach, text and mic.
+ * Desktop: a 920px card on a 133px green band. Mobile: edge-to-edge under the context strip.
+ * Messages are tagged bubbles with timestamps, the recap sits in a green-accent summary card, a saved
+ * request becomes a green receipt card with a view link, and the Call pill lives inside the canvas above
+ * the composer so it can never overlap a message.
  */
 export default function CallerRequest() {
   const [params] = useSearchParams();
@@ -47,12 +59,17 @@ export default function CallerRequest() {
   const [error, setError] = useState('');
   const [tickets, setTickets] = useState([]);
   const [tokenInput, setTokenInput] = useState(params.get('qr') || '');
+  const [tokenFallback, setTokenFallback] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [photoDialogOpen, setPhotoDialogOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [pendingRecording, setPendingRecording] = useState(false);
+  const recorderRef = useRef(null);
   const copy = useCopy();
 
   const qrToken = params.get('qr') || '';
+
+  const stamp = () => new Date().toISOString();
 
   const exchange = useCallback(async (token) => {
     setBusy(true);
@@ -91,11 +108,11 @@ export default function CallerRequest() {
   }, [refreshTickets, receipt]);
 
   const locationLabel = session?.session?.requires_room_selection
-    ? 'General Desk - no delivery room yet'
+    ? 'General Desk'
     : session?.session?.location_label || '';
 
   const question = draft?.next_question;
-  const canSend = text.trim().length > 0 && !busy;
+  const canSend = (text.trim().length > 0 || pendingRecording) && !busy;
   const activeCount = tickets.filter((ticket) =>
     ['UNASSIGNED', 'ASSIGNED', 'IN_PROGRESS', 'ON_HOLD', 'NEEDS_REVIEW'].includes(ticket.status)
   ).length;
@@ -106,13 +123,7 @@ export default function CallerRequest() {
     if (current.readiness === 'READY_TO_COMMIT' && current.commit_allowed) {
       const result = await api.commit(current.draft_id, current.revision, newIdempotencyKey());
       setReceipt(result);
-      setTurns((items) => [
-        ...items,
-        {
-          role: 'ASSISTANT',
-          text: `Request saved. ${result.tickets.map((ticket) => `#${ticket.request_number} (${ticket.status})`).join(', ')}`
-        }
-      ]);
+      setDraft(null);
       return;
     }
     if (current.readiness === 'NO_ACTION') {
@@ -121,17 +132,42 @@ export default function CallerRequest() {
   }, []);
 
   const sendText = async () => {
-    if (!canSend) return;
+    if (busy) return;
+    const outgoing = text.trim();
+
+    // A recording waiting in the review card is sent together with whatever words are in the input.
+    if (recorderRef.current?.pending && recorderRef.current.submit) {
+      setBusy(true);
+      setError('');
+      try {
+        const updated = await recorderRef.current.submit(outgoing);
+        setText('');
+        if (updated) {
+          setDraft(updated);
+          setTurns((items) => [
+            ...items,
+            { role: 'CALLER', at: stamp(), text: outgoing || 'Sent a recorded message' }
+          ]);
+          await maybeSend(updated);
+        }
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
+    if (!outgoing) return;
     setBusy(true);
     setError('');
-    const outgoing = text.trim();
     setText('');
     try {
       let current = draft;
       if (!current) {
         const created = await api.createDraft({ channel: 'QR_TEXT', transcript: outgoing });
         current = created.draft;
-        setTurns((items) => [...items, { role: 'CALLER', text: outgoing }]);
+        setTurns((items) => [...items, { role: 'CALLER', at: stamp(), text: outgoing }]);
       } else if (question) {
         const answered = await api.answer(current.draft_id, {
           expected_revision: current.revision,
@@ -141,9 +177,9 @@ export default function CallerRequest() {
           answer_text: outgoing
         });
         current = answered.draft;
-        setTurns((items) => [...items, { role: 'CALLER', text: outgoing }]);
+        setTurns((items) => [...items, { role: 'CALLER', at: stamp(), text: outgoing }]);
       } else {
-        setError('This request is complete: start a new conversation for another request.');
+        setError('This request is complete. Start a new conversation for another request.');
         setText(outgoing);
         setBusy(false);
         return;
@@ -162,7 +198,6 @@ export default function CallerRequest() {
   const ensureDraft = useCallback(async (transcriptText) => {
     const created = await api.createDraft({ channel: 'QR_RECORDING', transcript: transcriptText });
     setDraft(created.draft);
-    setTurns((items) => [...items, { role: 'CALLER', text: transcriptText }]);
     return created.draft.draft_id;
   }, []);
 
@@ -197,7 +232,7 @@ export default function CallerRequest() {
       setDraft(confirmed.draft);
       const result = await api.commit(confirmed.draft.draft_id, confirmed.draft.revision, newIdempotencyKey());
       setReceipt(result);
-      setTurns((items) => [...items, { role: 'ASSISTANT', text: 'Request confirmed and saved.' }]);
+      setDraft(null);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -218,55 +253,78 @@ export default function CallerRequest() {
     }
   };
 
-  const summary = useMemo(() => {
+  // Discard request: clears the local conversation so the caller can start again in the same session.
+  const discardRequest = () => {
+    setDraft(null);
+    setReceipt(null);
+    setTurns([]);
+    setText('');
+    setError('');
+    setPendingRecording(false);
+  };
+
+  const task = draft?.tasks?.[0];
+  const item = task?.items?.[0];
+  const headline = useMemo(() => {
     if (!draft) return '';
-    const tasks = draft.tasks || [];
-    if (tasks.length === 0) return draft.summary || 'Nothing captured yet.';
-    return tasks.map((task) => task.summary).filter(Boolean).join('; ');
-  }, [draft]);
+    if (!task) return draft.summary || 'Request summary';
+    if (item) {
+      const quantity = item.quantity != null ? item.quantity : 'Quantity needed';
+      return `${item.name} × ${quantity}`;
+    }
+    return task.summary || task.service_label || 'Request summary';
+  }, [draft, item, task]);
+
+  const savedTicket = receipt?.tickets?.[0];
+
+  const composerStatus = question
+    ? copy.questionCopy(question)
+    : receipt
+      ? 'Your request was saved and added to the hospital queue.'
+      : '';
 
   if (!session) {
     return (
-      <div className="min-h-screen bg-background">
-        <div className="flex items-center justify-center gap-3 border-b border-border bg-secondary px-4 py-1.5 text-secondary text-muted-foreground">
+      <div className="caller-page">
+        <div className="caller-topbar">
           <span>Local demo · {SITE_NAME}</span>
-          <Link to="/demo" className="text-foreground underline decoration-dotted underline-offset-2">
-            Switch role
-          </Link>
+          <Link to="/demo">Switch role</Link>
         </div>
-        <main className="mx-auto flex w-full max-w-login flex-col gap-page px-4 py-10">
-          <header>
-            <p className="eyebrow">Hospital AI Desk</p>
-            <h1 className="page-title">Scan the room QR to begin</h1>
-          </header>
-          <section className="section">
-            <p className="muted m-0">
-              The room poster carries a QR link. Opening <span className="mono">/request?qr=…</span> verifies the
-              location automatically; you can also paste the token issued by the desk.
-            </p>
-            <label className="field">
-              <span>QR token</span>
-              <input
-                className="h-10 rounded-lg border border-input bg-card px-3 text-body"
-                value={tokenInput}
-                onChange={(event) => setTokenInput(event.target.value)}
-                placeholder="paste the token"
-              />
-            </label>
-            {error ? <p className="error-text">{error}</p> : null}
-            <button
-              className="button"
-              type="button"
-              disabled={busy || !tokenInput.trim()}
-              onClick={() => exchange(tokenInput.trim())}
+        <main className="mx-auto flex w-full max-w-[580px] flex-col gap-3 px-4 py-14">
+          <h1 className="m-0 text-[22px] font-bold text-foreground">Location QR unavailable</h1>
+          <p className="m-0 text-body text-muted-foreground">Scan a current hospital location QR code to start a request.</p>
+          <p className="m-0 text-body text-muted-foreground">No request was started.</p>
+          {error ? <p className="error-text">{error}</p> : null}
+          {tokenFallback ? (
+            <form
+              className="mt-4 flex max-w-[420px] flex-col gap-2"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (tokenInput.trim()) exchange(tokenInput.trim());
+              }}
             >
-              {busy ? 'Verifying…' : 'Continue'}
+              <label className="field">
+                <span>QR token</span>
+                <input
+                  className="h-10 rounded-lg border border-input bg-card px-3 text-body"
+                  value={tokenInput}
+                  onChange={(event) => setTokenInput(event.target.value)}
+                  placeholder="Paste the token from the room QR"
+                />
+              </label>
+              <button className="button self-start" type="submit" disabled={busy || !tokenInput.trim()}>
+                {busy ? 'Verifying…' : 'Open location'}
+              </button>
+            </form>
+          ) : (
+            <button
+              className="mt-2 cursor-pointer self-start border-0 bg-transparent p-0 text-[13px] text-muted-foreground underline"
+              type="button"
+              onClick={() => setTokenFallback(true)}
+            >
+              Have a QR token? Enter it instead
             </button>
-            <p className="muted m-0">
-              No account is needed and none is created. Staff can issue a QR from <Link to="/admin">Settings</Link>.
-            </p>
-          </section>
-          <BuildFooter />
+          )}
         </main>
       </div>
     );
@@ -274,65 +332,70 @@ export default function CallerRequest() {
 
   return (
     <div className="caller-page">
-      <div className="flex items-center justify-center gap-3 border-b border-border bg-secondary px-4 py-1.5 text-secondary text-muted-foreground">
+      <div className="caller-topbar">
         <span>Local demo · {SITE_NAME}</span>
-        <Link to="/demo" className="text-foreground underline decoration-dotted underline-offset-2">
-          Switch role
-        </Link>
+        <Link to="/demo">Switch role</Link>
       </div>
 
       <div className="caller-band">
         <div className="caller-frame">
           <header className="caller-chrome">
             <span className="caller-avatar" aria-hidden="true">
-              <MessageCircle size={26} />
+              <MessageCircle size={22} />
             </span>
             <div className="min-w-0 flex-1">
               <h1 className="caller-title">Hospital desk</h1>
               <p className="caller-subtitle">
-                <MapPin size={13} />
-                {locationLabel || 'Hospital request'}
+                <MapPin size={12} />
+                <span className="truncate">{locationLabel || 'Hospital request'}</span>
               </p>
               <p className="caller-site">{SITE_NAME}</p>
             </div>
 
-            <label className="field shrink-0">
-              <span className="sr-only">Language</span>
-              <select
-                className="h-[34px] rounded-md border border-border bg-transparent pr-1 text-body text-caller-heading"
-                value={copy.locale}
-                onChange={(event) => copy.setLocale(event.target.value)}
+            <div className="caller-tools">
+              <span className="caller-lang-wrap">
+                <select
+                  className="caller-lang"
+                  aria-label="Language"
+                  value={copy.locale}
+                  onChange={(event) => copy.setLocale(event.target.value)}
+                >
+                  <option value="auto">Automatic{copy.detected ? ` (${copy.detected})` : ''}</option>
+                  <option value="en">English / EN</option>
+                  {(copy.locales || []).map((locale) => (
+                    <option key={locale} value={locale}>
+                      {locale}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown size={15} className="caller-lang-chevron" aria-hidden="true" />
+              </span>
+              <button
+                className="caller-sound"
+                type="button"
+                aria-label="Sound"
+                title="Assistant voice plays in this browser. The archive stays text while no voice provider is configured."
               >
-                <option value="auto">Automatic{copy.detected ? ` (${copy.detected})` : ''}</option>
-                <option value="en">English / EN</option>
-                {(copy.locales || []).map((locale) => (
-                  <option key={locale} value={locale}>
-                    {locale}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              className="composer-icon"
-              type="button"
-              aria-label="Sound"
-              title="Assistant voice plays in this browser. The archive stays text while no voice provider is configured."
-            >
-              <Volume2 size={18} />
-            </button>
+                <Volume2 size={18} />
+              </button>
+            </div>
           </header>
 
           <button
             type="button"
             className="caller-strip"
             aria-expanded={libraryOpen}
-            onClick={() => { if (libraryOpen) refreshTickets(); setLibraryOpen((current) => !current); }}
+            onClick={() => {
+              if (libraryOpen) refreshTickets();
+              setLibraryOpen((current) => !current);
+            }}
           >
-            <span className="inline-flex items-center gap-2 font-semibold">
+            <span className="caller-strip-left">
               <ClipboardList size={16} />
-              Your requests
+              Your requests:
+              <span className="caller-strip-count">{tickets.length}</span>
             </span>
-            <span className="inline-flex items-center gap-1.5">
+            <span className="caller-strip-right">
               {activeCount} active · {tickets.length} total
               <ChevronRight size={16} />
             </span>
@@ -340,92 +403,145 @@ export default function CallerRequest() {
 
           <div className="caller-canvas">
             <div className="chat-log">
-              <div className="bubble bubble-assistant">
-                <span className="bubble-tag">Hospital desk · AI</span>
-                <span className="bubble-text">Hi! How can we help?</span>
-              </div>
+              <Bubble role="ASSISTANT" text="Hi! How can we help?" />
 
               {turns.map((turn, index) => (
-                <div
-                  key={index}
-                  className={turn.role === 'CALLER' ? 'bubble bubble-caller' : 'bubble bubble-assistant'}
-                >
-                  {turn.role === 'ASSISTANT' ? <span className="bubble-tag">Hospital desk · AI</span> : null}
-                  <span className="bubble-text">{turn.text}</span>
-                </div>
+                <Bubble key={index} role={turn.role} text={turn.text} at={turn.at} />
               ))}
 
-              {question ? (
-                <div className="bubble bubble-assistant">
-                  <span className="bubble-tag">Hospital desk · AI</span>
-                  <span className="bubble-text">{copy.questionCopy(question)}</span>
-                </div>
-              ) : null}
+              {question ? <Bubble role="ASSISTANT" text={copy.questionCopy(question)} /> : null}
 
-              {summary ? (
-                <div className="recap">
-                  <p className="eyebrow">Current request</p>
-                  <p className="m-0 font-semibold">{summary}</p>
+              {draft ? (
+                <div className="recap" aria-label="Request summary">
+                  <div className="recap-head">
+                    <h2 className="recap-title">{headline}</h2>
+                    {task?.urgency ? (
+                      <span className={`badge ${task.urgency === 'ROUTINE' ? 'status-routine' : 'status-alert'}`}>
+                        {String(task.urgency).replace(/_/g, ' ')}
+                      </span>
+                    ) : null}
+                  </div>
+
+                  <dl className="recap-rows">
+                    <dt>Service</dt>
+                    <dd>{task?.service_label || task?.service_code || 'Not identified yet'}</dd>
+                    <dt>Location</dt>
+                    <dd>{draft.location?.label || (session?.session?.requires_room_selection ? 'Not chosen yet' : locationLabel)}</dd>
+                    {item ? (
+                      <>
+                        <dt>Item1</dt>
+                        <dd>
+                          {item.name} · {item.quantity != null ? `${item.quantity} ${item.unit || ''}`.trim() : `quantity unknown${item.unit ? ` ${item.unit}` : ''}`}
+                        </dd>
+                      </>
+                    ) : null}
+                  </dl>
+
                   {(draft.attachments || []).length ? (
-                    <div className="media-block">
+                    <div className="recap-media">
                       {(draft.attachments || []).map((attachment) =>
                         attachment.kind === 'recording' ? (
-                          <div key={attachment.id} className="mono">
-                            Your recording · {(attachment.byte_length / 1024).toFixed(0)} KB ·{' '}
-                            {(attachment.duration_ms / 1000).toFixed(1)}s
-                            {attachment.transcript_original ? (
-                              <p className="muted m-0">Reviewed words: {attachment.transcript_original}</p>
-                            ) : null}
-                          </div>
+                          <span key={attachment.id}>
+                            Recording · {(attachment.duration_ms / 1000).toFixed(1)}s
+                            {attachment.transcript_original ? ` · ${attachment.transcript_original}` : ''}
+                          </span>
                         ) : (
-                          <div key={attachment.id} className="mono">
-                            {attachment.label} · {attachment.width}x{attachment.height}
+                          <span key={attachment.id}>
+                            Photo · {attachment.label || 'attached'}
                             {attachment.caption ? ` · ${attachment.caption}` : ''}
-                          </div>
+                          </span>
                         )
                       )}
                     </div>
                   ) : null}
-                  <p className="muted m-0">{STATUS_LABEL[draft.readiness] || 'Recording your request'}</p>
+
                   {draft.readiness === 'READY_TO_CONFIRM' ? (
-                    <>
-                      <p className="muted m-0">Review the request and delivery room, then confirm.</p>
+                    <div className="recap-actions">
                       <button className="button" type="button" onClick={() => setReviewOpen(true)} disabled={busy}>
                         Review and confirm
                       </button>
-                    </>
-                  ) : null}
+                      <p className="recap-helper">Review the request and delivery room, then confirm.</p>
+                    </div>
+                  ) : draft.readiness === 'READY_TO_COMMIT' ? (
+                    <div className="recap-actions">
+                      <button
+                        className="button"
+                        type="button"
+                        disabled={busy}
+                        onClick={async () => {
+                          setBusy(true);
+                          setError('');
+                          try {
+                            const result = await api.commit(draft.draft_id, draft.revision, newIdempotencyKey());
+                            setReceipt(result);
+                            setDraft(null);
+                          } catch (err) {
+                            setError(err.message);
+                          } finally {
+                            setBusy(false);
+                          }
+                        }}
+                      >
+                        Confirm and submit request
+                      </button>
+                      <p className="recap-helper">Review the request and delivery room, then confirm.</p>
+                    </div>
+                  ) : (
+                    <p className="recap-helper">
+                      {STATUS_LABEL[draft.readiness] || 'Answer the question to finish the request.'}
+                    </p>
+                  )}
+                  <span className="recap-time">{formatTime(stamp())}</span>
                 </div>
               ) : null}
 
-              {receipt ? (
-                <div className="recap">
-                  <p className="eyebrow">Request saved</p>
-                  <ul className="m-0 flex list-none flex-col gap-1 p-0">
-                    {(receipt.tickets || []).map((ticket) => (
-                      <li key={ticket.ticket_id}>
-                        <strong>#{ticket.request_number}</strong> · {ticket.summary} · {ticket.status}
-                        {ticket.owner_name ? ` · ${ticket.owner_name}` : ' · waiting for an eligible owner'}
-                        {ticket.location ? ` · ${ticket.location}` : ''}
-                      </li>
-                    ))}
+              {receipt && savedTicket ? (
+                <div className="receipt-card" aria-label="Request saved">
+                  <span className="bubble-tag">Hospital desk · AI</span>
+                  <h2 className="receipt-title">
+                    <CheckCircle2 size={17} className="text-caller-accent" />
+                    Request saved
+                  </h2>
+                  <ul className="receipt-rows">
+                    <li>
+                      <ClipboardList size={14} className="receipt-icon" aria-hidden="true" />
+                      <span className="receipt-label">Request:</span>
+                      <span className="receipt-value">{savedTicket.summary}</span>
+                    </li>
+                    <li>
+                      <MapPin size={14} className="receipt-icon" aria-hidden="true" />
+                      <span className="receipt-label">Location:</span>
+                      <span className="receipt-value">{savedTicket.location || draft?.location?.label || locationLabel}</span>
+                    </li>
+                    <li>
+                      <Hash size={14} className="receipt-icon" aria-hidden="true" />
+                      <span className="receipt-label">Request number:</span>
+                      <span className="receipt-value">#{savedTicket.request_number}</span>
+                    </li>
                   </ul>
-                  <p className="muted m-0">
-                    This is a synthetic local save. It is not a promise of delivery and no clinical advice is implied.
-                  </p>
+                  {(receipt.tickets || []).length > 1 ? (
+                    <p className="m-0 text-[12px] text-[#4d6a60]">
+                      {receipt.tickets.length - 1} more service request(s) were created for the same visit.
+                    </p>
+                  ) : null}
+                  <span className="receipt-divider" aria-hidden="true" />
+                  <button
+                    className="receipt-link"
+                    type="button"
+                    onClick={() => {
+                      refreshTickets();
+                      setLibraryOpen(true);
+                    }}
+                  >
+                    View request
+                    <span aria-hidden="true">↗</span>
+                  </button>
+                  <span className="recap-time">{formatTime(stamp())}</span>
                 </div>
               ) : null}
 
-              {error ? <p className="error-text">{error}</p> : null}
+              {error ? <p className="caller-error">{error}</p> : null}
             </div>
-
-            {draft && !receipt ? (
-              <div className="caller-actions">
-                {draft.readiness === 'READY_TO_CONFIRM' ? <button className="button" type="button" onClick={() => setReviewOpen(true)}>Review and confirm</button> : null}
-                {draft.readiness === 'READY_TO_COMMIT' && draft.commit_allowed ? <button className="button" type="button" onClick={async () => { setBusy(true); try { const result = await api.commit(draft.draft_id, draft.revision, newIdempotencyKey()); setReceipt(result); setTurns((items) => [...items, { role: 'ASSISTANT', text: `Request saved. ${result.tickets.map((ticket) => `#${ticket.request_number}`).join(', ')}` }]); } catch (err) { setError(err.message); } finally { setBusy(false); } }}>Confirm and submit request</button> : null}
-                {draft.readiness === 'NEEDS_CLARIFICATION' ? <span className="muted">Answer the question above to finish the request.</span> : null}
-              </div>
-            ) : null}
 
             <button
               className="composer-call"
@@ -433,34 +549,85 @@ export default function CallerRequest() {
               onClick={() => setCallOpen(true)}
               aria-label="Start a voice call with the assistant"
             >
-              <Phone size={18} />
+              <Phone size={17} />
               Call
             </button>
           </div>
 
           {libraryOpen ? (
-            <RequestLibrary tickets={tickets} busy={busy} onClose={() => setLibraryOpen(false)} onRefresh={refreshTickets} onUrgent={async (ref) => { await urgent(ref); await refreshTickets(); }} />
+            <RequestLibrary
+              tickets={tickets}
+              busy={busy}
+              onClose={() => setLibraryOpen(false)}
+              onRefresh={refreshTickets}
+              onUrgent={async (ref) => {
+                await urgent(ref);
+                await refreshTickets();
+              }}
+            />
           ) : null}
 
-          {photoDialogOpen ? <PhotoDialog onClose={() => setPhotoDialogOpen(false)} onSelect={(file) => { setPhotoFile(file); setPhotoDialogOpen(false); }} /> : null}
+          {photoDialogOpen ? (
+            <PhotoDialog
+              onClose={() => setPhotoDialogOpen(false)}
+              onSelect={(file) => {
+                setPhotoFile(file);
+                setPhotoDialogOpen(false);
+              }}
+            />
+          ) : null}
 
-          {reviewOpen && draft ? <RequestReviewDialog draft={draft} busy={busy} onClose={() => setReviewOpen(false)} onConfirm={async () => { await confirmRecap(); setReviewOpen(false); }} onCorrect={async ({ room, quantity }) => {
-            setBusy(true);
-            setError('');
-            try {
-              let current = draft;
-              if (room.trim() && room.trim() !== (draft.location?.label || '')) {
-                current = (await api.answer(draft.draft_id, { expected_revision: current.revision, task_key: draft.tasks?.[0]?.task_key, field: 'location', answer_text: room.trim() })).draft;
-              }
-              const item = current.tasks?.[0]?.items?.[0];
-              if (item && quantity && Number(quantity) !== Number(item.quantity)) {
-                current = (await api.answer(current.draft_id, { expected_revision: current.revision, task_key: current.tasks[0].task_key, field: 'quantity', path: 'items[0].quantity', answer_text: String(quantity), quantity: Number(quantity) })).draft;
-              }
-              setDraft(current);
-              setReviewOpen(false);
-              setTurns((items) => [...items, { role: 'ASSISTANT', text: 'The request recap was updated. Review it again before confirming.' }]);
-            } catch (err) { setError(err.message); } finally { setBusy(false); }
-          }} /> : null}
+          {reviewOpen && draft ? (
+            <RequestReviewDialog
+              draft={draft}
+              busy={busy}
+              onClose={() => setReviewOpen(false)}
+              onConfirm={async () => {
+                await confirmRecap();
+                setReviewOpen(false);
+              }}
+              onCorrect={async ({ room, quantity }) => {
+                setBusy(true);
+                setError('');
+                try {
+                  let current = draft;
+                  if (room.trim() && room.trim() !== (draft.location?.label || '')) {
+                    current = (
+                      await api.answer(draft.draft_id, {
+                        expected_revision: current.revision,
+                        task_key: draft.tasks?.[0]?.task_key,
+                        field: 'location',
+                        answer_text: room.trim()
+                      })
+                    ).draft;
+                  }
+                  const currentItem = current.tasks?.[0]?.items?.[0];
+                  if (currentItem && quantity && Number(quantity) !== Number(currentItem.quantity)) {
+                    current = (
+                      await api.answer(current.draft_id, {
+                        expected_revision: current.revision,
+                        task_key: current.tasks[0].task_key,
+                        field: 'quantity',
+                        path: 'items[0].quantity',
+                        answer_text: String(quantity),
+                        quantity: Number(quantity)
+                      })
+                    ).draft;
+                  }
+                  setDraft(current);
+                  setReviewOpen(false);
+                  setTurns((items) => [
+                    ...items,
+                    { role: 'ASSISTANT', at: stamp(), text: 'The request recap was updated. Review it again before confirming.' }
+                  ]);
+                } catch (err) {
+                  setError(err.message);
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            />
+          ) : null}
 
           <div className="composer">
             <details className="record-notice">
@@ -471,10 +638,17 @@ export default function CallerRequest() {
               </p>
             </details>
 
+            {composerStatus && !photoFile ? <p className="composer-status">{composerStatus}</p> : null}
+
             <div className="composer-row">
-              <button className="composer-icon" type="button" title="Attach a photo for the person who helps you" onClick={() => setPhotoDialogOpen(true)}>
-                <Paperclip size={20} />
-                <span className="sr-only">Attach a photo</span>
+              <button
+                className="composer-icon"
+                type="button"
+                title="Attach a photo for the person who helps you"
+                aria-label="Attach a photo"
+                onClick={() => setPhotoDialogOpen(true)}
+              >
+                <Paperclip size={19} />
               </button>
 
               <label className="field min-w-0 flex-1">
@@ -490,11 +664,31 @@ export default function CallerRequest() {
                       sendText();
                     }
                   }}
-                  placeholder={question ? 'Answer the question…' : 'Message the hospital desk…'}
+                  placeholder={question ? 'Type your answer...' : 'Message the hospital desk...'}
                 />
               </label>
 
-              {text.trim().length > 0 ? (
+              <Recorder
+                apiRef={recorderRef}
+                draftId={draft?.draft_id}
+                disabled={busy}
+                onDraftNeeded={ensureDraft}
+                onPendingChange={setPendingRecording}
+                onTranscript={(words) => setText(words)}
+                onAttached={(updated, kind) => {
+                  setDraft(updated);
+                  setTurns((items) => [
+                    ...items,
+                    {
+                      role: 'CALLER',
+                      at: stamp(),
+                      text: kind === 'recording' ? 'Sent a recorded message' : 'Attached a photo'
+                    }
+                  ]);
+                }}
+              />
+
+              {(text.trim().length > 0 || pendingRecording) ? (
                 <button
                   className="composer-send"
                   type="button"
@@ -502,22 +696,9 @@ export default function CallerRequest() {
                   onClick={sendText}
                   aria-label="Send message"
                 >
-                  <ChevronRight size={20} />
+                  <SendHorizontal size={18} />
                 </button>
               ) : null}
-
-              <Recorder
-                draftId={draft?.draft_id}
-                disabled={busy}
-                onDraftNeeded={ensureDraft}
-                onAttached={(updated, kind) => {
-                  setDraft(updated);
-                  setTurns((items) => [
-                    ...items,
-                    { role: 'CALLER', text: kind === 'recording' ? 'Sent a recorded message' : 'Attached a photo' }
-                  ]);
-                }}
-              />
             </div>
 
             {photoFile ? (
@@ -545,6 +726,12 @@ export default function CallerRequest() {
                 </button>
               </div>
             ) : null}
+
+            {draft || receipt ? (
+              <button className="composer-discard" type="button" onClick={discardRequest}>
+                Discard request
+              </button>
+            ) : null}
           </div>
         </div>
 
@@ -557,6 +744,7 @@ export default function CallerRequest() {
                 ...items,
                 {
                   role: 'ASSISTANT',
+                  at: stamp(),
                   text: `Call ended · archive ${closed.coverage.state} · ${recapped.lines.length} turn(s) kept`
                 }
               ]);
@@ -565,10 +753,27 @@ export default function CallerRequest() {
           />
         ) : null}
       </div>
-
-      <BuildFooter />
     </div>
   );
 }
 
-// CallerMedia fetches the authorised media for one saved request and plays the caller's own audio.
+// One chat bubble: white for the desk, light green for the caller, tag on top and a time bottom-right.
+function Bubble({ role, text, at }) {
+  const caller = role === 'CALLER';
+  return (
+    <div className={caller ? 'bubble bubble-caller' : 'bubble bubble-assistant'}>
+      <span className="bubble-tag">{caller ? 'You' : 'Hospital desk · AI'}</span>
+      <span className="bubble-text">{text}</span>
+      <span className="bubble-time">{formatTime(at)}</span>
+    </div>
+  );
+}
+
+function formatTime(value) {
+  const date = value ? new Date(value) : new Date();
+  let hours = date.getHours();
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  const suffix = hours >= 12 ? 'pm' : 'am';
+  hours = hours % 12 || 12;
+  return `${String(hours).padStart(2, '0')}:${minutes} ${suffix}`;
+}

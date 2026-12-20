@@ -12,7 +12,10 @@ import {
   Pencil,
   Plus,
   PowerOff,
+  Play,
   QrCode,
+  RefreshCw,
+  Save,
   Search,
   Settings2,
   Trash2,
@@ -61,6 +64,8 @@ export default function AdminSettings() {
   const [routingDraft, setRoutingDraft] = useState({});
   const [qrDialog, setQrDialog] = useState(null);
   const [editLocation, setEditLocation] = useState(null);
+  const [slaDialogOpen, setSlaDialogOpen] = useState(false);
+  const [recDraft, setRecDraft] = useState(emptyRecordingDraft());
   const [policy, setPolicy] = useState(null);
   const [policyAudit, setPolicyAudit] = useState([]);
   const [cleanup, setCleanup] = useState(null);
@@ -104,6 +109,7 @@ export default function AdminSettings() {
         api.cleanupPreview()
       ]);
       setPolicy(policyResult.policy || null);
+      setRecDraft(recordingDraftFrom(policyResult.policy));
       setPolicyAudit(policyResult.audit || []);
       setCallerPolicy(callerResult.policy || null);
       setIdleHours(String(callerResult.policy?.idle_timeout_hours ?? ''));
@@ -212,6 +218,71 @@ export default function AdminSettings() {
         `${result.service.display_name} now routes to ${result.service.team_label} (needs ${result.service.required_skill}). Waiting unowned work picks this up on its next attempt.`
       );
       setRoutingDraft({ ...routingDraft, [service.service_id]: undefined });
+      await load();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveRecording = async (event) => {
+    event.preventDefault();
+    if (!policy) return;
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      const result = await api.updateRecordingPolicy({
+        policy_mode: recDraft.policy_mode,
+        policy_reference: recDraft.policy_reference,
+        recording_notice: recDraft.recording_notice,
+        retention_days: recDraft.retention_days === '' ? null : Number(recDraft.retention_days),
+        orphan_hours: recDraft.orphan_hours === '' ? null : Number(recDraft.orphan_hours),
+        cleanup_enabled: recDraft.cleanup_enabled,
+        urgent_help_label: recDraft.urgent_help_label,
+        urgent_help_phone: recDraft.urgent_help_phone,
+        expected_version: policy.version
+      });
+      setPolicy(result.policy);
+      setRecDraft(recordingDraftFrom(result.policy));
+      setMessage('Recording policy saved as a new version with an audit row.');
+      await load();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const runCleanupPreview = async () => {
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      const result = await api.runCleanup();
+      setCleanup(result.preview);
+      setMessage(result.preview.notice);
+      await load();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveCallerSession = async () => {
+    if (!callerPolicy) return;
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      const result = await api.updateCallerSessionPolicy({
+        idle_timeout_hours: Number(idleHours),
+        expected_version: callerPolicy.version
+      });
+      setCallerPolicy(result.policy);
+      setMessage('Caller session policy updated with a new version and an audit row.');
       await load();
     } catch (err) {
       setError(err.message);
@@ -586,94 +657,286 @@ export default function AdminSettings() {
       ) : null}
 
       {tab === 'response' ? (
-        <section className="section">
-          <div className="section-head">
-            <span>
-              <CalendarClock size={17} />
-              SLA policies
-            </span>
-            <span className="muted">{slaPolicies.length} versions</span>
+        <>
+          <div className="admin-tab-head">
+            <div className="stack">
+              <p className="eyebrow">P5 · SLA Configuration</p>
+              <h3 className="m-0 text-[19px] font-semibold">Response and resolution policies</h3>
+              <p className="page-lede">
+                No hospital timing is assumed. Demo policies are visibly synthetic; live use requires hospital-approved
+                targets and escalation rules.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button variant="secondary" type="button" onClick={load} disabled={busy}>
+                <RefreshCw size={15} />
+                Refresh
+              </Button>
+              <Button type="button" onClick={() => setSlaDialogOpen(true)}>
+                <Plus size={15} />
+                Add policy version
+              </Button>
+            </div>
           </div>
-          <p className="muted m-0">
-            Every version is synthetic demo data. A hospital-approved threshold still has to come from the owner; this editor
-            only stores and versions what the desk configures, and the dashboard reads the active version per service and
-            urgency.
-          </p>
-          <ul className="ticket-list">
-            {slaPolicies.map((entry) => (
-              <li key={entry.policy_id}>
-                <div>
-                  <strong>
-                    {entry.service_code} · {entry.urgency}
-                  </strong>
+
+          {slaPolicies.length === 0 ? (
+            <p className="px-4 text-body text-muted-foreground">
+              No policy is configured. Requests will have no SLA clock until an administrator adds one.
+            </p>
+          ) : (
+            <div className="sla-grid">
+              {slaPolicies.map((entry) => (
+                <article key={entry.policy_id} className="sla-card">
+                  <div className="flex items-start justify-between gap-2">
+                    <strong>
+                      {entry.service_code} · {entry.urgency}
+                    </strong>
+                    <Badge variant={entry.active ? 'active' : 'routine'}>{entry.active ? 'Active' : 'Superseded'}</Badge>
+                  </div>
                   <p className="muted m-0">
                     version {entry.policy_version} · respond {entry.response_minutes} min · resolve{' '}
-                    {entry.resolution_minutes} min · {entry.active ? 'active' : 'superseded'}
+                    {entry.resolution_minutes} min
                     {entry.demo_only ? ' · synthetic' : ''}
                     {entry.pause_resolution_when_all_work_on_hold ? ' · pauses on all-on-hold' : ''}
                   </p>
-                </div>
-              </li>
-            ))}
-            {slaPolicies.length === 0 ? <li className="muted">No SLA policy version exists for this site yet.</li> : null}
-          </ul>
+                </article>
+              ))}
+            </div>
+          )}
+        </>
+      ) : null}
 
-          <div className="intake-grid">
-            <label className="field">
-              <span>Service</span>
-              <Select
-                value={slaDraft.service_code}
-                onChange={(event) => setSlaDraft({ ...slaDraft, service_code: event.target.value })}
-              >
-                {routeServices.map((service) => (
-                  <option key={service.service_code} value={service.service_code}>
-                    {service.display_name}
-                  </option>
-                ))}
-              </Select>
-            </label>
-            <label className="field">
-              <span>Urgency</span>
-              <Select
-                value={slaDraft.urgency}
-                onChange={(event) => setSlaDraft({ ...slaDraft, urgency: event.target.value })}
-              >
-                <option value="ROUTINE">Routine</option>
-                <option value="URGENT">Urgent</option>
-                <option value="POSSIBLE_HAZARD">Possible hazard</option>
-              </Select>
-            </label>
-            <label className="field">
-              <span>Response minutes</span>
-              <Input
-                value={slaDraft.response_minutes}
-                onChange={(event) => setSlaDraft({ ...slaDraft, response_minutes: Number(event.target.value) })}
-              />
-            </label>
-            <label className="field">
-              <span>Resolution minutes</span>
-              <Input
-                value={slaDraft.resolution_minutes}
-                onChange={(event) => setSlaDraft({ ...slaDraft, resolution_minutes: Number(event.target.value) })}
-              />
-            </label>
-            <label className="field">
-              <span>Escalation role (optional)</span>
-              <Input
-                value={slaDraft.escalation_role}
-                onChange={(event) => setSlaDraft({ ...slaDraft, escalation_role: event.target.value })}
-              />
-            </label>
+      {tab === 'recording' ? (
+        <>
+          <div className="admin-tab-head">
+            <div className="stack">
+              <h3 className="m-0 text-[19px] font-semibold">Recording and privacy</h3>
+              <p className="page-lede">
+                Configure recording notice, retention and private-audio controls for this hospital.
+              </p>
+            </div>
+            <Button variant="secondary" type="button" onClick={load} disabled={busy}>
+              <RefreshCw size={15} />
+              Refresh policy
+            </Button>
           </div>
-          <Button
-            type="button"
-            disabled={busy}
-            onClick={async () => {
+
+          <div className="recording-grid">
+            <form className="section" onSubmit={saveRecording}>
+              <p className="muted m-0">
+                Saved policy: {policy?.policy_mode ?? 'UNCONFIGURED'} · version {policy?.version ?? 0}. No retention duration
+                or approval is supplied automatically.
+              </p>
+              <div className="form-grid">
+                <label className="field">
+                  <span className="text-foreground">Policy status</span>
+                  <Select
+                    value={recDraft.policy_mode}
+                    onChange={(event) => setRecDraft({ ...recDraft, policy_mode: event.target.value })}
+                  >
+                    <option value="UNCONFIGURED">Not configured</option>
+                    <option value="SYNTHETIC">Synthetic demo only</option>
+                  </Select>
+                </label>
+                <label className="field">
+                  <span className="text-foreground">Approval or policy reference</span>
+                  <Input
+                    value={recDraft.policy_reference}
+                    onChange={(event) => setRecDraft({ ...recDraft, policy_reference: event.target.value })}
+                  />
+                </label>
+                <label className="field field-grow">
+                  <span className="text-foreground">Caller recording notice</span>
+                  <Textarea
+                    rows={3}
+                    value={recDraft.recording_notice}
+                    onChange={(event) => setRecDraft({ ...recDraft, recording_notice: event.target.value })}
+                  />
+                </label>
+                <label className="field">
+                  <span className="text-foreground">Audio age limit for completed requests (days)</span>
+                  <Input
+                    type="number"
+                    min="1"
+                    placeholder="Not configured"
+                    value={recDraft.retention_days}
+                    onChange={(event) => setRecDraft({ ...recDraft, retention_days: event.target.value })}
+                  />
+                </label>
+                <label className="field">
+                  <span className="text-foreground">Unsubmitted orphan audio retention (hours)</span>
+                  <Input
+                    type="number"
+                    min="1"
+                    placeholder="Not configured"
+                    value={recDraft.orphan_hours}
+                    onChange={(event) => setRecDraft({ ...recDraft, orphan_hours: event.target.value })}
+                  />
+                </label>
+              </div>
+
+              <label className="check-field">
+                <input
+                  type="checkbox"
+                  checked={recDraft.cleanup_enabled}
+                  onChange={(event) => setRecDraft({ ...recDraft, cleanup_enabled: event.target.checked })}
+                />
+                Enable scheduled cleanup using this saved policy
+              </label>
+              <label className="check-field">
+                <input type="checkbox" defaultChecked={false} />
+                Include recordings created before this policy was first saved
+              </label>
+              <p className="muted m-0">
+                Age is measured from capture/upload. In-use recordings and legal holds are protected. Cleanup processes at
+                most 100 objects per run. Failed storage deletions remain pending for retry. Leaving cleanup off prevents
+                scheduled deletion.
+              </p>
+
+              <div className="form-grid">
+                <label className="field">
+                  <span className="text-foreground">Approved urgent-help button label</span>
+                  <Input
+                    value={recDraft.urgent_help_label}
+                    onChange={(event) => setRecDraft({ ...recDraft, urgent_help_label: event.target.value })}
+                  />
+                </label>
+                <label className="field">
+                  <span className="text-foreground">Approved urgent-help phone number</span>
+                  <Input
+                    placeholder="Not configured"
+                    value={recDraft.urgent_help_phone}
+                    onChange={(event) => setRecDraft({ ...recDraft, urgent_help_phone: event.target.value })}
+                  />
+                </label>
+              </div>
+              <p className="muted m-0">
+                A human-help contact is shown only with a recorded hospital-approved policy. The app does not supply a
+                hospital phone number.
+              </p>
+
+              <label className="field">
+                <span className="text-foreground">Reason for policy change</span>
+                <Textarea
+                  rows={2}
+                  value={recDraft.reason}
+                  onChange={(event) => setRecDraft({ ...recDraft, reason: event.target.value })}
+                />
+              </label>
+
+              <div className="toolbar-row">
+                <Button type="submit" disabled={busy || !policy}>
+                  <Save size={15} />
+                  Save policy
+                </Button>
+                <Button
+                  variant="secondary"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setRecDraft(recordingDraftFrom(policy))}
+                >
+                  Discard edits
+                </Button>
+              </div>
+            </form>
+
+            <div className="stack">
+              <section className="section">
+                <h4 className="m-0 text-[15px] font-semibold">Review eligible cleanup</h4>
+                <p className="muted m-0">
+                  Preview uses the saved policy and performs no deletion. Changed settings must be saved first.
+                </p>
+                <Button variant="secondary" type="button" disabled={busy} onClick={runCleanupPreview}>
+                  Preview cleanup
+                </Button>
+                {cleanup ? (
+                  <p className="notice m-0">
+                    {cleanup.deletable} deletable · {cleanup.pending_objects} pending · {cleanup.held_objects} under legal
+                    hold · {cleanup.orphan_objects} orphan upload(s). {cleanup.notice}
+                  </p>
+                ) : null}
+              </section>
+
+              <section className="section">
+                <h4 className="m-0 text-[15px] font-semibold">Recording access and policy history</h4>
+                {policyAudit.length === 0 ? (
+                  <p className="muted m-0">No policy or playback event recorded yet.</p>
+                ) : (
+                  <ul className="audit-list">
+                    {policyAudit.slice(0, 12).map((entry, index) => (
+                      <li key={index}>
+                        <strong>
+                          {entry.object_type} · {entry.action}
+                        </strong>
+                        <span className="muted block">
+                          {new Date(entry.created_at).toLocaleString()}
+                          {entry.reason ? ` · ${entry.reason}` : ''}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </div>
+          </div>
+        </>
+      ) : null}
+
+      {tab === 'caller' ? (
+        <section className="section max-w-[760px]">
+          <h3 className="m-0 text-[19px] font-semibold">Caller sessions</h3>
+          <p className="muted m-0">
+            Keep callers connected while they use the hospital chat. Requests stay in the same session as access renews.
+          </p>
+          {callerPolicy ? (
+            <>
+              <label className="field max-w-[320px]">
+                <span className="font-semibold text-foreground">Expire after inactivity (hours)</span>
+                <Input
+                  value={idleHours}
+                  onChange={(event) => setIdleHours(event.target.value)}
+                  placeholder="Hours (1-720)"
+                  aria-label="Idle timeout hours"
+                />
+              </label>
+              <p className="muted m-0">
+                Default: 24 hours (1 day). Choose 1-720 hours. Typing, tapping, scrolling and active voice renew access.
+                Automatic status checks do not.
+              </p>
+              <p className="muted m-0">
+                Changes apply to current valid and new sessions. A shorter period may end idle sessions immediately.
+                Expired or revoked access requires the hospital QR again.
+              </p>
+              <div className="toolbar-row">
+                <Button type="button" disabled={busy || !idleHours} onClick={saveCallerSession}>
+                  Save session settings
+                </Button>
+                <Button variant="secondary" type="button" disabled={busy} onClick={load}>
+                  Reload saved settings
+                </Button>
+              </div>
+            </>
+          ) : (
+            <p className="muted m-0">No caller session policy row exists yet.</p>
+          )}
+        </section>
+      ) : null}
+
+      {slaDialogOpen ? (
+        <Modal
+          title="Add policy version"
+          description="A new version becomes active for this service and urgency; the previous one is superseded."
+          onClose={() => setSlaDialogOpen(false)}
+        >
+          <form
+            onSubmit={async (event) => {
+              event.preventDefault();
               setBusy(true);
               setError('');
               try {
                 await api.createSlaPolicy(slaDraft);
                 setMessage('A new SLA policy version is active and the previous one is superseded.');
+                setSlaDialogOpen(false);
                 await load();
               } catch (err) {
                 setError(err.message);
@@ -682,164 +945,69 @@ export default function AdminSettings() {
               }
             }}
           >
-            Add policy version
-          </Button>
-        </section>
-      ) : null}
-
-      {tab === 'recording' ? (
-        <section className="section">
-          <div className="section-head">
-            <span>
-              <Mic size={17} />
-              Recording and retention policy
-            </span>
-            {policy ? <Badge variant={policy.cleanup_enabled ? 'pending' : 'routine'}>{policy.policy_mode}</Badge> : null}
-          </div>
-          {policy ? (
-            <>
-              <p className="muted m-0">
-                Mode {policy.policy_mode} · version {policy.version} · cleanup{' '}
-                {policy.cleanup_enabled ? 'enabled' : 'disabled'} · retention {policy.retention_days ?? 'unset'} day(s) ·
-                orphan {policy.orphan_hours ?? 'unset'} hour(s)
-              </p>
-              <p className="muted m-0">{policy.recording_notice || 'No recording notice is configured yet.'}</p>
-              <div className="toolbar-row">
-                <Button
-                  type="button"
-                  disabled={busy}
-                  onClick={async () => {
-                    setBusy(true);
-                    setError('');
-                    try {
-                      const result = await api.updateRecordingPolicy({
-                        policy_mode: 'SYNTHETIC',
-                        recording_notice:
-                          'Synthetic demo notice: caller audio stays on this machine and is kept for 7 days.',
-                        retention_days: 7,
-                        cleanup_enabled: false,
-                        expected_version: policy.version
-                      });
-                      setPolicy(result.policy);
-                      setMessage('Recording policy updated. Cleanup stays off until an approved notice and window exist.');
-                      await load();
-                    } catch (err) {
-                      setError(err.message);
-                    } finally {
-                      setBusy(false);
-                    }
-                  }}
-                >
-                  Save synthetic notice
-                </Button>
-                <Button
-                  variant="secondary"
-                  type="button"
-                  disabled={busy}
-                  onClick={async () => {
-                    setBusy(true);
-                    setError('');
-                    try {
-                      const result = await api.runCleanup();
-                      setCleanup(result.preview);
-                      setMessage(result.preview.notice);
-                      await load();
-                    } catch (err) {
-                      setError(err.message);
-                    } finally {
-                      setBusy(false);
-                    }
-                  }}
-                >
-                  Run cleanup
-                </Button>
+            <div className="modal-body">
+              <div className="form-grid">
+                <label className="field">
+                  <span className="text-foreground">Service</span>
+                  <Select
+                    value={slaDraft.service_code}
+                    onChange={(event) => setSlaDraft({ ...slaDraft, service_code: event.target.value })}
+                  >
+                    {routeServices.map((service) => (
+                      <option key={service.service_code} value={service.service_code}>
+                        {service.display_name}
+                      </option>
+                    ))}
+                  </Select>
+                </label>
+                <label className="field">
+                  <span className="text-foreground">Urgency</span>
+                  <Select
+                    value={slaDraft.urgency}
+                    onChange={(event) => setSlaDraft({ ...slaDraft, urgency: event.target.value })}
+                  >
+                    <option value="ROUTINE">Routine</option>
+                    <option value="URGENT">Urgent</option>
+                    <option value="POSSIBLE_HAZARD">Possible hazard</option>
+                  </Select>
+                </label>
+                <label className="field">
+                  <span className="text-foreground">Response minutes</span>
+                  <Input
+                    type="number"
+                    min="1"
+                    value={slaDraft.response_minutes}
+                    onChange={(event) => setSlaDraft({ ...slaDraft, response_minutes: Number(event.target.value) })}
+                  />
+                </label>
+                <label className="field">
+                  <span className="text-foreground">Resolution minutes</span>
+                  <Input
+                    type="number"
+                    min="1"
+                    value={slaDraft.resolution_minutes}
+                    onChange={(event) => setSlaDraft({ ...slaDraft, resolution_minutes: Number(event.target.value) })}
+                  />
+                </label>
+                <label className="field field-grow">
+                  <span className="text-foreground">Escalation role (optional)</span>
+                  <Input
+                    value={slaDraft.escalation_role}
+                    onChange={(event) => setSlaDraft({ ...slaDraft, escalation_role: event.target.value })}
+                  />
+                </label>
               </div>
-            </>
-          ) : (
-            <p className="muted m-0">No recording policy row exists for this site yet.</p>
-          )}
-
-          {cleanup ? (
-            <p className="notice m-0">
-              Cleanup preview: {cleanup.deletable} deletable · {cleanup.pending_objects} pending · {cleanup.held_objects} under
-              legal hold · {cleanup.orphan_objects} orphan upload(s). {cleanup.notice}
-            </p>
-          ) : null}
-
-          {policyAudit.length ? (
-            <details>
-              <summary className="disclosure">
-                <Info size={15} />
-                Policy and media audit ({policyAudit.length})
-              </summary>
-              <div className="disclosure-panel mt-3">
-                <ul className="timeline m-0">
-                  {policyAudit.map((entry, index) => (
-                    <li key={index}>
-                      <span className="mono">{new Date(entry.created_at).toLocaleString()}</span> {entry.object_type} ·{' '}
-                      {entry.action}
-                      {entry.reason ? ` · ${entry.reason}` : ''}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </details>
-          ) : null}
-        </section>
-      ) : null}
-
-      {tab === 'caller' ? (
-        <section className="section">
-          <div className="section-head">
-            <span>
-              <Fingerprint size={17} />
-              Caller session policy
-            </span>
-            {callerPolicy ? <span className="muted">Version {callerPolicy.version}</span> : null}
-          </div>
-          {callerPolicy ? (
-            <>
-              <p className="muted m-0">
-                An idle caller session expires after {callerPolicy.idle_timeout_hours} hour(s). Activity renews it;
-                unattended polling never does.
-              </p>
-              <div className="toolbar-row">
-                <Input
-                  className="max-w-[180px]"
-                  value={idleHours}
-                  onChange={(event) => setIdleHours(event.target.value)}
-                  placeholder="Hours (1-720)"
-                  aria-label="Idle timeout hours"
-                />
-                <Button
-                  type="button"
-                  disabled={busy || !idleHours}
-                  onClick={async () => {
-                    setBusy(true);
-                    setError('');
-                    try {
-                      const result = await api.updateCallerSessionPolicy({
-                        idle_timeout_hours: Number(idleHours),
-                        expected_version: callerPolicy.version
-                      });
-                      setCallerPolicy(result.policy);
-                      setMessage('Caller session policy updated with a new version and an audit row.');
-                      await load();
-                    } catch (err) {
-                      setError(err.message);
-                    } finally {
-                      setBusy(false);
-                    }
-                  }}
-                >
-                  Save caller session policy
-                </Button>
-              </div>
-            </>
-          ) : (
-            <p className="muted m-0">No caller session policy row exists yet.</p>
-          )}
-        </section>
+            </div>
+            <ModalActions>
+              <Button variant="secondary" type="button" onClick={() => setSlaDialogOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={busy}>
+                Add policy version
+              </Button>
+            </ModalActions>
+          </form>
+        </Modal>
       ) : null}
 
       {editLocation ? (
@@ -873,7 +1041,7 @@ export default function AdminSettings() {
 
       {qrDialog ? (
         <Modal title={qrDialog.location_label} description="A fresh token was issued for this location. The raw link is shown once here; only its hash is stored, and revoking the binding ends access." onClose={() => setQrDialog(null)} className="qr-modal">
-          <div className="modal-body items-center text-center"><div className="qr-canvas"><QRCodeSVG value={`${qrDialog.browser_base}${qrDialog.caller_path}`} size={188} /></div><p className="mono wrap m-0 text-secondary">{qrDialog.browser_base}{qrDialog.caller_path}</p></div>          <ModalActions><Button variant="secondary" type="button" onClick={() => navigator.clipboard?.writeText(`${qrDialog.browser_base}${qrDialog.caller_path}`)}>Copy link</Button><Button variant="secondary" type="button" onClick={() => window.open(`${qrDialog.browser_base}${qrDialog.caller_path}`, '_blank', 'noopener')}>Open caller page</Button><Button type="button" onClick={() => setQrDialog(null)}>Done</Button></ModalActions>
+          <div className="modal-body items-center text-center"><div className="qr-canvas"><QRCodeSVG value={`${qrDialog.browser_base}${qrDialog.caller_path}`} size={188} /></div><p className="mono wrap m-0 text-caption">{qrDialog.browser_base}{qrDialog.caller_path}</p></div>          <ModalActions><Button variant="secondary" type="button" onClick={() => navigator.clipboard?.writeText(`${qrDialog.browser_base}${qrDialog.caller_path}`)}>Copy link</Button><Button variant="secondary" type="button" onClick={() => window.open(`${qrDialog.browser_base}${qrDialog.caller_path}`, '_blank', 'noopener')}>Open caller page</Button><Button type="button" onClick={() => setQrDialog(null)}>Done</Button></ModalActions>
         </Modal>
       ) : null}
     </AppShell>
@@ -926,4 +1094,32 @@ function ItemEditor({ value, busy, onClose, onSave }) {
   const [form, setForm] = useState({ item_id: value.item_id || '', service_id: value.service_id || '', item_code: value.item_code || '', display_name: value.display_name || '', aliasesText: (value.aliases || []).join(', '), unitsText: (value.allowed_units || []).join(', '), active: value.active !== false, version: value.version || 1 });
   const set = (key, val) => setForm((current) => ({ ...current, [key]: val }));
   return <Modal title={form.item_id ? 'Edit catalog item' : 'Add catalog item'} description={`Item vocabulary for ${value.service_name || 'this service'}.`} onClose={onClose}><form onSubmit={(e) => { e.preventDefault(); onSave({ ...form, aliases: form.aliasesText.split(',').map((v) => v.trim()).filter(Boolean), allowed_units: form.unitsText.split(',').map((v) => v.trim()).filter(Boolean), expected_version: form.version }); }}><div className="modal-body"><div className="form-grid"><label className="field"><span>Item code</span><Input value={form.item_code} onChange={(e) => set('item_code', e.target.value)} required /></label><label className="field"><span>Display name</span><Input value={form.display_name} onChange={(e) => set('display_name', e.target.value)} required /></label><label className="field field-grow"><span>Aliases</span><Input value={form.aliasesText} onChange={(e) => set('aliasesText', e.target.value)} /></label><label className="field field-grow"><span>Allowed units</span><Input value={form.unitsText} onChange={(e) => set('unitsText', e.target.value)} placeholder="piece, pieces, unit" /></label></div></div><ModalActions><Button variant="secondary" type="button" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy || !form.item_code || !form.display_name || !form.unitsText}>Save item</Button></ModalActions></form></Modal>;
+}
+function emptyRecordingDraft() {
+  return {
+    policy_mode: 'UNCONFIGURED',
+    policy_reference: '',
+    recording_notice: '',
+    retention_days: '',
+    orphan_hours: '',
+    cleanup_enabled: false,
+    urgent_help_label: '',
+    urgent_help_phone: '',
+    reason: ''
+  };
+}
+
+function recordingDraftFrom(policy) {
+  if (!policy) return emptyRecordingDraft();
+  return {
+    policy_mode: policy.policy_mode || 'UNCONFIGURED',
+    policy_reference: policy.policy_reference || '',
+    recording_notice: policy.recording_notice || '',
+    retention_days: policy.retention_days == null ? '' : String(policy.retention_days),
+    orphan_hours: policy.orphan_hours == null ? '' : String(policy.orphan_hours),
+    cleanup_enabled: Boolean(policy.cleanup_enabled),
+    urgent_help_label: policy.urgent_help_label || '',
+    urgent_help_phone: policy.urgent_help_phone || '',
+    reason: ''
+  };
 }

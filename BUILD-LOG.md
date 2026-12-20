@@ -763,3 +763,90 @@ the reference screens in `.private-visual-reference/`.
 1. Rebuild the workspace selector, staff sign-in and notification panel to their reference states.
 2. Record visual-parity screenshots at 390/768/1440 as evidence for the design gates.
 3. Wire Sarvam behind the existing capability check when the operator supplies a key.
+
+## UI/UX reference pass - caller band, recap, runner, requests, admin, entry and login
+
+**Date:** 2026-12-20
+**Scope:** screen-by-screen layout correction against `.private-visual-reference/` after the owner reported the caller
+band and the recap message layout were badly copied. Layout, colour, spacing and flow were re-measured from the
+reference PNGs pixel by pixel (System.Drawing GetPixel scans) and rebuilt.
+
+### What changed
+
+- **Caller chat rebuilt to the reference geometry.**
+  - Desktop: 920px card on a 133px green band (#168C72) over the #E3E9E5 page, top strip #EDEDE7, card 56px from the
+    top, chrome 100px, strip 50px, canvas 652px at 1440x1024, composer 110px.
+  - Mobile (<=640px): band, page tint, radius and shadow removed; the sheet is edge-to-edge under the strip (chrome
+    76px, strip 44px) and fills the viewport so the composer sits at the bottom, exactly like `chat-ready.png`.
+  - Chrome: 46/36px avatar, 20/17px title (no wrap), pin + location, 11px site line, compact borderless language
+    select with chevron (82px on mobile) and sound button.
+  - Strip: "Your requests:" + white count pill, right side "N active · N total" + chevron.
+  - Bubbles: tag ("Hospital desk · AI" / "You"), 15px text (semibold for the desk), bottom-right time.
+  - Recap card: white, 3px green left accent, fit-content up to 430px, 17px bold headline (`Towel x 2` or
+    `Towel x Quantity needed`), urgency pill, Service/Location/Item rows, media lines, Review and confirm action,
+    helper line and time.
+  - Saved card: #EEF9EB tinted card, check heading "Request saved", icon rows (Request / Location / Request number),
+    divider, "View request" link, time. The duplicate "Request saved. #..." text bubble was removed; the draft is
+    cleared after save so a new message starts a fresh request.
+  - Call pill lives inside the canvas with 84px chat bottom padding, so it never overlaps a message.
+  - Composer: disclosure line, status line ("Your request was saved and added to the hospital queue." / blocking
+    question), paperclip, rounded input without the heavy focus ring (green 2px halo), mic then send.
+  - Recording and review cards rebuilt from `voice-recording-active/review`: green card with blue mic circle,
+    "Recording your message", timer + live waveform, blue Stop, close; review card with blue play, progress bar
+    "0:00 / 0:01 Audio saved", replay and delete. Recognised words flow into the composer input and the send button
+    submits the recording.
+- **Runner console rebuilt** from `task-assigned-actions` / `task-in_progress-actions`: "Next task" / "In progress"
+  headings above full cards; Request # + status badge; facts with icons; "Media & context" box; divider; Start task /
+  Mark resolved; More actions disclosure with the required-reason field and Unable to serve; Assigned timestamp;
+  folds for On hold and Completed; footer "Updates automatically every 15 seconds." only (checkbox removed).
+- **Requests workspace**: mobile order now matches the reference (view switcher + New first, then the pill track,
+  then search + Filters); priority moved into the Filters panel on mobile; Kanban truncation fixed; no horizontal
+  overflow (scrollWidth 390 = innerWidth 390).
+- **Request detail**: section headings sit above their bordered cards (Assignment, Media & context), Timing & policy
+  is a bordered disclosure row, Original message is a collapsed row with +, Staff notes heading with count pill and
+  Add note button outside the list.
+- **Admin tabs**: Response policies (eyebrow P5 · SLA Configuration, heading, Refresh + Add policy version opening a
+  dialog, version cards), Recording policy (two-column form wired to the real policy fields: status, approval
+  reference, notice, retention days, orphan hours, cleanup checkbox, urgent-help label/phone, reason, Save/Discard;
+  right column Review cleanup + audit history), Caller sessions (single 760px card, bold label, helper paragraphs,
+  Save session settings / Reload saved settings).
+- **Demo entry**: workflow list indented, runner picker shows the department (LINEN/BIOHAZARD...), "Recent demo
+  requests" now lists real recent requests with "Open assigned runner" buttons and "Show all N"; the demo API gained
+  `recent` / `recent_total` and runner `department`.
+- **Login**: bold dark field labels, build footer removed to match the reference card, label styling matches.
+- **Global typography bug fixed:** Tailwind emitted `.text-secondary` twice - as the 12px font-size token and as the
+  colour `hsl(var(--secondary))` (near-white), so every caption using `text-secondary text-muted-foreground` rendered
+  almost invisible (sidebar role text, "Request #", eyebrows, muted spans). The size token is renamed `caption`
+  everywhere; `text-caption` is 12px with no colour side effect.
+- **Sidebar/notification badges**: small blue rounded square on the Requests icon (like the reference "18") and the
+  bell badge radius set to match; header role label title-cased ("Operator", "Runner").
+- **Reference colours** updated in the Tailwind caller palette to the sampled values (#168c72 band, #f0f2f5 chrome,
+  #e8f3ed strip, #e3e9e5 surface, #087f68 accent, #d3eee3 avatar).
+
+### Evidence (commands actually run)
+
+| Check | Command | Result |
+|---|---|---|
+| Build | `npm run build` | green; CSS 82.4 kB, JS 397.6 kB |
+| Visual sweep | `node scripts/visual-check.mjs` | 13/13 PASS (role entry, password toggle, requests, sidebar rail, 390/768 overflow on four pages) |
+| Interaction sweep | `node scripts/interaction-check.mjs` | 9/9 PASS (library dialog, camera state, clarification, fixed-room save, call archive, runner start/resolve, mobile overflow) |
+| Reference captures | `node scripts/ux-compare.mjs` | 30 desktop/mobile captures in `.local/ux-compare/` for caller, entry, login, requests, dashboard, ticket, manual, admin tabs, catalog, runner |
+| Backend | `go build ./...`, `go vet ./...`, `go test ./... -count=1` | all packages ok |
+| Pixel measurements | `System.Drawing` scans of caller-saved-1440 / chat-ready mobile | band 0-32 strip, 32-165 band, card x 260-1180, chrome 56-156, strip 156-206, canvas 206-858, composer 858-976; mobile card starts at 30 with no band |
+
+### Deliberate differences
+
+1. The language select keeps "Automatic" as its default label (the reference's demo showed "English / EN"); the
+   automatic option is the honest default for this build because a detection provider is not configured.
+2. The caller status line repeats the blocking question above the input (present in the reference
+   clarification-question mobile capture).
+3. The recording review card relies on the browser's recognised words flowing into the composer; when the browser
+   has no recognition API the caller types the words, and the result is labelled the same way.
+4. Mobile caller `<640px` hides the green band per the reference mobile captures; the desktop band remains 133px.
+
+### Limitations
+
+- Visual verification is Chromium at 390/768/1440 against the desktop and mobile 2026-12-08/09 reference states; the
+  tablet captures and the 2026-12-09 catalog editing dialog screens were checked by layout, not diffed pixel-perfect.
+- Dark mode, reduced-motion, screen-reader passes and physical device captures remain PENDING.
+- Sarvam speech (STT/TTS) is still not wired; recordings stay labelled text-only.

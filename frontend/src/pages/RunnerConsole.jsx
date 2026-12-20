@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Check, ChevronDown, ChevronRight, Clock3, ListChecks, MapPin, Package, PauseCircle, RefreshCw } from 'lucide-react';
+import { ChevronDown, ChevronRight, Clock3, MapPin, Package, RefreshCw } from 'lucide-react';
 import AppShell from '../shell/AppShell.jsx';
 import { api } from '../lib/api.js';
 import { Badge, Button, Textarea } from '../components/ui/index.js';
 import { statusBadgeVariant } from '../lib/ui.js';
 import { DeskMediaPanel } from '../shell/MediaPanel.jsx';
 
-/* U13 runner console, rebuilt from 05-runner/pages/desktop.
+/* U13 runner console, measured from 05-runner/demo-only: task-assigned-actions, task-in_progress-actions,
+ * held-task and completed-history.
  *
- * The reference screen is a queue, not a table: an eyebrow, the task count beside the title, one summary strip
- * of counts, the open work first, then collapsed On hold and Completed folds, and a note that the page refreshes
- * on its own. Start only advances the queue head and every mutation carries an audited reason.
+ * The open work is a titled section ("In progress", "Next task") with full task cards: request number and
+ * status badge, title, Location/Service/Queue facts, a Media and context box, then the action that is legal
+ * for the state. On hold and Completed stay as folds, and the footer says only that the page auto-refreshes.
  */
 export default function RunnerConsole() {
   const [tasks, setTasks] = useState([]);
@@ -18,7 +19,6 @@ export default function RunnerConsole() {
   const [notes, setNotes] = useState({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [autoRefresh, setAutoRefresh] = useState(true);
 
   const load = useCallback(async () => {
     try {
@@ -35,12 +35,10 @@ export default function RunnerConsole() {
     load();
   }, [load]);
 
-  // The reference states that the queue updates on its own; it does, every fifteen seconds.
   useEffect(() => {
-    if (!autoRefresh) return undefined;
     const timer = window.setInterval(load, 15000);
     return () => window.clearInterval(timer);
-  }, [autoRefresh, load]);
+  }, [load]);
 
   const act = async (taskId, action) => {
     setBusy(true);
@@ -61,6 +59,10 @@ export default function RunnerConsole() {
   const inProgress = tasks.filter((task) => task.assignment_state === 'IN_PROGRESS');
   const queued = tasks.filter((task) => task.assignment_state !== 'IN_PROGRESS' && task.assignment_state !== 'ON_HOLD');
   const onHold = tasks.filter((task) => task.assignment_state === 'ON_HOLD');
+  const nextTask = queued[0];
+  const restQueued = queued.slice(1);
+
+  const setNoteFor = (taskId, value) => setNotes((current) => ({ ...current, [taskId]: value }));
 
   return (
     <AppShell title="My tasks">
@@ -93,157 +95,270 @@ export default function RunnerConsole() {
       </div>
 
       {tasks.length === 0 ? (
-        <section className="section items-center text-center">
-          <ListChecks size={28} className="text-muted-foreground" />
-          <h3 className="m-0 text-h3">Your queue is clear</h3>
+        <section className="runner-empty">
+          <h3 className="runner-section-title">Queue clear</h3>
           <p className="muted m-0">
-            Nothing is assigned to you right now. Work appears here as soon as the desk assigns it, and this page
-            refreshes on its own.
+            Nothing is assigned to you right now. Work appears here as soon as the desk assigns it.
           </p>
         </section>
       ) : null}
 
       {inProgress.length > 0 ? (
-        <TaskGroup
-          title={`In progress (${inProgress.length})`}
-          tasks={inProgress}
-          busy={busy}
-          note={notes}
-          setNote={setNotes}
-          act={act}
-          mode="active"
-          defaultOpen
-        />
+        <section className="runner-section">
+          <h3 className="runner-section-title">In progress</h3>
+          {inProgress.map((task) => (
+            <RunnerTaskCard
+              key={task.task_id}
+              task={task}
+              mode="active"
+              busy={busy}
+              note={notes[task.task_id] || ''}
+              setNote={(value) => setNoteFor(task.task_id, value)}
+              act={act}
+            />
+          ))}
+        </section>
       ) : null}
 
-      {queued.length > 0 ? (
-        <TaskGroup
-          title={`Queued (${queued.length})`}
-          tasks={queued}
-          busy={busy}
-          note={notes}
-          setNote={setNotes}
-          act={act}
-          mode="queued"
-          defaultOpen
-        />
+      {nextTask ? (
+        <section className="runner-section">
+          <h3 className="runner-section-title">Next task</h3>
+          <RunnerTaskCard
+            task={nextTask}
+            mode="queued"
+            busy={busy}
+            note={notes[nextTask.task_id] || ''}
+            setNote={(value) => setNoteFor(nextTask.task_id, value)}
+            act={act}
+          />
+        </section>
       ) : null}
 
-      <TaskGroup
-        title={`On hold (${onHold.length})`}
-        tasks={onHold}
-        busy={busy}
-          note={notes}
-          setNote={setNotes}
-        act={act}
-        mode="hold"
-      />
+      {restQueued.length > 0 ? (
+        <section className="runner-section">
+          <h3 className="runner-section-title">Queued</h3>
+          {restQueued.map((task) => (
+            <RunnerTaskCard
+              key={task.task_id}
+              task={task}
+              mode="queued"
+              busy={busy}
+              note={notes[task.task_id] || ''}
+              setNote={(value) => setNoteFor(task.task_id, value)}
+              act={act}
+            />
+          ))}
+        </section>
+      ) : null}
 
-      <TaskGroup
-        title={`Completed tasks (${completed.length})`}
-        tasks={completed}
-        busy={busy}
-          note={notes}
-          setNote={setNotes}
-        act={act}
-        mode="history"
-      />
+      <FoldGroup title={`On hold (${onHold.length})`}>
+        {onHold.length === 0 ? (
+          <p className="muted m-0">Nothing is on hold.</p>
+        ) : (
+          onHold.map((task) => (
+            <RunnerTaskCard
+              key={task.task_id}
+              task={task}
+              mode="hold"
+              busy={busy}
+              note={notes[task.task_id] || ''}
+              setNote={(value) => setNoteFor(task.task_id, value)}
+              act={act}
+            />
+          ))
+        )}
+      </FoldGroup>
 
-      <p className="muted m-0">
-        Updates automatically every 15 seconds. Start acknowledges the head of your queue; Resolve, Hold, Unable and
-        Stand down each keep their own audit entry and reason.
-      </p>
+      <FoldGroup title={`Completed tasks (${completed.length})`}>
+        {completed.length === 0 ? (
+          <p className="muted m-0">No completed task yet.</p>
+        ) : (
+          <ul className="runner-history">
+            {completed.map((task) => (
+              <li key={task.task_id}>
+                <div className="min-w-0">
+                  <span className="text-caption text-muted-foreground">Request #{task.request_number}</span>
+                  <strong className="block text-body">{task.summary}</strong>
+                  <span className="muted">
+                    {task.location_label || 'no location'} · {task.service_label || task.service_code}
+                  </span>
+                </div>
+                <div className="text-right">
+                  <Badge variant={statusBadgeVariant(task.assignment_state)}>
+                    {task.assignment_state?.replace(/_/g, ' ')}
+                  </Badge>
+                  <span className="muted block">
+                    {task.resolved_at
+                      ? `Closed ${new Date(task.resolved_at).toLocaleString()}`
+                      : `Ended ${new Date(task.assigned_at).toLocaleString()}`}
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </FoldGroup>
 
-      <label className="flex items-center gap-2 text-body text-muted-foreground">
-        <input
-          type="checkbox"
-          checked={autoRefresh}
-          onChange={(event) => setAutoRefresh(event.target.checked)}
-        />
-        Keep refreshing this page while it is open
-      </label>
+      <p className="muted m-0">Updates automatically every 15 seconds.</p>
     </AppShell>
   );
 }
 
-function TaskGroup({ title, tasks, busy, note, setNote, act, mode, defaultOpen = false }) {
-  const [open, setOpen] = useState(defaultOpen);
+// A fold keeps its heading visible whether it holds work or not, like the reference On hold / Completed rows.
+function FoldGroup({ title, children }) {
+  const [open, setOpen] = useState(false);
   return (
-    <section className="section runner-group">
+    <section className="runner-fold">
       <button className="fold" type="button" aria-expanded={open} onClick={() => setOpen((current) => !current)}>
-        {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+        {open ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
         {title}
       </button>
-      {open && tasks.length === 0 ? <p className="muted m-0">Nothing in this group.</p> : null}
-      {open && tasks.length > 0 ? (
-        <ul className="ticket-list">
-          {tasks.map((task) => <TaskCard key={task.task_id} task={task} busy={busy} note={note[task.task_id] || ''} setNote={(value) => setNote((current) => ({ ...current, [task.task_id]: value }))} act={act} mode={mode} />)}
-        </ul>
-      ) : null}
+      {open ? <div className="runner-fold-body">{children}</div> : null}
     </section>
   );
 }
 
-// A task card carries the same reference detail hierarchy as the runner's opened task: request title and
-// badges, location/service/queue facts, media, then the action that is actually legal for its current state.
-function TaskCard({ task, busy, note, setNote, act, mode }) {
-  const [more, setMore] = useState(false);
-  const [expanded, setExpanded] = useState(mode === 'active' || mode === 'hold');
+// RunnerTaskCard follows the reference task screen: numbered header, title, facts, Media and context box,
+// the legal primary action, a More actions disclosure with the reason field, and the assigned timestamp.
+function RunnerTaskCard({ task, mode, busy, note, setNote, act }) {
+  const [moreOpen, setMoreOpen] = useState(false);
+  const canStart = Boolean(task.can_start);
   return (
-    <li className="runner-task-card">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <span className="text-secondary text-muted-foreground">Request #{task.request_number}</span>
-        <div className="flex gap-2">
-          <Badge variant={statusBadgeVariant(task.assignment_state)}>{task.assignment_state?.replace(/_/g, ' ')}</Badge>
-          {task.urgency !== 'ROUTINE' ? <Badge variant="alert">{task.urgency.replace(/_/g, ' ')}</Badge> : null}
-        </div>
+    <article className="runner-task">
+      <div className="runner-task-top">
+        <span className="runner-req">Request #{task.request_number}</span>
+        <Badge variant={statusBadgeVariant(task.assignment_state)}>
+          {task.assignment_state?.replace(/_/g, ' ')}
+        </Badge>
       </div>
-      <h3 className="runner-task-title">{task.summary}</h3>
+
+      <h4 className="runner-task-title">{task.summary}</h4>
+
       <dl className="runner-facts">
-        <div><dt><MapPin size={14} />Location:</dt><dd>{task.location_label || 'no location'}</dd></div>
-        <div><dt><Package size={14} />Service:</dt><dd>{task.service_label || task.service_code}</dd></div>
-        {task.queue_position ? <div><dt><Clock3 size={14} />Queue:</dt><dd>{task.queue_position} of {task.queue_size}</dd></div> : null}
+        <div>
+          <dt>
+            <MapPin size={15} />
+            Location:
+          </dt>
+          <dd>{task.location_label || 'no location'}</dd>
+        </div>
+        <div>
+          <dt>
+            <Package size={15} />
+            Service:
+          </dt>
+          <dd>{task.service_label || task.service_code}</dd>
+        </div>
+        {task.queue_position ? (
+          <div>
+            <dt>
+              <Clock3 size={15} />
+              Queue:
+            </dt>
+            <dd>
+              {task.queue_position} of {task.queue_size}
+            </dd>
+          </div>
+        ) : null}
       </dl>
 
-      <button className="disclosure" type="button" aria-expanded={expanded} onClick={() => setExpanded((current) => !current)}>
-        {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />} Task details &amp; media
-      </button>
-      {expanded ? (
-        <div className="runner-detail">
-          <p className="m-0">{(task.items || []).map((item) => `${item.quantity} × ${item.name}${item.unit ? ` (${item.unit})` : ''}`).join(', ') || 'no item'}</p>
-          {task.instructions ? <p className="muted m-0">Instructions: {task.instructions}</p> : null}
-          <DeskMediaPanel reference={task.public_ref} />
-        </div>
-      ) : null}
+      <div className="runner-media">
+        <p className="runner-media-title">Media &amp; context</p>
+        <DeskMediaPanel reference={task.public_ref} />
+      </div>
+
+      <hr className="runner-divider" />
 
       {mode === 'queued' ? (
-        <div className="runner-actions">
-          <Button type="button" disabled={busy || !task.can_start} onClick={() => act(task.task_id, 'start')} title={task.can_start ? 'Start this task' : 'Another task in your queue is ahead of this one'}>
-            {task.can_start ? 'Start task' : 'Wait for the queue head'}
+        <div className="runner-primary-row">
+          <Button
+            type="button"
+            disabled={busy || !canStart}
+            title={canStart ? 'Start this task' : 'Another task in your queue is ahead of this one'}
+            onClick={() => act(task.task_id, 'start')}
+          >
+            Start task
           </Button>
-          <Button variant="secondary" type="button" disabled={busy} onClick={() => act(task.task_id, 'hold')}>Put on hold</Button>
         </div>
       ) : null}
 
       {mode === 'active' ? (
         <>
-          <label className="field"><span>Completion note (required to resolve)</span><Textarea rows={2} value={note} onChange={(event) => setNote(event.target.value)} placeholder="What was delivered or resolved?" /></label>
-          <div className="runner-actions"><Button type="button" disabled={busy || !note.trim()} onClick={() => act(task.task_id, 'resolve')}><Check size={16} />Mark resolved</Button></div>
-          <button className="disclosure" type="button" aria-expanded={more} onClick={() => setMore((current) => !current)}>More actions {more ? <ChevronDown size={14} /> : <ChevronRight size={14} />}</button>
-          {more ? <div className="runner-actions"><Button variant="secondary" type="button" disabled={busy} onClick={() => act(task.task_id, 'hold')}>Put on hold</Button><Button variant="secondary" type="button" disabled={busy || !note.trim()} onClick={() => act(task.task_id, 'unable')}>Unable to serve</Button></div> : null}
-          <p className="muted m-0">Assigned: {new Date(task.assigned_at).toLocaleString()}</p>
+          <label className="field">
+            <span className="text-foreground">Completion note (required to resolve)</span>
+            <Textarea
+              rows={3}
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+              placeholder="What was delivered or resolved?"
+            />
+          </label>
+          <div className="runner-primary-row">
+            <Button
+              type="button"
+              disabled={busy || !note.trim()}
+              title="A resolution needs a completion note"
+              onClick={() => act(task.task_id, 'resolve')}
+            >
+              Mark resolved
+            </Button>
+          </div>
         </>
       ) : null}
 
       {mode === 'hold' ? (
         <>
-          <label className="field"><span>Completion note (required to resolve)</span><Textarea rows={2} value={note} onChange={(event) => setNote(event.target.value)} placeholder="What was delivered or resolved?" /></label>
-          <div className="runner-actions"><Button type="button" disabled={busy} onClick={() => act(task.task_id, 'resume')}>Resume task</Button><Button variant="secondary" type="button" disabled={busy || !note.trim()} onClick={() => act(task.task_id, 'resolve')}>Mark resolved</Button></div>
-          <p className="muted m-0"><PauseCircle size={14} /> Held with a reason. Resume it when you are ready.</p>
+          <div className="runner-primary-row">
+            <Button type="button" disabled={busy} onClick={() => act(task.task_id, 'resume')}>
+              Resume task
+            </Button>
+          </div>
+          <p className="muted m-0">This task is on hold. Resume it when you are ready to continue.</p>
         </>
       ) : null}
 
-      {mode === 'history' ? <p className="muted m-0">{task.resolved_at ? `Closed ${new Date(task.resolved_at).toLocaleString()}` : `Ended ${new Date(task.assigned_at).toLocaleString()}`}</p> : null}
-    </li>
+      {mode !== 'hold' ? (
+        <>
+          <hr className="runner-divider" />
+          <button
+            className="runner-more-toggle"
+            type="button"
+            aria-expanded={moreOpen}
+            onClick={() => setMoreOpen((current) => !current)}
+          >
+            More actions
+            <ChevronDown size={14} className={moreOpen ? 'rotate-180' : ''} />
+          </button>
+          {moreOpen ? (
+            <div className="runner-more">
+              {mode === 'queued' ? (
+                <Button variant="secondary" type="button" disabled={busy} onClick={() => act(task.task_id, 'hold')}>
+                  Put on hold
+                </Button>
+              ) : null}
+              <label className="field">
+                <span className="text-foreground">Reason for this action (required)</span>
+                <Textarea
+                  rows={3}
+                  value={note}
+                  onChange={(event) => setNote(event.target.value)}
+                  placeholder="Explain why you cannot continue"
+                />
+              </label>
+              <Button
+                variant="secondary"
+                type="button"
+                disabled={busy || !note.trim()}
+                onClick={() => act(task.task_id, 'unable')}
+              >
+                Unable to serve
+              </Button>
+            </div>
+          ) : null}
+        </>
+      ) : null}
+
+      <p className="runner-assigned">Assigned: {new Date(task.assigned_at).toLocaleString()}</p>
+    </article>
   );
 }

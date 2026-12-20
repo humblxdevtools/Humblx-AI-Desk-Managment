@@ -41,11 +41,11 @@ export default function DemoEntry() {
     };
   }, []);
 
-  const enter = async (role) => {
+  const enter = async (role, staffId) => {
     setBusy(true);
     setError('');
     try {
-      const session = await api.demoSession(role, role === 'RUNNER' ? Number(runner) : 0);
+      const session = await api.demoSession(role, role === 'RUNNER' ? Number(staffId || runner) : 0);
       setStaffSession({ ...session, demo: true });
       navigate(role === 'RUNNER' ? '/runner' : role === 'ADMIN' ? '/admin' : '/operator/tickets');
     } catch (err) {
@@ -74,7 +74,11 @@ export default function DemoEntry() {
     );
   }
 
-  const { site, runners, notice, build } = state.data;
+  const { site, runners, notice, build, recent, recent_total: recentTotal } = state.data;
+  const enterAssignedRunner = (ticket) => {
+    const owner = (runners || []).find((entry) => entry.name === ticket.owner_name);
+    enter('RUNNER', owner ? owner.staff_id : runner);
+  };
   return (
     <main className="access-page">
       <div className="access-head">
@@ -98,7 +102,7 @@ export default function DemoEntry() {
                 <Select value={runner} onChange={(event) => setRunner(event.target.value)}>
                   {(runners || []).map((option) => (
                     <option key={option.staff_id} value={option.staff_id}>
-                      {option.name} ({option.pending_tasks}) · {option.team_label || 'RUNNER'}
+                      {option.name} ({option.pending_tasks}) · {String(option.department || option.team_label || 'RUNNER').toUpperCase()}
                     </option>
                   ))}
                 </Select>
@@ -135,10 +139,38 @@ export default function DemoEntry() {
       <section className="workflow-section">
         <div className="flex items-center justify-between gap-3">
           <h2>Recent demo requests</h2>
-          <Link className="text-body text-foreground" to="/operator/tickets">Show all requests</Link>
+          <Link className="text-body font-medium text-foreground" to="/operator/tickets">
+            Show all {recentTotal ?? ''}
+          </Link>
         </div>
         <p className="muted m-0">Open the assigned runner to continue an active task.</p>
-        <p className="muted m-0">{notice}</p>
+        {(recent || []).length ? (
+          <ul className="recent-list">
+            {(recent || []).map((ticket) => (
+              <li key={ticket.public_ref}>
+                <div className="min-w-0">
+                  <strong className="block text-body">
+                    {ticket.public_ref} · {ticket.summary}
+                  </strong>
+                  <span className="muted">
+                    {ticket.location || 'no location'} · {ticket.status.replace(/_/g, ' ')}
+                    {ticket.owner_name ? ` · ${ticket.owner_name}` : ''}
+                  </span>
+                </div>
+                <button
+                  className="button button-secondary shrink-0"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => enterAssignedRunner(ticket)}
+                >
+                  Open assigned runner
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="muted m-0">{notice}</p>
+        )}
       </section>
 
       <div className="access-bottom">

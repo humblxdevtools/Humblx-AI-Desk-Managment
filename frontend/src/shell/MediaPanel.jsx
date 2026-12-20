@@ -87,7 +87,7 @@ export function PhotoImage({ path, label, kind = 'caller' }) {
 }
 
 // U16: the desk media review for one request.
-export function DeskMediaPanel({ reference }) {
+export function DeskMediaPanel({ reference, hideHeading = false }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -117,7 +117,7 @@ export function DeskMediaPanel({ reference }) {
 
   return (
     <div className="task-card">
-      <h3>Media and context</h3>
+      {hideHeading ? null : <h3>Media and context</h3>}
       {recordings.length === 0 && photos.length === 0 ? (
         <p className="muted">This request has no recording or photo.</p>
       ) : null}
@@ -160,7 +160,7 @@ export function DeskMediaPanel({ reference }) {
 }
 
 // U16 (Call): the desk reviews both-speaker archives with their honest coverage label.
-export function CallArchivePanel({ reference }) {
+export function CallArchivePanel({ reference, hideHeading = false }) {
   const [archives, setArchives] = useState(null);
   const [error, setError] = useState('');
 
@@ -184,7 +184,7 @@ export function CallArchivePanel({ reference }) {
   if (archives.length === 0) {
     return (
       <div className="task-card">
-        <h3>Call archives</h3>
+        {hideHeading ? null : <h3>Call archives</h3>}
         <p className="muted">This request did not come from a browser call.</p>
       </div>
     );
@@ -192,11 +192,11 @@ export function CallArchivePanel({ reference }) {
 
   return (
     <div className="task-card">
-      <h3>Call archives</h3>
+      {hideHeading ? null : <h3>Call archives</h3>}
       {archives.map((archive) => (
         <div key={archive.call_id} className="media-block">
           <p className="muted">
-            {new Date(archive.started_at).toLocaleString()} · {archive.audio_mode} · {archive.status} · coverage{' '}
+            {new Date(archive.started_at).toLocaleString()} ï¿½ {archive.audio_mode} ï¿½ {archive.status} ï¿½ coverage{' '}
             <strong>{archive.coverage.state}</strong>
             {archive.coverage.limited ? ' (limited)' : ''}
           </p>
@@ -207,9 +207,9 @@ export function CallArchivePanel({ reference }) {
                 <strong>{segment.speaker === 'CALLER' ? 'Caller' : 'Assistant'}:</strong> {segment.text}
                 <span className="muted">
                   {' '}
-                  · {segment.status}
-                  {segment.has_bytes ? ` · ${(segment.duration_ms / 1000).toFixed(1)}s original` : ' · no stored audio'}
-                  {segment.playback_state !== 'NOT_REPORTED' ? ` · playback ${segment.playback_state}` : ''}
+                  ï¿½ {segment.status}
+                  {segment.has_bytes ? ` ï¿½ ${(segment.duration_ms / 1000).toFixed(1)}s original` : ' ï¿½ no stored audio'}
+                  {segment.playback_state !== 'NOT_REPORTED' ? ` ï¿½ playback ${segment.playback_state}` : ''}
                 </span>
                 {segment.has_bytes ? (
                   <AudioPlayer

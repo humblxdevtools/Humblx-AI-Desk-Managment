@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Activity, Eye, EyeOff, LockKeyhole, ShieldCheck } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { BuildFooter } from '../App.jsx';
 import { api, setStaffSession } from '../lib/api.js';
 import { Button, Input } from '../components/ui/index.js';
 
@@ -34,7 +33,7 @@ export default function LoginPage() {
 
   return (
     <div className="login-page">
-      <div className="flex items-center justify-center gap-3 border-b border-border bg-secondary px-4 py-1.5 text-secondary text-muted-foreground">
+      <div className="flex items-center justify-center gap-3 border-b border-border bg-secondary px-4 py-1.5 text-caption text-muted-foreground">
         <span>Local demo · P4 Synthetic Demo Hospital</span>
         <Link to="/demo" className="text-foreground underline decoration-dotted underline-offset-2">Switch role</Link>
       </div>
@@ -88,7 +87,6 @@ export default function LoginPage() {
         </form>
         <p className="login-foot">Private staff access · Hospital AI Desk</p>
       </main>
-      <BuildFooter />
     </div>
   );
 }

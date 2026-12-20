@@ -41,7 +41,7 @@ export default function RequestLibrary({ tickets, busy, onClose, onRefresh, onUr
           {visible.map((ticket) => (
             <li key={ticket.ticket_id} className="library-item">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-secondary text-muted-foreground">#{ticket.request_number}</span>
+                <span className="text-caption text-muted-foreground">#{ticket.request_number}</span>
                 <div className="flex gap-2">
                   <Badge variant={statusBadgeVariant(ticket.status)}>{ticket.status.replace(/_/g, ' ')}</Badge>
                   <Badge variant={ticket.urgency === 'ROUTINE' ? 'routine' : 'alert'}>{ticket.urgency === 'ROUTINE' ? 'Routine Priority' : ticket.urgency.replace(/_/g, ' ')}</Badge>

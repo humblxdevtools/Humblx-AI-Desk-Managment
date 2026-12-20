@@ -46,18 +46,21 @@ export default {
         // Caller chat palette measured from the reference caller surface.
         caller: {
           canvas: '#efeae2',
-          chrome: '#f0f4f2',
-          strip: '#e6f4ee',
+          chrome: '#f0f2f5',
+          strip: '#e8f3ed',
+          surface: '#e3e9e5',
+          band: '#168c72',
+          topbar: '#edede7',
           border: '#dfe6e2',
-          heading: '#123f34',
+          heading: '#17332c',
           secondary: '#5d716b',
           avatar: '#d3eee3',
-          accent: '#0d7a5f',
-          accentHover: '#0a6350',
+          accent: '#087f68',
+          accentHover: '#066b58',
           callerBubble: '#d9fdd3',
           assistantBubble: '#ffffff',
           text: '#22332d',
-          timestamp: '#6d8074',
+          timestamp: '#7d8c86',
           focus: '#64ad93',
           dot: '#d6d0c6'
         },
@@ -89,7 +92,7 @@ export default {
         h1: ['30px', { lineHeight: '1.2', letterSpacing: '-1.1px' }],
         h2: ['19px', { lineHeight: '1.3' }],
         h3: ['15px', { lineHeight: '1.4' }],
-        secondary: ['12px', { lineHeight: '1.45' }],
+        caption: ['12px', { lineHeight: '1.45' }],
         table: ['13px', { lineHeight: '1.45' }]
       },
       boxShadow: {

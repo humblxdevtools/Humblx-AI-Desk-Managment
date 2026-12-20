@@ -25,7 +25,7 @@ export const buttonVariants = cva(
       },
       size: {
         default: 'h-9 px-4', // ~36px, the measured staff button height
-        sm: 'h-8 px-3 text-secondary',
+        sm: 'h-8 px-3 text-caption',
         lg: 'h-11 px-5', // caller touch target, close to the measured 44-46px
         icon: 'h-9 w-9'
       }
@@ -35,7 +35,7 @@ export const buttonVariants = cva(
 );
 
 export const badgeVariants = cva(
-  'inline-flex items-center rounded-full border px-2.5 py-0.5 text-secondary font-semibold transition-colors',
+  'inline-flex items-center rounded-full border px-2.5 py-0.5 text-caption font-semibold transition-colors',
   {
     variants: {
       variant: {

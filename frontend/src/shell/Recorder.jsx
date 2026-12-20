@@ -1,19 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Mic } from 'lucide-react';
+import { Mic, Pause, Play, RotateCcw, Square, Trash2, X } from 'lucide-react';
 import { api, newIdempotencyKey } from '../lib/api.js';
 
 // F3 record capture for the caller composer. It owns the microphone, the activity meter, the ten-second
 // inactivity stop and the independent upload state, and it reports honest capability: this local build has
-// no speech provider, so a recording can be submitted with the caller's own words and no invented transcript.
+// no speech provider, so a recording is submitted with the caller's own words and no invented transcript.
 const IDLE_STOP_MS = 10000;
 const ACTIVITY_THRESHOLD = 0.018;
+const WAVE_BARS = [7, 12, 20, 11, 23, 9, 16, 22, 12, 18, 8, 24, 14, 10];
 
-export default function Recorder({ draftId, onAttached, onDraftNeeded, disabled }) {
+export default function Recorder({ apiRef, draftId, onAttached, onDraftNeeded, onPendingChange, onTranscript, disabled }) {
   const [state, setState] = useState('idle'); // idle | recording | review | uploading | error
   const [elapsed, setElapsed] = useState(0);
   const [activity, setActivity] = useState(0);
   const [transcript, setTranscript] = useState('');
   const [recorded, setRecorded] = useState(null); // { bytes, mediaType, durationMs, url, mediaId }
+  const [playing, setPlaying] = useState(false);
+  const [position, setPosition] = useState(0);
   const [error, setError] = useState('');
   const [capability, setCapability] = useState('');
 
@@ -27,6 +30,7 @@ export default function Recorder({ draftId, onAttached, onDraftNeeded, disabled 
   const startedAt = useRef(0);
   const timer = useRef(0);
   const recordedBytes = useRef(null);
+  const audioEl = useRef(null);
 
   const cleanup = useCallback(() => {
     cancelAnimationFrame(raf.current);
@@ -114,6 +118,8 @@ export default function Recorder({ draftId, onAttached, onDraftNeeded, disabled 
     lastActivity.current = Date.now();
     startedAt.current = Date.now();
     setElapsed(0);
+    setPosition(0);
+    setActivity(0);
 
     try {
       const mic = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -180,7 +186,7 @@ export default function Recorder({ draftId, onAttached, onDraftNeeded, disabled 
       raf.current = requestAnimationFrame(tick);
       timer.current = setInterval(() => setElapsed(Date.now() - startedAt.current), 250);
 
-      // Browser recognition is opportunistic only: it fills the editable review text when the browser
+      // Browser recognition is opportunistic only: it fills the composer text when the browser
       // supports it and is never presented as a server transcript.
       const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (Recognition) {
@@ -188,9 +194,9 @@ export default function Recorder({ draftId, onAttached, onDraftNeeded, disabled 
         recognition.continuous = true;
         recognition.interimResults = true;
         recognition.onresult = (event) => {
-          let text = '';
-          for (let i = 0; i < event.results.length; i += 1) text += event.results[i][0].transcript;
-          setTranscript(text.trim());
+          let words = '';
+          for (let i = 0; i < event.results.length; i += 1) words += event.results[i][0].transcript;
+          setTranscript(words.trim());
         };
         recognition.start();
         recorder.addEventListener('stop', () => recognition.stop(), { once: true });
@@ -200,35 +206,44 @@ export default function Recorder({ draftId, onAttached, onDraftNeeded, disabled 
       setState('error');
       setError(
         err?.name === 'NotAllowedError'
-          ? 'The microphone was blocked. Type the request instead — nothing about the request changes.'
+          ? 'The microphone was blocked. Type the request instead - nothing about the request changes.'
           : 'The microphone could not be started. Type the request instead.'
       );
     }
   };
 
-  const submit = async () => {
-    if (!recorded) return;
+  // The parent's send button submits a recording waiting in the review card. The optional words are what
+  // the caller edited in the composer; without them the browser's recognised words are used.
+  const submit = async (overrideTranscript) => {
+    if (!recorded) return null;
     setState('uploading');
     setError('');
     try {
       const mediaKey = recorded.mediaId || newIdempotencyKey();
       const uploaded = await api.uploadRecording(recorded.bytes, recorded.mediaType, mediaKey, recorded.durationMs);
       const mediaId = uploaded.body.recording.media_id;
-      setRecorded({ ...recorded, mediaId });
+      setRecorded((current) => (current ? { ...current, mediaId } : current));
 
+      const words = (overrideTranscript !== undefined ? overrideTranscript : transcript).trim();
       let targetDraft = draftId;
       if (!targetDraft) {
-        targetDraft = await onDraftNeeded(transcript || 'Recorded request');
+        targetDraft = await onDraftNeeded(words || 'Recorded request');
       }
-      const attached = await api.attachRecording(targetDraft, mediaId, transcript.trim());
+      const attached = await api.attachRecording(targetDraft, mediaId, words);
+      if (recorded.url) URL.revokeObjectURL(recorded.url);
+      setRecorded(null);
+      setTranscript('');
       setState('idle');
       setElapsed(0);
       setActivity(0);
-      onAttached(attached.draft, 'recording');
+      setPosition(0);
+      onAttached?.(attached.draft, 'recording');
+      return attached.draft;
     } catch (err) {
       setState('error');
       // The capture is kept, so the retry uses the same media identity.
-      setError(`${err.message} The recording is still here: retry the upload or type the request.`);
+      setError(`${err.message} The recording is still here: retry or delete it.`);
+      return null;
     }
   };
 
@@ -240,61 +255,154 @@ export default function Recorder({ draftId, onAttached, onDraftNeeded, disabled 
         /* discarding is best effort; the policy still governs the stored object */
       }
     }
+    if (audioEl.current) {
+      audioEl.current.pause();
+      audioEl.current = null;
+    }
     if (recorded?.url) URL.revokeObjectURL(recorded.url);
     setRecorded(null);
     recordedBytes.current = null;
     setTranscript('');
+    setPlaying(false);
+    setPosition(0);
     setState('idle');
     setError('');
     setElapsed(0);
   };
 
+  const cancelRecording = () => {
+    cleanup();
+    chunks.current = [];
+    setElapsed(0);
+    setActivity(0);
+    setTranscript('');
+    setState('idle');
+  };
+
+  // Let the parent's composer know a recording is waiting, and expose the submit/discard controls.
+  useEffect(() => {
+    const pending = state === 'review' && Boolean(recorded);
+    onPendingChange?.(pending);
+    if (apiRef) {
+      apiRef.current = pending ? { pending: true, submit, discard } : null;
+    }
+    return () => {
+      if (apiRef && pending) apiRef.current = null;
+    };
+  }, [state, recorded, apiRef, onPendingChange, submit]);
+
+  // Words recognised while recording go straight into the composer input, as the reference review does.
+  const transcriptSent = useRef(false);
+  useEffect(() => {
+    if (state === 'review' && transcript && !transcriptSent.current) {
+      transcriptSent.current = true;
+      onTranscript?.(transcript);
+    }
+    if (state === 'idle') transcriptSent.current = false;
+  }, [state, transcript, onTranscript]);
+
+  const togglePlay = () => {
+    if (!recorded?.url) return;
+    if (playing) {
+      audioEl.current?.pause();
+      setPlaying(false);
+      return;
+    }
+    if (!audioEl.current) {
+      const audio = new Audio(recorded.url);
+      audio.onended = () => {
+        setPlaying(false);
+        setPosition(0);
+      };
+      audio.ontimeupdate = () => {
+        const total = (audio.duration || recorded.durationMs / 1000 || 1) * 1000;
+        setPosition(Math.min(100, (audio.currentTime * 1000 / total) * 100));
+      };
+      audioEl.current = audio;
+    }
+    audioEl.current.currentTime = 0;
+    audioEl.current.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
+  };
+
+  const replay = () => {
+    if (!audioEl.current) {
+      togglePlay();
+      return;
+    }
+    audioEl.current.currentTime = 0;
+    audioEl.current.play().then(() => setPlaying(true)).catch(() => setPlaying(false));
+  };
+
+  const clock = (ms) => {
+    const total = Math.max(0, Math.round(ms / 1000));
+    return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+  };
+
+  const bars = WAVE_BARS.map((base) => Math.max(3, Math.min(base, 4 + Math.round(activity * 900))));
+
   return (
     <div className="recorder-wrap">
       {state === 'recording' ? (
-        <div className="record-bar">
-          <span className="record-dot" aria-hidden="true" />
-          <span className="mono">{(elapsed / 1000).toFixed(1)}s</span>
-          <span className="activity" aria-hidden="true">
-            <span style={{ width: `${Math.min(100, activity * 400)}%` }} />
-          </span>
-          <button className="button" type="button" onClick={stop}>
-            Stop
+        <>
+          <div className="record-card" role="status">
+            <span className="record-mic" aria-hidden="true">
+              <Mic size={20} />
+            </span>
+            <div className="record-body">
+              <span className="record-title">Recording your message</span>
+              <span className="record-meter">
+                <span>{clock(elapsed)}</span>
+                <span className="record-wave" aria-hidden="true">
+                  {bars.map((height, index) => (
+                    <span key={index} style={{ height: `${height}px` }} />
+                  ))}
+                </span>
+              </span>
+            </div>
+            <button className="record-stop" type="button" onClick={stop}>
+              <Square size={11} fill="currentColor" />
+              Stop
+            </button>
+            <button className="record-close" type="button" aria-label="Cancel recording" onClick={cancelRecording}>
+              <X size={16} />
+            </button>
+          </div>
+          <p className="record-caption">Live captions are unavailable. Keep recording; speech review runs when you stop.</p>
+        </>
+      ) : null}
+
+      {state === 'review' && recorded ? (
+        <div className="record-card" role="status">
+          <button className="record-play" type="button" onClick={togglePlay} aria-label={playing ? 'Pause recording' : 'Play recording'}>
+            {playing ? <Pause size={18} /> : <Play size={18} />}
+          </button>
+          <div className="record-body">
+            <span className="record-title">Your voice message</span>
+            <span className="record-progress" aria-hidden="true">
+              <span style={{ width: `${position}%` }} />
+            </span>
+            <span className="record-meta">
+              <span>
+                {clock((recorded.durationMs * position) / 100)} / {clock(recorded.durationMs)}
+              </span>
+              <span>Audio saved</span>
+            </span>
+          </div>
+          <button className="record-icon" type="button" aria-label="Replay recording" onClick={replay}>
+            <RotateCcw size={16} />
+          </button>
+          <button
+            className="record-icon record-icon-danger"
+            type="button"
+            aria-label="Delete recording"
+            onClick={discard}
+          >
+            <Trash2 size={16} />
           </button>
         </div>
       ) : null}
 
-      {state === 'review' && recorded ? (
-        <div className="record-review">
-          <audio className="media" controls src={recorded.url} />
-          <label className="field field-grow">
-            <span>Reviewed words (edit before sending)</span>
-            <textarea
-              rows={2}
-              value={transcript}
-              onChange={(event) => setTranscript(event.target.value)}
-              placeholder="Type what you said, or what the desk should read"
-            />
-          </label>
-          <div className="media-row">
-            <button className="button" type="button" onClick={submit}>
-              Submit recording
-            </button>
-            <button className="button button-secondary" type="button" onClick={start}>
-              Record again
-            </button>
-            <button className="button button-secondary" type="button" onClick={discard}>
-              Discard
-            </button>
-          </div>
-          <p className="muted">
-            {(recorded.bytes.length / 1024).toFixed(0)} KB captured · {(recorded.durationMs / 1000).toFixed(1)}s ·
-            saving keeps these bytes as the original, so the desk replay is your own audio.
-          </p>
-        </div>
-      ) : null}
-
-      {state === 'uploading' ? <p className="muted">Uploading the original audio…</p> : null}
+      {state === 'uploading' ? <p className="record-caption">Uploading the original audio…</p> : null}
 
       {state === 'idle' ? (
         <button
@@ -305,11 +413,11 @@ export default function Recorder({ draftId, onAttached, onDraftNeeded, disabled 
           aria-label="Record a voice message"
           title={capability || 'Record a voice message'}
         >
-          <Mic size={20} />
+          <Mic size={19} />
         </button>
       ) : null}
 
-      {error ? <p className="error-text">{error}</p> : null}
+      {error ? <p className="caller-error">{error}</p> : null}
     </div>
   );
 }

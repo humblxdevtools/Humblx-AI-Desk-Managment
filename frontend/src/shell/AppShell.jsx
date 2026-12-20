@@ -12,7 +12,7 @@ import {
   TicketCheck
 } from 'lucide-react';
 import { api, clearStaffSession, getStaffSession, STAFF_SESSION_ENDED } from '../lib/api.js';
-import { Badge, Button } from '../components/ui/index.js';
+import { Button } from '../components/ui/index.js';
 import NotificationPanel from '../components/ui/NotificationPanel.jsx';
 import { cn } from '../lib/ui.js';
 
@@ -125,7 +125,7 @@ export default function AppShell({ title, children, actions }) {
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      <div className="flex items-center justify-center gap-3 border-b border-border bg-secondary px-4 py-1.5 text-secondary text-muted-foreground">
+      <div className="flex items-center justify-center gap-3 border-b border-border bg-secondary px-4 py-1.5 text-caption text-muted-foreground">
         <span>
           Local demo · {SITE_NAME}
         </span>
@@ -162,17 +162,17 @@ export default function AppShell({ title, children, actions }) {
                 >
                   <Icon size={17} />
                   {rail ? null : <span>{link.label}</span>}
-                  {!rail && link.label === 'Requests' && unread > 0 ? (
-                    <Badge variant="active" className="ml-auto">
+                  {link.label === 'Requests' && unread > 0 ? (
+                    <span className="nav-badge" aria-label={`${unread} unread`}>
                       {unread}
-                    </Badge>
+                    </span>
                   ) : null}
                 </Link>
               );
             })}
           </nav>
 
-          <div className={cn('mt-auto flex items-center gap-2 text-secondary text-muted-foreground', rail ? 'justify-center' : 'px-1')}>
+          <div className={cn('mt-auto flex items-center gap-2 text-caption text-muted-foreground', rail ? 'justify-center' : 'px-1')}>
             <Building2 size={16} />
             {rail ? null : <span>{SITE_NAME}</span>}
           </div>
@@ -231,7 +231,9 @@ export default function AppShell({ title, children, actions }) {
 
               <div className="hidden text-right sm:block">
                 <p className="m-0 text-body font-semibold">{session.principal.name}</p>
-                <p className="m-0 text-secondary text-muted-foreground">{role}</p>
+                <p className="m-0 text-caption text-muted-foreground">
+                  {role ? role.charAt(0) + role.slice(1).toLowerCase() : ''}
+                </p>
               </div>
 
               <Button

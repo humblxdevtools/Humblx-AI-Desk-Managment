@@ -4,14 +4,15 @@ import {
   ArrowLeft,
   ArrowRight,
   Box,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
+  Clock3,
   FileText,
   LayoutGrid,
   List,
   MapPin,
-  Mic,
   Paperclip,
   Plus,
   RefreshCw,
@@ -351,23 +352,25 @@ export default function OperatorTickets() {
 
   return (
     <AppShell title="Requests">
-      <div className="toolbar-row">
-        <div className="pill-track" role="tablist" aria-label="Request bucket">
-          {ATTENTION.map((entry) => (
-            <button
-              key={entry.key || 'all'}
-              type="button"
-              role="tab"
-              aria-selected={attention === entry.key}
-              className={cn('pill', attention === entry.key ? 'pill-active' : '')}
-              onClick={() => setFilter({ attention: entry.key })}
-            >
-              {entry.label}
-            </button>
-          ))}
+      <div className="requests-toolbar">
+        <div className="toolbar-row toolbar-pills">
+          <div className="pill-track" role="tablist" aria-label="Request bucket">
+            {ATTENTION.map((entry) => (
+              <button
+                key={entry.key || 'all'}
+                type="button"
+                role="tab"
+                aria-selected={attention === entry.key}
+                className={cn('pill', attention === entry.key ? 'pill-active' : '')}
+                onClick={() => setFilter({ attention: entry.key })}
+              >
+                {entry.label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="toolbar-actions">
           <div className="view-switch" role="group" aria-label="View">
             {VIEWS.map((entry) => {
               const Icon = entry.icon;
@@ -388,13 +391,14 @@ export default function OperatorTickets() {
           <Button asChild>
             <Link to="/manual">
               <Plus size={16} />
-              Create request
+              <span className="label-full">Create request</span>
+              <span className="label-short">New</span>
             </Link>
           </Button>
         </div>
       </div>
 
-      <div className="toolbar-row">
+      <div className="toolbar-row toolbar-search">
         <div className="search-wrap">
           <Search size={16} />
           <Input
@@ -411,7 +415,7 @@ export default function OperatorTickets() {
           />
         </div>
         <Select
-          className="w-[190px]"
+          className="priority-select w-[190px]"
           value={priority}
           onChange={(event) => setFilter({ priority: event.target.value })}
           aria-label="Priority"
@@ -428,7 +432,7 @@ export default function OperatorTickets() {
           aria-expanded={filtersOpen}
           onClick={() => setFiltersOpen((current) => !current)}
         >
-          {filtersOpen ? <SlidersHorizontal size={16} /> : <SlidersHorizontal size={16} />}
+          <SlidersHorizontal size={16} />
           Filters
           {activeFilters > 0 ? <Badge variant="active">{activeFilters}</Badge> : null}
         </Button>
@@ -437,6 +441,16 @@ export default function OperatorTickets() {
       {filtersOpen ? (
         <section className="filter-panel">
           <div className="filter-grid">
+            <label className="field">
+              <span>Priority</span>
+              <Select value={priority} onChange={(event) => setFilter({ priority: event.target.value })}>
+                {PRIORITIES.map((entry) => (
+                  <option key={entry.key || 'all'} value={entry.key}>
+                    {entry.label}
+                  </option>
+                ))}
+              </Select>
+            </label>
             <label className="field">
               <span>Status</span>
               <Select value={status} onChange={(event) => setFilter({ status: event.target.value })}>
@@ -574,7 +588,7 @@ export default function OperatorTickets() {
                     className="board-card"
                     onClick={() => setFilter({ ref: ticket.public_ref })}
                   >
-                    <span className="text-secondary text-muted-foreground">Request #{ticket.request_number}</span>
+                    <span className="text-caption text-muted-foreground">Request #{ticket.request_number}</span>
                     <strong>{ticket.summary}</strong>
                     <span className="muted">{ticket.location || 'no location'}</span>
                   </button>
@@ -843,13 +857,11 @@ function RequestDetail({
 
       {tab === 'overview' ? (
         <>
+          <h3 className="detail-section-head">
+            <User size={16} />
+            Assignment
+          </h3>
           <section className="section">
-            <div className="section-head">
-              <span>
-                <User size={17} />
-                Assignment
-              </span>
-            </div>
             <dl className="detail-list">
               <dt>
                 <ClipboardList size={15} />
@@ -1000,74 +1012,72 @@ function RequestDetail({
             ) : null}
           </section>
 
+          <h3 className="detail-section-head">
+            <Paperclip size={16} />
+            Media &amp; context
+          </h3>
           <section className="section">
-            <div className="section-head">
-              <span>
-                <Paperclip size={17} />
-                Media &amp; context
-              </span>
-            </div>
-            <DeskMediaPanel reference={detail.public_ref} />
-            <CallArchivePanel reference={detail.public_ref} />
-            <div className="media-block">
-              <p className="label-row">
-                <Mic size={16} />
+            <DeskMediaPanel reference={detail.public_ref} hideHeading />
+            <CallArchivePanel reference={detail.public_ref} hideHeading />
+            <details className="detail-row-disclosure">
+              <summary>
+                <FileText size={16} />
                 Original message
-              </p>
-              <p className="muted m-0">{detail.transcript || 'No caller text was captured.'}</p>
-            </div>
-          </section>
-
-          <section className="section">
-            <details>
-              <summary className="disclosure">
-                <RotateCw size={16} />
-                Timing &amp; policy
+                <Plus size={16} className="ml-auto" aria-hidden="true" />
               </summary>
-              <div className="disclosure-panel mt-3">
-                <p className="m-0">
-                  Source {detail.source} · channel {detail.intake_channel} · updated{' '}
-                  {new Date(detail.updated_at).toLocaleString()}
-                </p>
-                <p className="muted m-0">
-                  Response and resolution clocks follow the active policy snapshot for this request. The demo policy
-                  clocks are synthetic.
-                </p>
-              </div>
+              <p className="muted m-0">{detail.transcript || 'No caller text was captured.'}</p>
             </details>
           </section>
 
-          <section className="section">
-            <div className="section-head">
-              <span>Staff notes</span>
-              <span className="muted">{(detail.notes || []).length}</span>
-              <Button variant="secondary" type="button" disabled={!note.trim() || busy} onClick={onSaveNote}>
-                <StickyNote size={15} />
-                Add note
-              </Button>
+          <details className="detail-disclosure">
+            <summary>
+              <Clock3 size={16} />
+              Timing &amp; policy
+              <ChevronDown size={16} className="ml-auto" aria-hidden="true" />
+            </summary>
+            <div className="detail-disclosure-body">
+              <p className="m-0">
+                Source {detail.source} · channel {detail.intake_channel} · updated{' '}
+                {new Date(detail.updated_at).toLocaleString()}
+              </p>
+              <p className="muted m-0">
+                Response and resolution clocks follow the active policy snapshot for this request. The demo policy
+                clocks are synthetic.
+              </p>
             </div>
-            <div className="toolbar-row">
-              <Input
-                value={note}
-                onChange={(event) => setNote(event.target.value)}
-                placeholder="Add a desk note"
-                aria-label="Add a desk note"
-              />
-            </div>
-            {(detail.notes || []).length === 0 ? (
-              <p className="muted m-0">No staff note has been added to this request.</p>
-            ) : (
-              (detail.notes || []).map((entry) => (
-                <div key={entry.note_id || entry.created_at} className="note">
-                  <span className="note-head">
-                    {entry.author_name || 'Desk staff'}
-                    <span className="muted">{new Date(entry.created_at).toLocaleString()}</span>
-                  </span>
-                  <p className="m-0">{entry.body}</p>
-                </div>
-              ))
-            )}
-          </section>
+          </details>
+
+          <div className="notes-head">
+            <h3 className="detail-section-head m-0">
+              Staff notes
+              <span className="notes-count">{(detail.notes || []).length}</span>
+            </h3>
+            <Button variant="secondary" type="button" disabled={!note.trim() || busy} onClick={onSaveNote}>
+              <StickyNote size={15} />
+              Add note
+            </Button>
+          </div>
+          <div className="toolbar-row">
+            <Input
+              value={note}
+              onChange={(event) => setNote(event.target.value)}
+              placeholder="Add a desk note"
+              aria-label="Add a desk note"
+            />
+          </div>
+          {(detail.notes || []).length === 0 ? (
+            <p className="muted m-0">No staff note has been added to this request.</p>
+          ) : (
+            (detail.notes || []).map((entry) => (
+              <div key={entry.note_id || entry.created_at} className="note">
+                <span className="note-head">
+                  {entry.author_name || 'Desk staff'}
+                  <span className="muted">{new Date(entry.created_at).toLocaleString()}</span>
+                </span>
+                <p className="m-0">{entry.body}</p>
+              </div>
+            ))
+          )}
 
           <section className="section">
             <div className="toolbar-row">

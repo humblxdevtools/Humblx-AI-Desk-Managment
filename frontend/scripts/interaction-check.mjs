@@ -54,7 +54,7 @@ await page.getByRole('textbox', { name: 'Your message' }).fill('Please bring tow
 await shot('32-caller-text-composer');
 await page.getByRole('textbox', { name: 'Your message' }).press('Enter');
 await page.waitForTimeout(1000);
-add('caller clarification question', await page.getByText(/How many|Which room|Please confirm/).isVisible(), 'an incomplete request asks its next blocking question');
+add('caller clarification question', await page.getByText(/How many|Which room|Please confirm/).first().isVisible(), 'an incomplete request asks its next blocking question');
 await shot('33-caller-clarification');
 await page.getByRole('textbox', { name: 'Your message' }).fill('2');
 await page.getByRole('textbox', { name: 'Your message' }).press('Enter');
@@ -71,7 +71,7 @@ await openCaller('ROOM-204');
 await page.getByRole('textbox', { name: 'Your message' }).fill('Please bring two towels to my room.');
 await page.getByRole('textbox', { name: 'Your message' }).press('Enter');
 await page.waitForTimeout(1000);
-if (await page.getByText(/Which registered room|Which room/).isVisible()) { await page.getByRole('textbox', { name: 'Your message' }).fill('Room 203'); await page.getByRole('textbox', { name: 'Your message' }).press('Enter'); await page.waitForTimeout(1000); }
+if (await page.getByText(/Which registered room|Which room/).first().isVisible()) { await page.getByRole('textbox', { name: 'Your message' }).fill('Room 203'); await page.getByRole('textbox', { name: 'Your message' }).press('Enter'); await page.waitForTimeout(1000); }
 const readySubmit = page.getByRole('button', { name: 'Confirm and submit request', exact: true });
 if (await readySubmit.isVisible()) { await readySubmit.click(); await page.waitForTimeout(800); }
 const review = page.getByRole('button', { name: 'Review and confirm' });
@@ -118,11 +118,14 @@ if (testDraft.data.draft.next_question) {
   await api('POST', `/api/v1/intake/drafts/${testDraft.data.draft.draft_id}/answers`, { expected_revision: testDraft.data.draft.revision, task_key: testDraft.data.draft.next_question.task_key, field: testDraft.data.draft.next_question.field, path: testDraft.data.draft.next_question.path, answer_text: testDraft.data.draft.next_question.field === 'quantity' ? '2' : 'Room 204' }, testCaller.data.session_token);
 }
 const latestDraft = await api('GET', `/api/v1/intake/drafts/${testDraft.data.draft.draft_id}`, undefined, testCaller.data.session_token);
-await api('POST', `/api/v1/intake/drafts/${testDraft.data.draft.draft_id}/commit`, { expected_revision: latestDraft.data.draft.revision, idempotency_key: crypto.randomUUID() }, testCaller.data.session_token);
+const committed = await api('POST', `/api/v1/intake/drafts/${testDraft.data.draft.draft_id}/commit`, { expected_revision: latestDraft.data.draft.revision, idempotency_key: crypto.randomUUID() }, testCaller.data.session_token);
+const demoInfo = await api('GET', '/api/v1/demo');
+const ownerName = committed.data?.tickets?.[0]?.owner_name || '';
+const ownerRow = (demoInfo.data.runners || []).find((entry) => entry.name === ownerName) || (demoInfo.data.runners || [])[0];
 
 await page.goto(`${baseURL}/demo`, { waitUntil: 'networkidle' });
 await page.getByRole('heading', { name: 'Choose your workspace.' }).waitFor();
-await page.locator('.runner-picker select').selectOption('21');
+await page.locator('.runner-picker select').selectOption(String(ownerRow.staff_id));
 await page.getByRole('button', { name: 'Enter Runner' }).click();
 await page.getByRole('heading', { name: 'My tasks', exact: true }).waitFor();
 await shot('38-runner-task-assigned');

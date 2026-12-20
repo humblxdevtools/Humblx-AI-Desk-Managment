@@ -133,15 +133,16 @@ func assignTeamLabel(ctx context.Context, tx *sql.Tx, principal *Principal) erro
 
 // SiteStaff lists the staff of a site with role, so the guarded demo entry can offer real identities.
 type SiteStaff struct {
-	StaffID   int    `json:"staff_id"`
-	Name      string `json:"name"`
-	Role      string `json:"role"`
-	TeamLabel string `json:"team_label,omitempty"`
+	StaffID    int    `json:"staff_id"`
+	Name       string `json:"name"`
+	Role       string `json:"role"`
+	Department string `json:"department"`
+	TeamLabel  string `json:"team_label,omitempty"`
 }
 
 func (s *Store) SiteStaff(ctx context.Context, siteID string, role string) ([]SiteStaff, error) {
 	rows, err := s.db.QueryContext(ctx, `
-		SELECT st.id, st.name, st.role::text, COALESCE(t.display_name, '')
+		SELECT st.id, st.name, st.role::text, st.department, COALESCE(t.display_name, '')
 		FROM staff st
 		JOIN staff_accounts a ON a.staff_id = st.id AND a.site_id = $1
 		LEFT JOIN staff_assignment_profiles p ON p.site_id = a.site_id AND p.staff_id = st.id
@@ -156,12 +157,65 @@ func (s *Store) SiteStaff(ctx context.Context, siteID string, role string) ([]Si
 	var out []SiteStaff
 	for rows.Next() {
 		var entry SiteStaff
-		if err := rows.Scan(&entry.StaffID, &entry.Name, &entry.Role, &entry.TeamLabel); err != nil {
+		if err := rows.Scan(&entry.StaffID, &entry.Name, &entry.Role, &entry.Department, &entry.TeamLabel); err != nil {
 			return nil, err
 		}
 		out = append(out, entry)
 	}
 	return out, rows.Err()
+}
+
+// RecentTicketSummary is one recent request shown on the synthetic demo entry page.
+type RecentTicketSummary struct {
+	PublicRef     string `json:"public_ref"`
+	RequestNumber int64  `json:"request_number"`
+	Summary       string `json:"summary"`
+	Location      string `json:"location"`
+	Status        string `json:"status"`
+	OwnerName     string `json:"owner_name"`
+	TeamLabel     string `json:"team_label"`
+}
+
+// RecentTickets lists the newest site requests for the entry page, with the current owner when there is one.
+func (s *Store) RecentTickets(ctx context.Context, siteID string, limit int) ([]RecentTicketSummary, int, error) {
+	if limit <= 0 || limit > 20 {
+		limit = 5
+	}
+	var total int
+	if err := s.db.QueryRowContext(ctx, `SELECT count(*) FROM tickets WHERE site_id = $1`, siteID).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT k.public_ref, k.request_number, COALESCE(k.items->0->>'summary', k.transcript),
+		       COALESCE(l.display_name, ''), k.status::text,
+		       COALESCE(st.name, ''), COALESCE(t.display_name, '')
+		FROM tickets k
+		LEFT JOIN hospital_locations l ON l.id = k.location_id
+		LEFT JOIN LATERAL (
+			SELECT a.staff_id, a.team_id
+			FROM ticket_task_assignments a
+			JOIN ticket_tasks t2 ON t2.id = a.task_id
+			WHERE t2.ticket_id = k.id
+			ORDER BY (a.ended_at IS NULL) DESC, a.assigned_at DESC LIMIT 1
+		) cur ON TRUE
+		LEFT JOIN staff st ON st.id = cur.staff_id
+		LEFT JOIN hospital_site_teams t ON t.site_id = k.site_id AND t.team_id = cur.team_id
+		WHERE k.site_id = $1
+		ORDER BY k.created_at DESC
+		LIMIT $2`, siteID, limit)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer rows.Close()
+	out := make([]RecentTicketSummary, 0, limit)
+	for rows.Next() {
+		var entry RecentTicketSummary
+		if err := rows.Scan(&entry.PublicRef, &entry.RequestNumber, &entry.Summary, &entry.Location, &entry.Status, &entry.OwnerName, &entry.TeamLabel); err != nil {
+			return nil, 0, err
+		}
+		out = append(out, entry)
+	}
+	return out, total, rows.Err()
 }
 
 // CreateStaffSession issues an opaque staff token plus its linked STAFF intake session in one transaction.

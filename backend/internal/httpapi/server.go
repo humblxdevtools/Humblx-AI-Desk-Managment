@@ -343,9 +343,15 @@ func (s *Server) handleDemo(w http.ResponseWriter, r *http.Request) {
 		rollup = append(rollup, map[string]any{
 			"staff_id":      runner.StaffID,
 			"name":          runner.Name,
+			"department":    runner.Department,
 			"team_label":    runner.TeamLabel,
 			"pending_tasks": len(tasks),
 		})
+	}
+	recent, totalTickets, err := s.store.RecentTickets(r.Context(), siteID, 5)
+	if err != nil {
+		writeError(w, http.StatusServiceUnavailable, "unavailable", err.Error())
+		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"synthetic_only": true,
@@ -363,8 +369,10 @@ func (s *Server) handleDemo(w http.ResponseWriter, r *http.Request) {
 			{"role": "SUPERVISOR", "available": true},
 			{"role": "RUNNER", "available": true, "requires_runner": true},
 		},
-		"runners": rollup,
-		"build":   s.buildID,
+		"runners":      rollup,
+		"recent":       recent,
+		"recent_total": totalTickets,
+		"build":        s.buildID,
 	})
 }
 

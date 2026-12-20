@@ -54,7 +54,7 @@ const Select = React.forwardRef(function Select({ className, children, ...props 
 
 const Label = React.forwardRef(function Label({ className, children, ...props }, ref) {
   return (
-    <label ref={ref} className={cn('flex flex-col gap-1 text-secondary text-[--text-secondary]', className)} {...props}>
+    <label ref={ref} className={cn('flex flex-col gap-1 text-caption text-[--text-caption]', className)} {...props}>
       {children}
     </label>
   );
