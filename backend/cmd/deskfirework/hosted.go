@@ -36,16 +36,7 @@ func configureHostedDemo(cfg *config.Config, st *store.Store) error {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
-	bootstrapDB := st.DB()
-	if directURL := os.Getenv("DATABASE_URL_UNPOOLED"); directURL != "" {
-		var err error
-		bootstrapDB, err = sql.Open("postgres", directURL)
-		if err != nil {
-			return errors.New("could not open the direct PostgreSQL connection")
-		}
-		defer bootstrapDB.Close()
-	}
-	if err := prepareHostedDatabase(ctx, bootstrapDB, cfg.SyntheticSiteCode); err != nil {
+	if err := prepareHostedDatabase(ctx, st.DB(), cfg.SyntheticSiteCode); err != nil {
 		return err
 	}
 	st.UsePostgresMedia()

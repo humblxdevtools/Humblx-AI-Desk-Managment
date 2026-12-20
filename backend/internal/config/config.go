@@ -30,6 +30,13 @@ func Load() (Config, error) {
 		CallerCopyFile:    env("CALLER_COPY_FILE", "fixtures/caller-copy-reference.json"),
 		BrowserBaseURL:    env("BROWSER_BASE_URL", "http://localhost:18080"),
 	}
+	if os.Getenv("DESKFIREWORK_HOSTED_DEMO") == "true" {
+		// lib/pq's unnamed statements require session affinity. The hosted demo also holds a
+		// session-level lock while starting up, so use Neon's direct connection when available.
+		if direct := os.Getenv("DATABASE_URL_UNPOOLED"); direct != "" {
+			cfg.DatabaseURL = direct
+		}
+	}
 
 	demo, err := strconv.ParseBool(env("DEMO_MODE", "true"))
 	if err != nil {
