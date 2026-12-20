@@ -67,6 +67,7 @@ export default function CallerRequest() {
   const [reviewOpen, setReviewOpen] = useState(false);
   const [pendingRecording, setPendingRecording] = useState(false);
   const recorderRef = useRef(null);
+  const chatLogRef = useRef(null);
   const copy = useCopy();
 
   const qrToken = params.get('qr') || '';
@@ -114,6 +115,14 @@ export default function CallerRequest() {
     : session?.session?.location_label || '';
 
   const question = draft?.next_question;
+
+  // WhatsApp behaviour: the message list keeps the newest message in view as the conversation grows.
+  useEffect(() => {
+    const node = chatLogRef.current;
+    if (!node) return;
+    node.scrollTo({ top: node.scrollHeight, behavior: 'smooth' });
+  }, [turns, question, draft?.readiness, receipt, callEnded, error]);
+
   const canSend = (text.trim().length > 0 || pendingRecording) && !busy;
   const activeCount = tickets.filter((ticket) =>
     ['UNASSIGNED', 'ASSIGNED', 'IN_PROGRESS', 'ON_HOLD', 'NEEDS_REVIEW'].includes(ticket.status)
@@ -334,7 +343,7 @@ export default function CallerRequest() {
   }
 
   return (
-    <div className="caller-page">
+    <div className="caller-page caller-page-app">
       <div className="caller-topbar">
         <span>Local demo · {SITE_NAME}</span>
         <Link to="/demo">Switch role</Link>
@@ -405,7 +414,7 @@ export default function CallerRequest() {
           </button>
 
           <div className="caller-canvas">
-            <div className="chat-log">
+            <div className="chat-log" ref={chatLogRef}>
               <Bubble role="ASSISTANT" text="Hi! How can we help?" />
 
               {turns.map((turn, index) => (

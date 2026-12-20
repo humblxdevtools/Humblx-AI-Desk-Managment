@@ -871,3 +871,22 @@ Owner flagged two remaining caller elements: `div.modal-backdrop` (the "Your req
 Evidence: visual-check 13/13, interaction-check 9/9, probe confirming `.composer-status-center` = "Call ended"
 centred and `.call-ended-card` width 390 with only the greeting bubble left. Captures in `.local/ux-compare/`
 (`library-1440.png`, `library-390.png`, `call-ended-1440.png`, `call-ended-390.png`).
+
+### Follow-up: WhatsApp-style chat scroll and pinned composer (2026-12-20)
+
+Owner asked for the composer to sit at the bottom of the chat and the message area to scroll like WhatsApp.
+
+- The caller chat view now renders as an app shell (`caller-page-app`): page height locked to the viewport
+  (`100vh`/`100dvh`, no document scroll), frame height `calc(100dvh - 104px)` on desktop and `calc(100dvh - 32px)`
+  on mobile, `.chat-log` is the only scroll container (`overflow-y: auto; overscroll-behavior: contain`), and the
+  chrome, strip and `.composer` are `flex: 0 0 auto` so the composer is always pinned to the bottom of the frame.
+- The Call pill stays absolute inside the now non-scrolling canvas, so it remains floating above the composer.
+- A `chatLogRef` effect scrolls the message list to the newest entry whenever turns, the blocking question, the
+  recap readiness, the saved receipt, the call-ended card or an error changes.
+- Probe at 412x915, 390x844 and 1440x1000 with an overflowing conversation: document scrollHeight equals the
+  viewport height at all three, `chat-log` scrolls (scrollHeight > clientHeight), `distanceFromBottom = 0` after
+  each message, composer bottom equals the viewport bottom (915 / 844) or card bottom (952) on desktop, and the
+  call pill stays visible inside the canvas.
+
+Checks: `npm run build` green; visual-check 13/13; interaction-check 9/9. Captures: `.local/ux-compare/chat-scroll-412.png`,
+`chat-scroll-390.png`, `chat-scroll-1440.png`.

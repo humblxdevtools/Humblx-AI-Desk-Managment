@@ -3007,3 +3007,60 @@
   font-weight: 400;
   color: hsl(var(--muted-foreground));
 }
+
+/* ---- WhatsApp-style chat frame: fixed viewport shell, scrolling message list, pinned composer ----
+ * The page itself no longer scrolls; the chat log scrolls inside the canvas and the composer stays
+ * pinned at the bottom of the frame at every viewport size, like the reference mobile/desktop captures.
+ */
+.caller-page-app {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.caller-page-app .caller-band {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.caller-page-app .caller-frame {
+  flex: 0 0 auto;
+  min-height: 0;
+  height: calc(100vh - 104px);
+  height: calc(100dvh - 104px);
+}
+
+.caller-page-app .caller-chrome,
+.caller-page-app .caller-strip,
+.caller-page-app .composer {
+  flex: 0 0 auto;
+}
+
+.caller-page-app .caller-canvas {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.caller-page-app .chat-log {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+
+@media (max-width: 640px) {
+  .caller-page-app .caller-frame {
+    height: calc(100vh - 32px);
+    height: calc(100dvh - 32px);
+    width: 100%;
+    max-width: none;
+    margin-top: 0;
+  }
+}
