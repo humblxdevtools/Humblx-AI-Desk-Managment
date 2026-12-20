@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"localhost/deskfirework/internal/config"
+	"localhost/deskfirework/internal/provider"
 	"localhost/deskfirework/internal/store"
 )
 
@@ -21,10 +22,19 @@ type Server struct {
 	store   *store.Store
 	buildID string
 	handler http.Handler
+	// speech is the server-side Sarvam adapter (Saaras v4 for speech-to-text, Bulbul v4 Flash for text-to-speech).
+	// Without a configured key it never calls the network and every caller route keeps its honest 503.
+	speech *provider.Sarvam
 }
 
 func New(cfg config.Config, st *store.Store, buildID string) *Server {
-	s := &Server{cfg: cfg, store: st, buildID: buildID}
+	s := &Server{
+		cfg:     cfg,
+		store:   st,
+		buildID: buildID,
+		speech: provider.NewSarvam(cfg.Sarvam.APIKey, cfg.Sarvam.BaseURL, cfg.Sarvam.STTModel,
+			cfg.Sarvam.TTSModel, cfg.Sarvam.TTSSpeaker, cfg.Sarvam.TTSLanguage),
+	}
 	mux := http.NewServeMux()
 
 	// Service
@@ -295,9 +305,9 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
-	transcription := "unavailable: no provider adapter is configured in this local build"
-	if s.cfg.Sarvam.Configured() {
-		transcription = "provider key loaded (Sarvam); adapter wiring pending in this build"
+	transcription := "unavailable: no speech provider is configured in this build"
+	if s.speech.Configured() {
+		transcription = "configured: Sarvam " + s.speech.STTModel() + " (speech-to-text) and " + s.speech.TTSModel() + " (assistant voice)"
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ready":                health.Connected,
@@ -313,6 +323,8 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 		"env_file_loaded":      s.cfg.EnvFile != "",
 		"speech_provider_key":  s.cfg.Sarvam.Configured(),
 		"speech_transcription": transcription,
+		"speech_stt_model":     s.speech.STTModel(),
+		"speech_tts_model":     s.speech.TTSModel(),
 		"time":                 time.Now().UTC().Format(time.RFC3339),
 	})
 }

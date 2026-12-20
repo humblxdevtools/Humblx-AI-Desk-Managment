@@ -651,8 +651,9 @@ export default function CallerRequest() {
             <details className="record-notice">
               <summary>Voice is recorded · Details</summary>
               <p className="m-0">
-                This build has no speech-to-text provider, so a recording is stored as your own audio and reaches the
-                desk with the words you type in the review step. Nothing is transcribed automatically.
+                A recording is stored as your own original audio. When a speech-to-text provider is configured the words
+                are drafted for you in the review step, and you can correct them before sending; without a provider
+                the words you type are what reach the desk. Live captions are not available.
               </p>
             </details>
 

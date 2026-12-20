@@ -9,8 +9,9 @@ const QUIET_MS = 2000;
 const SPEECH_LIMIT_MS = 30000;
 const NO_SPEECH_MS = 10000;
 
-// U07: the in-page Call panel. It reports capability honestly: this build serves no assistant audio, so the
-// assistant side is the text that was shown and spoken locally, and the archive labels it TEXT_ONLY.
+// U07: the in-page Call panel. It reports capability honestly: with a configured speech provider the assistant
+// reply is synthesised server-side (Sarvam Bulbul v4 Flash) and saved as that turn's original audio; without
+// one the assistant side is the text that was shown and spoken locally, and the archive labels it TEXT_ONLY.
 export default function CallPanel({ draftId, receptionMode, onRecap, onClosed }) {
   const [phase, setPhase] = useState('idle');
   const [callId, setCallId] = useState('');
@@ -40,7 +41,9 @@ export default function CallPanel({ draftId, receptionMode, onRecap, onClosed })
       .then((policy) => {
         if (!cancelled) {
           setCapability(
-            `${policy.notice} Browser voice may be used; no assistant audio provider is configured, so each assistant turn is saved as the text that was shown.`
+            policy.speech_available
+              ? `${policy.notice} Assistant voice is synthesised by ${policy.speech_provider === 'sarvam' ? 'Sarvam ' + (policy.speech_tts_model || 'Bulbul') : 'the configured provider'}; each assistant turn is saved as that audio.`
+              : `${policy.notice} Browser voice may be used; no assistant audio provider is configured, so each assistant turn is saved as the text that was shown.`
           );
         }
       })
@@ -71,6 +74,51 @@ export default function CallPanel({ draftId, receptionMode, onRecap, onClosed })
   }, []);
 
   // One caller turn: capture the words, keep the bytes when the browser can, then send the words.
+  // Assistant audio: play the stored original bytes when the provider produced them. The playback decision is
+  // recorded separately from whether a person actually heard it (the archive says NOT_REPORTED vs COMPLETED).
+  const playAssistantAudio = useCallback(
+    async (audioPath, audioTurnId) => {
+      if (muted) {
+        api.callPlayback(callId, audioTurnId, 'NOT_REPORTED', 0).catch(() => {});
+        return;
+      }
+      let objectUrl = '';
+      try {
+        objectUrl = await fetchMediaBlob(audioPath, 'caller');
+        const audio = new Audio(objectUrl);
+        const startedAt = Date.now();
+        audio.onended = () => {
+          URL.revokeObjectURL(objectUrl);
+          api.callPlayback(callId, audioTurnId, 'COMPLETED', Date.now() - startedAt).catch(() => {});
+        };
+        audio.onerror = () => {
+          URL.revokeObjectURL(objectUrl);
+          api.callPlayback(callId, audioTurnId, 'FAILED', 0).catch(() => {});
+        };
+        api.callPlayback(callId, audioTurnId, 'STARTED', 0).catch(() => {});
+        await audio.play().catch(() => {
+          api.callPlayback(callId, audioTurnId, 'FAILED', 0).catch(() => {});
+        });
+      } catch {
+        if (objectUrl) URL.revokeObjectURL(objectUrl);
+        api.callPlayback(callId, audioTurnId, 'FAILED', 0).catch(() => {});
+      }
+    },
+    [callId, muted]
+  );
+
+  // Browser speech synthesis is a local convenience: it is never presented as the archived assistant audio.
+  const speak = (text) => {
+    if (muted || typeof window === 'undefined' || !window.speechSynthesis) return;
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.onend = () => {
+      if (callId) {
+        api.callPlayback(callId, '', 'NOT_REPORTED', 0).catch(() => {});
+      }
+    };
+    window.speechSynthesis.speak(utterance);
+  };
+
   const finishTurn = useCallback(
     async (text) => {
       if (!callId || !text.trim()) return;
@@ -88,11 +136,17 @@ export default function CallPanel({ draftId, receptionMode, onRecap, onClosed })
         } else {
           await api.callerTurn(callId, turnId, new Uint8Array(0), '', words, 0, 0);
         }
-        // The assistant side has no provider here: the words are the served text.
+        // The assistant reply is synthesised server-side when a provider is configured; otherwise it stays text.
         const reply = 'Thank you. Is there anything else about this request?';
-        await api.assistantTextTurn(callId, newIdempotencyKey(), reply);
-        appendTurn('ASSISTANT', reply, 'TEXT_ONLY');
-        speak(reply);
+        const assistantTurnId = newIdempotencyKey();
+        const assistant = await api.assistantTextTurn(callId, assistantTurnId, reply);
+        const audioAvailable = assistant?.segment_status === 'AVAILABLE' && assistant?.audio_path;
+        appendTurn('ASSISTANT', reply, audioAvailable ? 'AVAILABLE' : 'TEXT_ONLY');
+        if (audioAvailable) {
+          await playAssistantAudio(assistant.audio_path, assistantTurnId);
+        } else {
+          speak(reply);
+        }
       } catch (err) {
         setError(err.message);
       } finally {
@@ -101,20 +155,8 @@ export default function CallPanel({ draftId, receptionMode, onRecap, onClosed })
         if (phase !== 'ending') setPhase('listening');
       }
     },
-    [appendTurn, callId, phase]
+    [appendTurn, callId, phase, playAssistantAudio]
   );
-
-  // Browser speech synthesis is a local convenience: it is never presented as the archived assistant audio.
-  const speak = (text) => {
-    if (muted || typeof window === 'undefined' || !window.speechSynthesis) return;
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.onend = () => {
-      if (callId) {
-        api.callPlayback(callId, '', 'NOT_REPORTED', 0).catch(() => {});
-      }
-    };
-    window.speechSynthesis.speak(utterance);
-  };
 
   const startRecognition = useCallback(() => {
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;

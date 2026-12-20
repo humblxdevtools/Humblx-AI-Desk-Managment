@@ -91,6 +91,20 @@ func TestCoverageHonestStates(t *testing.T) {
 	if native.State != "LIMITED" || !native.Limited {
 		t.Fatalf("native voice is LIMITED by design: %+v", native)
 	}
+	if native.Notice != "Browser voice was used, so only the caller's own audio is archived and the assistant side is text." {
+		t.Fatalf("a native call without assistant audio must say the assistant side is text: %q", native.Notice)
+	}
+
+	nativeVoiced := ComputeCoverage("NATIVE", 1, []Segment{
+		{Speaker: "CALLER", Status: "AVAILABLE", ByteLength: 4096},
+		{Speaker: "ASSISTANT", Status: "AVAILABLE", ByteLength: 119996},
+	})
+	if nativeVoiced.State != "LIMITED" || !nativeVoiced.Limited {
+		t.Fatalf("native voice stays LIMITED even when the assistant side has provider audio: %+v", nativeVoiced)
+	}
+	if nativeVoiced.Notice != "Browser voice was used for the caller side; each assistant turn is stored as the provider voice that was played." {
+		t.Fatalf("a voiced assistant turn must not be described as text: %q", nativeVoiced.Notice)
+	}
 
 	textOnly := ComputeCoverage("SERVER_AUDIO", 0, []Segment{{Speaker: "ASSISTANT", Status: "TEXT_ONLY"}})
 	if textOnly.State != "TEXT_ONLY" || !textOnly.Limited {

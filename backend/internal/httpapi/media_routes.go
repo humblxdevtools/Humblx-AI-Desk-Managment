@@ -76,8 +76,9 @@ func (s *Server) handleDiscardRecording(w http.ResponseWriter, r *http.Request) 
 	})
 }
 
-// handleTranscribeRecording is the stateless speech review. This local build has no provider adapter, so it
-// reports that honestly instead of inventing text: the caller keeps their own typed or edited words.
+// handleTranscribeRecording is the stateless speech review. The bytes are validated by container first, then
+// handed to the configured speech provider (Sarvam Saaras v4). Without a key the caller gets the labelled 503
+// instead of invented text, so the caller keeps their own typed or edited words.
 func (s *Server) handleTranscribeRecording(w http.ResponseWriter, r *http.Request) {
 	scope := principalFrom(r.Context())
 	if scope.caller == nil {
@@ -93,13 +94,18 @@ func (s *Server) handleTranscribeRecording(w http.ResponseWriter, r *http.Reques
 		writeError(w, http.StatusBadRequest, "invalid_request", "no audio was sent")
 		return
 	}
-	writeJSON(w, http.StatusServiceUnavailable, map[string]any{
-		"error":          "provider_unavailable",
-		"message":        "No speech provider is configured in this local build, so no transcript was produced. Your recording and your own text are both kept.",
-		"transcript":     nil,
-		"bytes_received": len(payload),
-		"capability":     "unsupported",
-	})
+	// Trust the bytes over the declared header: a sniffed container wins, and the declared type is the fallback
+	// for formats the local sniffer does not name yet (the provider validates them).
+	contentType := media.SniffType(payload)
+	if contentType == "" {
+		contentType = audioContentType(r.Header.Get("Content-Type"))
+	}
+	if !media.AudioTypes[contentType] && contentType != "audio/wav" {
+		writeError(w, http.StatusUnsupportedMediaType, "invalid_request",
+			"send an audio recording in a container the provider accepts (wav, webm, ogg, mp4/m4a, mp3)")
+		return
+	}
+	s.transcribeWithProvider(w, r, payload, contentType)
 }
 
 func (s *Server) handleAttachRecording(w http.ResponseWriter, r *http.Request) {
@@ -269,6 +275,11 @@ func (s *Server) handleCallerPolicy(w http.ResponseWriter, r *http.Request) {
 		"cleanup_enabled": policy.CleanupEnabled,
 		"retention_days":  policy.RetentionDays,
 		"urgent_help_set": policy.UrgentHelpLabel != "" || policy.UrgentHelpPhone != "",
+		// Capability is reported, never assumed: the browser asks the server which provider is actually wired.
+		"speech_provider":  speechProviderName(s.speech),
+		"speech_stt_model": s.speech.STTModel(),
+		"speech_tts_model": s.speech.TTSModel(),
+		"speech_available": s.speech.Configured(),
 	})
 }
 

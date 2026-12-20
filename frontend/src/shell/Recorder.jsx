@@ -3,8 +3,9 @@ import { Mic, Pause, Play, RotateCcw, Square, Trash2, X } from 'lucide-react';
 import { api, newIdempotencyKey } from '../lib/api.js';
 
 // F3 record capture for the caller composer. It owns the microphone, the activity meter, the ten-second
-// inactivity stop and the independent upload state, and it reports honest capability: this local build has
-// no speech provider, so a recording is submitted with the caller's own words and no invented transcript.
+// inactivity stop and the independent upload state. When a capture reaches review it asks the server to
+// transcribe it (Sarvam Saaras v4 when configured); without a provider the caller's own words are what reach
+// the desk and no transcript is invented.
 const IDLE_STOP_MS = 10000;
 const ACTIVITY_THRESHOLD = 0.018;
 const WAVE_BARS = [7, 12, 20, 11, 23, 9, 16, 22, 12, 18, 8, 24, 14, 10];
@@ -19,6 +20,8 @@ export default function Recorder({ apiRef, draftId, onAttached, onDraftNeeded, o
   const [position, setPosition] = useState(0);
   const [error, setError] = useState('');
   const [capability, setCapability] = useState('');
+  const [transcribing, setTranscribing] = useState(false);
+  const [transcriptSource, setTranscriptSource] = useState('');
 
   const mediaRecorder = useRef(null);
   const stream = useRef(null);
@@ -28,6 +31,7 @@ export default function Recorder({ apiRef, draftId, onAttached, onDraftNeeded, o
   const raf = useRef(0);
   const lastActivity = useRef(Date.now());
   const startedAt = useRef(0);
+  const transcribeRequested = useRef(false);
   const timer = useRef(0);
   const recordedBytes = useRef(null);
   const audioEl = useRef(null);
@@ -59,7 +63,7 @@ export default function Recorder({ apiRef, draftId, onAttached, onDraftNeeded, o
 
   useEffect(() => cleanup, [cleanup]);
 
-  // The recording notice follows the configured policy; capability text is always explicit.
+  // The recording notice follows the configured policy; capability text reflects the provider the server reports.
   useEffect(() => {
     let cancelled = false;
     api
@@ -67,7 +71,9 @@ export default function Recorder({ apiRef, draftId, onAttached, onDraftNeeded, o
       .then((policy) => {
         if (!cancelled) {
           setCapability(
-            `${policy.notice} Speech-to-text is unavailable in this local build, so your own words are what reaches the desk.`
+            policy?.speech_available
+              ? `${policy.notice} Recordings are transcribed by ${policy.speech_provider === 'sarvam' ? `Sarvam ${policy.speech_stt_model || 'Saaras'}` : 'the configured speech provider'}; you can edit the words before sending.`
+              : `${policy.notice} Speech-to-text is unavailable in this local build, so your own words are what reaches the desk.`
           );
         }
       })
@@ -117,6 +123,9 @@ export default function Recorder({ apiRef, draftId, onAttached, onDraftNeeded, o
     chunks.current = [];
     lastActivity.current = Date.now();
     startedAt.current = Date.now();
+    transcribeRequested.current = false;
+    setTranscribing(false);
+    setTranscriptSource('');
     setElapsed(0);
     setPosition(0);
     setActivity(0);
@@ -233,6 +242,9 @@ export default function Recorder({ apiRef, draftId, onAttached, onDraftNeeded, o
       if (recorded.url) URL.revokeObjectURL(recorded.url);
       setRecorded(null);
       setTranscript('');
+      transcribeRequested.current = false;
+      setTranscribing(false);
+      setTranscriptSource('');
       setState('idle');
       setElapsed(0);
       setActivity(0);
@@ -263,6 +275,9 @@ export default function Recorder({ apiRef, draftId, onAttached, onDraftNeeded, o
     setRecorded(null);
     recordedBytes.current = null;
     setTranscript('');
+    transcribeRequested.current = false;
+    setTranscribing(false);
+    setTranscriptSource('');
     setPlaying(false);
     setPosition(0);
     setState('idle');
@@ -293,13 +308,57 @@ export default function Recorder({ apiRef, draftId, onAttached, onDraftNeeded, o
 
   // Words recognised while recording go straight into the composer input, as the reference review does.
   const transcriptSent = useRef(false);
+  const onTranscriptRef = useRef(onTranscript);
+  useEffect(() => {
+    onTranscriptRef.current = onTranscript;
+  });
   useEffect(() => {
     if (state === 'review' && transcript && !transcriptSent.current) {
       transcriptSent.current = true;
-      onTranscript?.(transcript);
+      onTranscriptRef.current?.(transcript);
     }
     if (state === 'idle') transcriptSent.current = false;
-  }, [state, transcript, onTranscript]);
+  }, [state, transcript]);
+
+  // Server transcription: when a capture lands in review, ask the backend (Sarvam Saaras v4 when a key is
+  // configured). A 200 replaces the browser's words with the provider transcript; a 503 keeps the honest
+  // "type the words yourself" path. Nothing is invented when the provider fails. The request is guarded so
+  // a parent re-render with a fresh callback identity cannot cancel or repeat it.
+  useEffect(() => {
+    if (state !== 'review' || !recorded || transcribeRequested.current) return undefined;
+    transcribeRequested.current = true;
+    let active = true;
+    setTranscribing(true);
+    api
+      .transcribeRecording(recorded.bytes, recorded.mediaType)
+      .then(({ ok, status, body }) => {
+        if (!active) return;
+        if (ok && body?.transcript) {
+          transcriptSent.current = false;
+          setTranscript(body.transcript);
+          setTranscriptSource(
+            body.provider === 'sarvam'
+              ? `Sarvam ${body.model}${body.language_code ? ` · ${body.language_code}` : ''}`
+              : 'Configured speech provider'
+          );
+        } else if (status === 503) {
+          setTranscriptSource('');
+          setCapability('Speech-to-text is unavailable in this build, so your own words are what reaches the desk.');
+        } else if (body?.message) {
+          setTranscriptSource('');
+          setCapability(`Transcription was not produced: ${body.message}`);
+        }
+      })
+      .catch(() => {
+        /* a failed transcription never blocks the caller: the recording and the typed words still work */
+      })
+      .finally(() => {
+        if (active) setTranscribing(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [state, recorded]);
 
   const togglePlay = () => {
     if (!recorded?.url) return;
@@ -385,7 +444,7 @@ export default function Recorder({ apiRef, draftId, onAttached, onDraftNeeded, o
               <span>
                 {clock((recorded.durationMs * position) / 100)} / {clock(recorded.durationMs)}
               </span>
-              <span>Audio saved</span>
+              <span>{transcribing ? 'Transcribing…' : transcriptSource || 'Audio saved'}</span>
             </span>
           </div>
           <button className="record-icon" type="button" aria-label="Replay recording" onClick={replay}>

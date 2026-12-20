@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 
+	"localhost/deskfirework/internal/provider"
 	"localhost/deskfirework/internal/store"
 )
 
@@ -130,9 +131,10 @@ func (s *Server) handleAssistantTurn(w http.ResponseWriter, r *http.Request) {
 	}
 	mediaType := strings.ToLower(strings.TrimSpace(strings.SplitN(r.Header.Get("Content-Type"), ";", 2)[0]))
 	if len(payload) == 0 {
-		// No synthesizer in this build: the assistant side is the served text, and the archive labels it.
+		// No assistant bytes were sent, so this turn is the served text and the archive labels it TEXT_ONLY.
+		// Provider-voiced assistant turns arrive through assistant-text, where the server stores the audio.
 		view, err := s.store.AppendAssistantTurn(r.Context(), *scope.caller, r.PathValue("callID"), r.PathValue("turnID"),
-			r.Header.Get("X-Turn-Text"), nil, "")
+			r.Header.Get("X-Turn-Text"), nil, "", "", "")
 		if err != nil {
 			writeMediaError(w, err)
 			return
@@ -145,7 +147,7 @@ func (s *Server) handleAssistantTurn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	view, err := s.store.AppendAssistantTurn(r.Context(), *scope.caller, r.PathValue("callID"), r.PathValue("turnID"),
-		r.Header.Get("X-Turn-Text"), payload, mediaType)
+		r.Header.Get("X-Turn-Text"), payload, mediaType, "CLIENT", "")
 	if err != nil {
 		writeMediaError(w, err)
 		return
@@ -166,16 +168,66 @@ func (s *Server) handleAssistantTextTurn(w http.ResponseWriter, r *http.Request)
 		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
 		return
 	}
-	if strings.TrimSpace(body.Text) == "" {
+	text := strings.TrimSpace(body.Text)
+	if text == "" {
 		writeError(w, http.StatusBadRequest, "invalid_request", "text is required for a text turn")
 		return
 	}
-	view, err := s.store.AppendAssistantTurn(r.Context(), *scope.caller, r.PathValue("callID"), r.PathValue("turnID"), body.Text, nil, "")
+
+	// With a configured speech provider the assistant words become the original assistant audio for this turn;
+	// without one (or if the provider fails) the turn stays text only and says exactly why.
+	if s.speech.Configured() {
+		audio, requestID, synthErr := s.synthesizeAssistantAudio(r.Context(), text)
+		if synthErr == nil && len(audio) > 0 {
+			view, err := s.store.AppendAssistantTurn(r.Context(), *scope.caller, r.PathValue("callID"), r.PathValue("turnID"),
+				text, audio, "audio/wav", "SARVAM", s.speech.TTSModel())
+			if err != nil {
+				writeMediaError(w, err)
+				return
+			}
+			writeJSON(w, http.StatusOK, map[string]any{
+				"call":           view,
+				"segment_status": "AVAILABLE",
+				"provider":       "sarvam",
+				"model":          s.speech.TTSModel(),
+				"request_id":     requestID,
+				"audio_path":     "/api/v1/intake/calls/" + r.PathValue("callID") + "/audio/" + r.PathValue("turnID"),
+			})
+			return
+		}
+		view, err := s.store.AppendAssistantTurn(r.Context(), *scope.caller, r.PathValue("callID"), r.PathValue("turnID"),
+			text, nil, "", "NONE", "")
+		if err != nil {
+			writeMediaError(w, err)
+			return
+		}
+		category := provider.CategoryOf(synthErr)
+		if category == "" {
+			category = "provider_error"
+		}
+		writeJSON(w, http.StatusOK, map[string]any{
+			"call":           view,
+			"segment_status": "TEXT_ONLY",
+			"provider_error": map[string]any{
+				"category": category,
+				"message":  "the assistant voice provider could not synthesise this line",
+			},
+			"notice": "The assistant voice provider could not synthesise this line, so the turn is labelled TEXT_ONLY: the exact assistant words were shown.",
+		})
+		return
+	}
+
+	view, err := s.store.AppendAssistantTurn(r.Context(), *scope.caller, r.PathValue("callID"), r.PathValue("turnID"),
+		text, nil, "", "NONE", "")
 	if err != nil {
 		writeMediaError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"call": view, "segment_status": "TEXT_ONLY"})
+	writeJSON(w, http.StatusOK, map[string]any{
+		"call":           view,
+		"segment_status": "TEXT_ONLY",
+		"notice":         "No assistant voice provider is configured, so this turn is labelled TEXT_ONLY: the exact assistant words were shown.",
+	})
 }
 
 func (s *Server) handleCallPlayback(w http.ResponseWriter, r *http.Request) {

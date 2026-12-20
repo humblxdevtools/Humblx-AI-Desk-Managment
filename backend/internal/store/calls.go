@@ -283,7 +283,7 @@ func (s *Store) AppendCallerTurn(ctx context.Context, session CallerSession, cal
 
 // AppendAssistantTurn stores one assistant turn. Without a configured synthesizer there are no original
 // bytes, so the turn is honestly TEXT_ONLY; with bytes it is the exact audio that was served.
-func (s *Store) AppendAssistantTurn(ctx context.Context, session CallerSession, callID, turnID, text string, audio []byte, mediaType string) (CallView, error) {
+func (s *Store) AppendAssistantTurn(ctx context.Context, session CallerSession, callID, turnID, text string, audio []byte, mediaType, providerName, modelName string) (CallView, error) {
 	if !isUUIDValue(turnID) {
 		return CallView{}, fmt.Errorf("a turn id in UUID form is required")
 	}
@@ -338,8 +338,8 @@ func (s *Store) AppendAssistantTurn(ctx context.Context, session CallerSession, 
 		if _, err := s.db.ExecContext(ctx, `
 			INSERT INTO voice_call_segments (id, call_id, site_id, sequence, speaker, text, language_code, offset_ms,
 				duration_ms, storage_key, sha256, media_type, byte_length, provider, model, status)
-			VALUES ($1, $2, $3, $4, 'ASSISTANT', $5, '', 0, $6, NULLIF($7, '')::uuid, $8, $9, $10, 'NONE', '', $11)`,
-			turnID, callID, session.SiteID, sequence, text, duration, storageKey, hash, storedType, byteLength, status); err != nil {
+			VALUES ($1, $2, $3, $4, 'ASSISTANT', $5, '', 0, $6, NULLIF($7, '')::uuid, $8, $9, $10, $11, $12, $13)`,
+			turnID, callID, session.SiteID, sequence, text, duration, storageKey, hash, storedType, byteLength, providerName, modelName, status); err != nil {
 			return CallView{}, err
 		}
 	case err != nil:
@@ -347,9 +347,10 @@ func (s *Store) AppendAssistantTurn(ctx context.Context, session CallerSession, 
 	default:
 		if _, err := s.db.ExecContext(ctx, `
 			UPDATE voice_call_segments SET text = $3, status = $4, media_type = $5, byte_length = $6,
-				storage_key = COALESCE(NULLIF($7, '')::uuid, storage_key), sha256 = COALESCE($8, sha256)
+				storage_key = COALESCE(NULLIF($7, '')::uuid, storage_key), sha256 = COALESCE($8, sha256),
+				provider = $9, model = $10
 			WHERE call_id = $1 AND id = $2`,
-			callID, turnID, text, status, storedType, byteLength, storageKey, hash); err != nil {
+			callID, turnID, text, status, storedType, byteLength, storageKey, hash, providerName, modelName); err != nil {
 			return CallView{}, err
 		}
 	}

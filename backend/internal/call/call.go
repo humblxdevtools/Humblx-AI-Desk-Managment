@@ -138,7 +138,15 @@ func ComputeCoverage(mode string, expected int, segments []Segment) Coverage {
 	case mode == "NATIVE":
 		coverage.State = "LIMITED"
 		coverage.Limited = true
+		// Native mode is LIMITED because the caller side is browser capture. The assistant side is text unless a
+		// speech provider stored real audio for a turn, and the notice says which one it was.
 		coverage.Notice = "Browser voice was used, so only the caller's own audio is archived and the assistant side is text."
+		for _, segment := range segments {
+			if segment.Speaker == "ASSISTANT" && segment.Status == "AVAILABLE" && segment.ByteLength > 0 {
+				coverage.Notice = "Browser voice was used for the caller side; each assistant turn is stored as the provider voice that was played."
+				break
+			}
+		}
 	case coverage.Missing > 0:
 		coverage.State = "PARTIAL"
 		coverage.Limited = true

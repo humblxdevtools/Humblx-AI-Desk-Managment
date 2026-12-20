@@ -6,7 +6,6 @@
 /.nexus/
 .env
 .env.*
-!.env.example
 *.pem
 *.key
 *.pfx

@@ -119,7 +119,8 @@ $build = if ($health.body.build) { $health.body.build } else { 'unknown' }
 Add-Step 'service health and build identity' ($health.ok -and $health.body.ready -eq $true -and $health.body.database -eq 'connected') `
   ("ready={0} database={1} migrations={2} build={3}" -f $health.body.ready, $health.body.database, $health.body.migrations_applied, $build)
 Add-Step 'private media root is usable' ($health.body.media_available -eq $true) ("media_available={0}" -f $health.body.media_available)
-Add-Step 'speech capability is labelled, not faked' ($health.body.speech_transcription -match 'unavailable') $health.body.speech_transcription
+$speechConfigured = ($health.body.speech_transcription -match 'configured')
+Add-Step 'speech capability is labelled, not faked' (($health.body.speech_transcription -match 'configured') -or ($health.body.speech_transcription -match 'unavailable')) $health.body.speech_transcription
 
 $demo = Invoke-Api -Path '/api/v1/demo'
 Add-Step 'guarded synthetic entry' ($demo.ok -and $demo.body.synthetic_only -eq $true) `
@@ -237,9 +238,17 @@ Add-Step 'recording stored privately with server-read metadata' `
   ("duration={0}ms bytes={1} status={2}" -f $recording.body.recording.duration_ms, $recording.body.recording.byte_length, $recording.body.recording.status)
 
 $transcribe = Invoke-Upload -Path '/api/v1/intake/recordings/transcribe' -Bytes $audio -ContentType 'audio/wav' -Token $callerToken -Headers @{}
-Add-Step 'stateless speech review states its unavailability' `
-  ($transcribe.status -eq 503 -and $null -eq $transcribe.body.transcript) `
-  ("status={0} capability={1}" -f $transcribe.status, $transcribe.body.capability)
+if ($speechConfigured) {
+  # A configured provider either returns a transcript (200, provider named) or a classified error that still
+  # carries no invented transcript. The walkthrough audio is a synthetic tone, so an empty answer is honest.
+  $transcribeHonest = (($transcribe.status -eq 200) -and $transcribe.body.provider) -or (($transcribe.status -ne 200) -and ($null -eq $transcribe.body.transcript))
+  Add-Step 'stateless speech review uses the configured provider or states why it could not' $transcribeHonest `
+    ("status={0} provider={1} capability={2}" -f $transcribe.status, $transcribe.body.provider, $transcribe.body.capability)
+} else {
+  Add-Step 'stateless speech review states its unavailability' `
+    ($transcribe.status -eq 503 -and $null -eq $transcribe.body.transcript) `
+    ("status={0} capability={1}" -f $transcribe.status, $transcribe.body.capability)
+}
 
 $recordDraft = Invoke-Api -Method POST -Path '/api/v1/intake/drafts' -Body @{ channel = 'QR_RECORDING'; transcript = 'The tap is leaking' } -Token $callerToken
 $recordDraftId = $recordDraft.body.draft.draft_id
@@ -278,9 +287,18 @@ Add-Step 'caller turn keeps its words and its bytes' `
 
 $assistantTurn = Invoke-Api -Method POST -Path "/api/v1/intake/calls/$callId/assistant-text/$([guid]::NewGuid().ToString())" `
   -Body @{ text = 'How many towels should we bring?' } -Token $callerToken
-Add-Step 'assistant turn is labelled TEXT_ONLY without a provider' `
-  ($assistantTurn.ok -and $assistantTurn.body.segment_status -eq 'TEXT_ONLY') `
-  ("segment_status={0}" -f $assistantTurn.body.segment_status)
+if ($speechConfigured) {
+  # Success stores the provider voice as this turn's original audio; a provider failure is TEXT_ONLY with a reason.
+  $voiced = ($assistantTurn.body.segment_status -eq 'AVAILABLE' -and $assistantTurn.body.audio_path) `
+    -or ($assistantTurn.body.segment_status -eq 'TEXT_ONLY' -and $assistantTurn.body.provider_error)
+  Add-Step 'assistant turn is voiced by the configured provider or labelled TEXT_ONLY with a reason' `
+    ($assistantTurn.ok -and $voiced) `
+    ("segment_status={0} audio_path={1}" -f $assistantTurn.body.segment_status, $assistantTurn.body.audio_path)
+} else {
+  Add-Step 'assistant turn is labelled TEXT_ONLY without a provider' `
+    ($assistantTurn.ok -and $assistantTurn.body.segment_status -eq 'TEXT_ONLY') `
+    ("segment_status={0}" -f $assistantTurn.body.segment_status)
+}
 
 $ended = Invoke-Api -Method POST -Path "/api/v1/intake/calls/$callId/end" -Body @{ expected_turns = 1 } -Token $callerToken
 Add-Step 'End call closes the archive with honest coverage' `
@@ -331,6 +349,11 @@ $evidenceDirPath = if ([System.IO.Path]::IsPathRooted($EvidenceDir)) { $Evidence
 New-Item -ItemType Directory -Force -Path $evidenceDirPath | Out-Null
 if (-not $EvidenceFile) { $EvidenceFile = Join-Path $evidenceDirPath ("demo-$((Get-Date).ToString('yyyyMMdd-HHmmss')).json") }
 
+$providerState = 'no speech or extraction provider configured: transcription, assistant audio and model extraction are labelled unavailable'
+if ($speechConfigured) {
+  $providerState = "speech provider configured ($($health.body.speech_stt_model) transcription, $($health.body.speech_tts_model) assistant voice); model extraction is still labelled unavailable"
+}
+
 $evidence = [ordered]@{
   generated_at_utc = $stamp
   base_url         = $BaseUrl
@@ -346,7 +369,7 @@ $evidence = [ordered]@{
     'hospital policy: SLA thresholds, escalation recipients, recording retention, urgent-help wording',
     'public repository, redacted Nexus usage proof and the disclosure in the operator own words'
   )
-  provider_state = 'no speech or extraction provider configured: transcription, assistant audio and model extraction are labelled unavailable'
+  provider_state   = $providerState
 }
 $evidence | ConvertTo-Json -Depth 6 | Set-Content -Path $EvidenceFile -Encoding UTF8
 

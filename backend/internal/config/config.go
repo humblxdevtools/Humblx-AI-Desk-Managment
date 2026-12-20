@@ -24,13 +24,16 @@ type Config struct {
 }
 
 // SarvamConfig carries the server-side provider settings. The key stays in the process environment (loaded
-// from the git-ignored .env) and is never sent to the browser or written to logs.
+// from the git-ignored .env) and is never sent to the browser or written to logs. Defaults follow the Sarvam
+// documentation for new integrations: Saaras v4 for speech-to-text and Bulbul v4 Flash for text-to-speech.
 type SarvamConfig struct {
-	APIKey    string
-	BaseURL   string
-	STTModel  string
-	TTSModel  string
-	ChatModel string
+	APIKey      string
+	BaseURL     string
+	STTModel    string
+	TTSModel    string
+	TTSSpeaker  string
+	TTSLanguage string
+	ChatModel   string
 }
 
 // Configured reports whether a provider key is present. It says nothing about whether an adapter is wired.
@@ -52,11 +55,13 @@ func Load() (Config, error) {
 		BrowserBaseURL:    env("BROWSER_BASE_URL", "http://localhost:18080"),
 		EnvFile:           loadedEnv,
 		Sarvam: SarvamConfig{
-			APIKey:    strings.TrimSpace(os.Getenv("SARVAM_API_KEY")),
-			BaseURL:   env("SARVAM_BASE_URL", "https://api.sarvam.ai"),
-			STTModel:  env("SARVAM_STT_MODEL", "saaras:v3"),
-			TTSModel:  env("SARVAM_TTS_MODEL", "bulbul:v3"),
-			ChatModel: env("SARVAM_CHAT_MODEL", "sarvam-105b"),
+			APIKey:      strings.TrimSpace(os.Getenv("SARVAM_API_KEY")),
+			BaseURL:     env("SARVAM_BASE_URL", "https://api.sarvam.ai"),
+			STTModel:    env("SARVAM_STT_MODEL", "saaras:v4"),
+			TTSModel:    env("SARVAM_TTS_MODEL", "bulbul:v4-flash"),
+			TTSSpeaker:  env("SARVAM_TTS_SPEAKER", "shubh_enhi_ads"),
+			TTSLanguage: env("SARVAM_TTS_LANGUAGE", "en-IN"),
+			ChatModel:   env("SARVAM_CHAT_MODEL", "sarvam-105b"),
 		},
 	}
 	if os.Getenv("DESKFIREWORK_HOSTED_DEMO") == "true" {

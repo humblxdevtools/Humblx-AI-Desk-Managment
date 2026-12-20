@@ -913,3 +913,57 @@ Evidence: `go test ./... -count=1` all packages ok; restarted service logs "loca
 ...DeskFirework.ai\.env (values not logged)"; `/healthz` -> `env_file_loaded=true speech_provider_key=false`;
 a second probe instance started with `SARVAM_API_KEY=dummy` reported `speech_provider_key=true` and
 "provider key loaded (Sarvam); adapter wiring pending in this build".
+
+### Sarvam speech wiring and a single .env file (2026-12-20)
+
+The owner supplied a real Sarvam AI key and the models they had used before (Text to speech: Bulbul v4 flash;
+Speech to text: Saaras v4), and asked why the repository had both `.env.example` and `.env`.
+
+- **One env file.** `.env.example` is removed from the repository; the only env file is `.env` at the repository
+  root, git-ignored (`.gitignore` now lists `.env` and `.env.*`, the `!.env.example` exception is gone). The key
+  the owner had pasted into the tracked template lived only in the uncommitted working copy (HEAD's template had
+  `SARVAM_API_KEY=` empty), was moved into `.env`, and was never committed; a scan of all tracked files finds no
+  key material (the only match is the literal `SARVAM_API_KEY=dummy` in this log). Anyone who opened the edited
+  template elsewhere should still rotate the key.
+- **Models configured in `.env`:** `SARVAM_STT_MODEL=saaras:v4`, `SARVAM_TTS_MODEL=bulbul:v4-flash`,
+  `SARVAM_TTS_SPEAKER=shubh_enhi_ads`, `SARVAM_TTS_LANGUAGE=en-IN`, `SARVAM_CHAT_MODEL=sarvam-105b` (chat model
+  recorded only; no extraction or chat call is wired).
+- **Provider adapter** `backend/internal/provider/sarvam.go`: `api-subscription-key` header; STT
+  `POST /speech-to-text` (multipart `model`, `mode=transcribe`, `file`) -> transcript, language code, request id;
+  TTS `POST /text-to-speech` (JSON `text`, `language_code`, `model`, `speaker`, `output_audio_codec=wav`) -> base64
+  WAV. Errors are classified (`not_configured`, `unauthorized`, `credits_exhausted`, `rate_limited`, `timeout`,
+  `invalid_request`, `provider_error`) and never echo the key or the raw provider body.
+- **Live smoke (real key, bounded):** TTS `bulbul:v4-flash` returned a 119,996-byte WAV (saved to
+  `.local/smoke/sarvam-tts-sample.wav`) and STT `saaras:v4` returned "Please bring 2 towels to room 204."
+  (`en-IN`). `TestLiveSarvamSmoke` is gated behind `SARVAM_SMOKE=1`.
+- **Server wiring:** `internal/httpapi/speech.go` adds 45 s (STT) and 20 s (TTS) budgets and honest error mapping.
+  `POST /api/v1/intake/recordings/transcribe` now transcribes through Saaras v4 (200 with `provider`, `model`,
+  `language_code`, `request_id`) and without a key still answers the labelled 503. `POST
+  .../assistant-text/{turnID}` synthesises the assistant line with Bulbul v4 Flash, stores the WAV through
+  `AppendAssistantTurn` with `provider=SARVAM`, `model=bulbul:v4-flash`, and returns `segment_status: AVAILABLE`
+  with `audio_path`; a provider failure or missing key returns `TEXT_ONLY` with a classified `provider_error`
+  and never loses the words. `GET /api/v1/intake/recording-policy` reports `speech_provider`, `speech_stt_model`,
+  `speech_tts_model`, `speech_available`; `/healthz` reports `speech_transcription: configured: Sarvam
+  saaras:v4 (speech-to-text) and bulbul:v4-flash (assistant voice)`.
+- **Honest coverage:** a `NATIVE` call stays `LIMITED` (the caller side is browser capture); when an assistant
+  turn carries provider audio the notice now says "Browser voice was used for the caller side; each assistant
+  turn is stored as the provider voice that was played." instead of claiming the assistant side is text.
+- **Caller UI:** the recorder review card asks the server to transcribe each capture and fills the composer with
+  the provider transcript, showing "Transcribing..." then "Sarvam saaras:v4 . en-IN" (a 503 keeps the typed-words
+  path). The call panel plays the stored assistant WAV, records `STARTED`/`COMPLETED`/`FAILED` playback and falls
+  back to browser speech only for a labelled `TEXT_ONLY` turn. The record notice explains transcription in
+  provider-neutral words. Live captions remain unavailable and are still said so.
+- **Walkthrough:** `scripts/Run-DemoWalkthrough.ps1` now reads the health speech state and asserts the configured
+  behaviour (provider-named transcript or classified error; `AVAILABLE` with `audio_path` or `TEXT_ONLY` with a
+  reason) while keeping the no-key assertions for a keyless run.
+- **Checks:** `gofmt -l .` clean, `go vet ./...` clean, `go test ./... -count=1` all packages ok (including
+  `TestGateM7SpeechProviderWiring` against a local stub provider), `npm run build` green, visual-check 13/13,
+  interaction-check 9/9, and the live HTTP smoke `.local/smoke/speech-http-smoke.ps1` 10/10 against the running
+  service: STT transcript "Please bring 2 towels to room 204." (`request_id 20261220_5f698e8e-...`), assistant
+  turn voiced (`request_id 20261220_8f1818cd-...`) and read back as a 123,524-byte RIFF/WAVE, STT re-hearing the
+  voiced turn as "2 towels are on the way to room 204.", playback recorded as `COMPLETED`, and the ended archive
+  notice naming the provider voice (`voice=2 text_only=0`).
+- **Known limits:** no streaming or live captions, one fixed TTS speaker/language from `.env`, no chat or
+  extraction model wired yet. The full walkthrough stops at the runner "Start" step on this machine's demo
+  database because earlier browser runs left 9 queued tasks for the auto-assigned runner and start is only
+  allowed on the queue head; a freshly seeded synthetic demo database is needed for the 35-step run.
