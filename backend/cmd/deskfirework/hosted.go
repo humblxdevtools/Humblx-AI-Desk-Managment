@@ -25,8 +25,14 @@ func configureHostedDemo(cfg *config.Config, st *store.Store) error {
 		port = "80"
 	}
 	cfg.ListenAddr = ":" + port
-	if host := os.Getenv("VERCEL_URL"); host != "" && os.Getenv("BROWSER_BASE_URL") == "" {
-		cfg.BrowserBaseURL = "https://" + host
+	if os.Getenv("BROWSER_BASE_URL") == "" {
+		host := os.Getenv("VERCEL_URL")
+		if productionHost := os.Getenv("VERCEL_PROJECT_PRODUCTION_URL"); os.Getenv("VERCEL_ENV") == "production" && productionHost != "" {
+			host = productionHost
+		}
+		if host != "" {
+			cfg.BrowserBaseURL = "https://" + host
+		}
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()

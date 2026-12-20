@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowUpRight, ClipboardCheck, ShieldCheck, UsersRound } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { BuildFooter } from '../App.jsx';
 import { api, setStaffSession } from '../lib/api.js';
 import { Button, Select } from '../components/ui/index.js';
@@ -16,6 +16,7 @@ const ROLE_META = [
 // site-scoped identity; the runner card chooses an actual staff member rather than opening a generic demo.
 export default function DemoEntry() {
   const navigate = useNavigate();
+  const { state: entryState } = useLocation();
   const [state, setState] = useState({ status: 'loading' });
   const [runner, setRunner] = useState('');
   const [busy, setBusy] = useState(false);
@@ -45,7 +46,7 @@ export default function DemoEntry() {
     setError('');
     try {
       const session = await api.demoSession(role, role === 'RUNNER' ? Number(runner) : 0);
-      setStaffSession(session);
+      setStaffSession({ ...session, demo: true });
       navigate(role === 'RUNNER' ? '/runner' : role === 'ADMIN' ? '/admin' : '/operator/tickets');
     } catch (err) {
       setError(err.message);
@@ -84,6 +85,7 @@ export default function DemoEntry() {
       </div>
 
       {error ? <p className="error-text">{error}</p> : null}
+      {entryState?.staffSessionEnded ? <p role="status">Your staff session ended. Choose your workspace again to continue.</p> : null}
       <section className="role-grid" aria-label="Synthetic workspaces">
         {ROLE_META.map(({ role, title, icon: Icon, description }) => (
           <article key={role} className="role-card">

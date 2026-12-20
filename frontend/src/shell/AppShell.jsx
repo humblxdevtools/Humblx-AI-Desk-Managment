@@ -11,7 +11,7 @@ import {
   Settings,
   TicketCheck
 } from 'lucide-react';
-import { api, clearStaffSession, getStaffSession } from '../lib/api.js';
+import { api, clearStaffSession, getStaffSession, STAFF_SESSION_ENDED } from '../lib/api.js';
 import { Badge, Button } from '../components/ui/index.js';
 import NotificationPanel from '../components/ui/NotificationPanel.jsx';
 import { cn } from '../lib/ui.js';
@@ -28,6 +28,7 @@ export default function AppShell({ title, children, actions }) {
   const navigate = useNavigate();
   const session = getStaffSession();
   const role = session?.principal?.role;
+  const sessionExpired = Date.parse(session?.expires_at) <= Date.now();
 
   const [collapsed, setCollapsed] = useState(
     () => localStorage.getItem('deskfirework.sidebar') === 'collapsed'
@@ -82,21 +83,34 @@ export default function AppShell({ title, children, actions }) {
       setUnread(result.unread || 0);
       setNotifications(result.notifications || []);
     } catch {
-      /* The bell is advisory; an expired session surfaces on the next real action. */
+      /* The API client handles expired credentials. Other notification errors are advisory. */
     }
   }, []);
 
   useEffect(() => {
+    const returnToEntry = (demo) => {
+      navigate(demo ? '/demo' : '/login', { replace: true, state: { staffSessionEnded: true } });
+    };
+    if (sessionExpired) {
+      clearStaffSession();
+      returnToEntry(session?.demo);
+      return undefined;
+    }
     if (!session?.token) {
       navigate('/login', { replace: true });
       return undefined;
     }
+    const onSessionEnded = (event) => returnToEntry(event.detail.demo);
+    window.addEventListener(STAFF_SESSION_ENDED, onSessionEnded);
     loadNotices();
     const timer = window.setInterval(loadNotices, 15000);
-    return () => window.clearInterval(timer);
-  }, [loadNotices, navigate, session?.token]);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener(STAFF_SESSION_ENDED, onSessionEnded);
+    };
+  }, [loadNotices, navigate, session?.token, session?.demo, sessionExpired]);
 
-  if (!session?.token) return null;
+  if (!session?.token || sessionExpired) return null;
 
   const allLinks = [
     { to: '/operator/tickets', label: 'Requests', icon: TicketCheck, roles: ['OPERATOR', 'SUPERVISOR', 'ADMIN'] },

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Activity, Eye, EyeOff, LockKeyhole, ShieldCheck } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { BuildFooter } from '../App.jsx';
 import { api, setStaffSession } from '../lib/api.js';
 import { Button, Input } from '../components/ui/index.js';
@@ -9,6 +9,7 @@ import { Button, Input } from '../components/ui/index.js';
 // stay in the form body; neither the password nor a token is put in the URL.
 export default function LoginPage() {
   const navigate = useNavigate();
+  const { state: entryState } = useLocation();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -43,6 +44,9 @@ export default function LoginPage() {
           <p className="eyebrow">Hospital operations</p>
           <h1 className="m-0 text-h1">Welcome back</h1>
           <p className="page-lede">Sign in to your staff workspace.</p>
+          {entryState?.staffSessionEnded ? (
+            <p role="status">Your staff session ended. Sign in again or <Link to="/demo">choose a demo workspace</Link>.</p>
+          ) : null}
 
           <label className="field">
             <span>Username</span>

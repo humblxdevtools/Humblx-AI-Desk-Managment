@@ -1,6 +1,7 @@
 // Single API client for the browser bundle: session tokens live in sessionStorage, never in URLs.
 const STAFF_KEY = 'deskfirework.staff';
 const CALLER_KEY = 'deskfirework.caller';
+export const STAFF_SESSION_ENDED = 'deskfirework.staff-session-ended';
 
 export function getStaffSession() {
   return read(STAFF_KEY);
@@ -12,6 +13,15 @@ export function setStaffSession(session) {
 
 export function clearStaffSession() {
   sessionStorage.removeItem(STAFF_KEY);
+}
+
+function endRejectedStaffSession(status, token) {
+  if (status !== 401 || !token) return;
+  const session = getStaffSession();
+  // A late response from an old session must not sign out a newly selected workspace.
+  if (session?.token !== token) return;
+  clearStaffSession();
+  window.dispatchEvent(new CustomEvent(STAFF_SESSION_ENDED, { detail: { demo: session.demo === true } }));
 }
 
 export function getCallerSession() {
@@ -72,6 +82,7 @@ export async function fetchMediaBlob(path, kind = 'caller') {
   const bearer = kind === 'caller' ? getCallerSession()?.token : getStaffSession()?.token;
   const response = await fetch(path, { headers: bearer ? { Authorization: `Bearer ${bearer}` } : {} });
   if (!response.ok) {
+    if (kind === 'staff') endRejectedStaffSession(response.status, bearer);
     throw new ApiError(response.status, 'error', 'the stored media could not be read in this scope');
   }
   const blob = await response.blob();
@@ -91,17 +102,12 @@ export class ApiError extends Error {
   }
 }
 
-async function request(path, { method = 'GET', body, token, kind = 'auto' } = {}) {
+async function request(path, { method = 'GET', body, token, kind = path.startsWith('/api/v1/intake/') ? 'auto' : 'staff' } = {}) {
   const headers = {};
-  // 'auto' prefers the staff session (a desk browser keeps working after a caller test) and falls back
-  // to the caller session; caller-only routes and staff-only routes keep their explicit kind.
-  const bearer =
-    token ||
-    (kind === 'caller'
-      ? getCallerSession()?.token
-      : kind === 'staff'
-        ? getStaffSession()?.token
-        : getStaffSession()?.token || getCallerSession()?.token);
+  // The shared intake routes accept either scope. Staff routes must never send a caller token.
+  const staff = kind === 'staff' || kind === 'auto' ? getStaffSession()?.token : null;
+  const caller = kind === 'caller' || kind === 'auto' ? getCallerSession()?.token : null;
+  const bearer = token || staff || caller;
   if (bearer) headers.Authorization = `Bearer ${bearer}`;
   if (body !== undefined) headers['Content-Type'] = 'application/json';
 
@@ -123,17 +129,18 @@ async function request(path, { method = 'GET', body, token, kind = 'auto' } = {}
     }
   }
   if (!response.ok) {
+    if (bearer === staff) endRejectedStaffSession(response.status, bearer);
     throw new ApiError(response.status, payload?.error || 'error', payload?.message || response.statusText);
   }
   return payload;
 }
 
 export const api = {
-  demo: () => request('/api/v1/demo'),
+  demo: () => request('/api/v1/demo', { kind: 'public' }),
   demoSession: (role, runnerStaffId) =>
-    request('/api/v1/demo/sessions', { method: 'POST', body: { role, runner_staff_id: runnerStaffId || 0 } }),
+    request('/api/v1/demo/sessions', { method: 'POST', body: { role, runner_staff_id: runnerStaffId || 0 }, kind: 'public' }),
   login: (username, password) =>
-    request('/api/v1/staff/sessions', { method: 'POST', body: { username, password } }),
+    request('/api/v1/staff/sessions', { method: 'POST', body: { username, password }, kind: 'public' }),
   logout: () => request('/api/v1/staff/sessions/current', { method: 'DELETE' }),
   currentStaff: () => request('/api/v1/staff/sessions/current'),
 

@@ -168,8 +168,12 @@ func (s *Server) staff(next http.HandlerFunc, capability string) http.HandlerFun
 			return
 		}
 		principal, err := s.store.StaffSession(r.Context(), token)
-		if err != nil {
+		if errors.Is(err, store.ErrNotFound) {
 			writeError(w, http.StatusUnauthorized, "unauthorized", "the staff session is not valid")
+			return
+		}
+		if err != nil {
+			writeError(w, http.StatusServiceUnavailable, "unavailable", "staff sign-in could not be checked; try again")
 			return
 		}
 		if capability != "" && !principal.Has(capability) {
