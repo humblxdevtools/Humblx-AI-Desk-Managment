@@ -850,3 +850,24 @@ reference PNGs pixel by pixel (System.Drawing GetPixel scans) and rebuilt.
   tablet captures and the 2026-12-09 catalog editing dialog screens were checked by layout, not diffed pixel-perfect.
 - Dark mode, reduced-motion, screen-reader passes and physical device captures remain PENDING.
 - Sarvam speech (STT/TTS) is still not wired; recordings stay labelled text-only.
+
+### Follow-up: request library dialog and the voice-call-ended card (2026-12-20)
+
+Owner flagged two remaining caller elements: `div.modal-backdrop` (the "Your requests" dialog) and the
+`div.bubble.bubble-assistant` line that announced a finished call. Both were rebuilt from the reference captures.
+
+- **Request library dialog** (`RequestLibrary.jsx`) now uses the reference shell instead of the generic Modal:
+  680px desktop sheet, white header (title 20px, subtitle, close X), pale `#F5F8F5` body, 30% dim backdrop with
+  blur, green active filter pill (`All N` / `Active N` / `Past N`), request cards ordered number -> location and
+  time -> status badges (blue `ASSIGNED`, green `Routine Priority`) -> title -> `View status & details` +
+  red `Mark urgent`, white footer with `Back to chat`. Mobile (<640px) is a full-width top-anchored sheet with the
+  Refresh button on its own line, matching the mobile capture.
+- **Voice call ended card** (`CallEndedCard` in `CallerRequest.jsx`, timings passed from `CallPanel.onRecap`):
+  centred 390px white card - phone icon, "Voice call ended", `Duration:0:0X · Reason: Ended by you`, time range,
+  "Caller recording" play row with progress bar, two-sided replay note, `Conversation transcript · N turns`
+  disclosure, ended-at time. The old assistant chat bubble line ("Call ended · archive LIMITED · 0 turn(s) kept")
+  is gone; the composer shows a centred `Call ended` status above the disclosure line, as in `voice-call-ended`.
+
+Evidence: visual-check 13/13, interaction-check 9/9, probe confirming `.composer-status-center` = "Call ended"
+centred and `.call-ended-card` width 390 with only the greeting bubble left. Captures in `.local/ux-compare/`
+(`library-1440.png`, `library-390.png`, `call-ended-1440.png`, `call-ended-390.png`).

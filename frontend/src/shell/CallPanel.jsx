@@ -266,7 +266,12 @@ export default function CallPanel({ draftId, receptionMode, onRecap, onClosed })
       if (draftId) {
         await api.bindCallToDraft(callId, draftId);
       }
-      onRecap?.(closed.call, recapped);
+      const endedAt = new Date().toISOString();
+      onRecap?.(closed.call, recapped, {
+        durationMs: Date.now() - callStart.current,
+        startedAt: new Date(callStart.current).toISOString(),
+        endedAt
+      });
     } catch (err) {
       setError(err.message);
       setPhase('ended');

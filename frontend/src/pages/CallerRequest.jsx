@@ -10,6 +10,7 @@ import {
   MessageCircle,
   Paperclip,
   Phone,
+  Play,
   SendHorizontal,
   Volume2
 } from 'lucide-react';
@@ -55,6 +56,7 @@ export default function CallerRequest() {
   const [caption, setCaption] = useState('');
   const [photoFile, setPhotoFile] = useState(null);
   const [callOpen, setCallOpen] = useState(false);
+  const [callEnded, setCallEnded] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [tickets, setTickets] = useState([]);
@@ -261,6 +263,7 @@ export default function CallerRequest() {
     setText('');
     setError('');
     setPendingRecording(false);
+    setCallEnded(null);
   };
 
   const task = draft?.tasks?.[0];
@@ -408,6 +411,8 @@ export default function CallerRequest() {
               {turns.map((turn, index) => (
                 <Bubble key={index} role={turn.role} text={turn.text} at={turn.at} />
               ))}
+
+              {callEnded ? <CallEndedCard info={callEnded} /> : null}
 
               {question ? <Bubble role="ASSISTANT" text={copy.questionCopy(question)} /> : null}
 
@@ -630,6 +635,10 @@ export default function CallerRequest() {
           ) : null}
 
           <div className="composer">
+            {callEnded && !question && !receipt && !photoFile ? (
+              <p className="composer-status composer-status-center">Call ended</p>
+            ) : null}
+
             <details className="record-notice">
               <summary>Voice is recorded · Details</summary>
               <p className="m-0">
@@ -739,15 +748,15 @@ export default function CallerRequest() {
           <CallPanel
             draftId={draft?.draft_id}
             receptionMode={Boolean(session?.session?.requires_room_selection)}
-            onRecap={(closed, recapped) => {
-              setTurns((items) => [
-                ...items,
-                {
-                  role: 'ASSISTANT',
-                  at: stamp(),
-                  text: `Call ended · archive ${closed.coverage.state} · ${recapped.lines.length} turn(s) kept`
-                }
-              ]);
+            onRecap={(closed, recapped, meta) => {
+              // The reference renders a dedicated "Voice call ended" card, not an assistant chat bubble.
+              setCallEnded({
+                coverage: closed.coverage?.state || 'LIMITED',
+                turns: recapped.lines.length,
+                durationMs: meta?.durationMs ?? 0,
+                startedAt: meta?.startedAt || new Date().toISOString(),
+                endedAt: meta?.endedAt || new Date().toISOString()
+              });
             }}
             onClosed={() => setCallOpen(false)}
           />
@@ -776,4 +785,68 @@ function formatTime(value) {
   const suffix = hours >= 12 ? 'pm' : 'am';
   hours = hours % 12 || 12;
   return `${String(hours).padStart(2, '0')}:${minutes} ${suffix}`;
+}
+
+function clockValue(ms) {
+  const total = Math.max(0, Math.round((ms || 0) / 1000));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}
+
+/* Voice call ended card, measured from 06-caller/demo-only voice-call-ended (desktop + mobile).
+ * The reference centres a white card in the canvas: phone icon, "Voice call ended", duration and reason,
+ * the time range, a "Caller recording" playback row, the two-sided replay note, a transcript disclosure
+ * and the ended-at time. It replaces the old assistant chat bubble line.
+ */
+function CallEndedCard({ info }) {
+  const [transcriptOpen, setTranscriptOpen] = useState(false);
+  return (
+    <div className="call-ended-card" aria-label="Voice call ended">
+      <div className="call-ended-head">
+        <span className="call-ended-icon" aria-hidden="true">
+          <Phone size={15} />
+        </span>
+        <div className="min-w-0">
+          <strong className="call-ended-title">Voice call ended</strong>
+          <p className="call-ended-reason">Duration:{clockValue(info.durationMs)} · Reason: Ended by you</p>
+        </div>
+      </div>
+
+      <p className="call-ended-range">
+        {formatTime(info.startedAt)} – {formatTime(info.endedAt)}
+      </p>
+
+      <div className="call-ended-recording">
+        <span className="call-ended-play" aria-hidden="true">
+          <Play size={13} fill="currentColor" />
+        </span>
+        <div className="call-ended-recording-body">
+          <strong>Caller recording</strong>
+          <span className="call-ended-bar" aria-hidden="true">
+            <span />
+          </span>
+          <span className="call-ended-clock">0:00 / {clockValue(info.durationMs)}</span>
+        </div>
+      </div>
+
+      <p className="call-ended-note">Two-sided replay is unavailable. Available speech is in the transcript.</p>
+
+      <button
+        className="call-ended-transcript"
+        type="button"
+        aria-expanded={transcriptOpen}
+        onClick={() => setTranscriptOpen((current) => !current)}
+      >
+        {transcriptOpen ? '▾' : '▸'} Conversation transcript · {info.turns} turns
+      </button>
+      {transcriptOpen ? (
+        <p className="call-ended-transcript-body">
+          {info.turns > 0
+            ? `${info.turns} turn(s) kept in this call archive (coverage ${info.coverage}).`
+            : 'No speech turn was kept from this call.'}
+        </p>
+      ) : null}
+
+      <span className="call-ended-time">{formatTime(info.endedAt)}</span>
+    </div>
+  );
 }
