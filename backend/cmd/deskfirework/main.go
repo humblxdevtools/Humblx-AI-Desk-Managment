@@ -53,6 +53,12 @@ func main() {
 
 	go func() {
 		log.Printf("build %s listening on http://%s (demo_mode=%t, site=%s)", buildID, cfg.ListenAddr, cfg.DemoMode, cfg.SyntheticSiteCode)
+		if cfg.EnvFile != "" {
+			log.Printf("local .env loaded from %s (values not logged)", cfg.EnvFile)
+		}
+		if cfg.Sarvam.Configured() {
+			log.Printf("Sarvam provider key detected in the environment; speech adapter status is reported by /healthz")
+		}
 		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Fatalf("serve: %v", err)
 		}

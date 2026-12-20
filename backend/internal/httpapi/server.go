@@ -295,6 +295,10 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
+	transcription := "unavailable: no provider adapter is configured in this local build"
+	if s.cfg.Sarvam.Configured() {
+		transcription = "provider key loaded (Sarvam); adapter wiring pending in this build"
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ready":                health.Connected,
 		"database":             "connected",
@@ -306,7 +310,9 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 		"spa_bundle":           s.spaAvailable(),
 		"media_available":      mediaOK,
 		"media_detail":         mediaDetail,
-		"speech_transcription": "unavailable: no provider adapter is configured in this local build",
+		"env_file_loaded":      s.cfg.EnvFile != "",
+		"speech_provider_key":  s.cfg.Sarvam.Configured(),
+		"speech_transcription": transcription,
 		"time":                 time.Now().UTC().Format(time.RFC3339),
 	})
 }

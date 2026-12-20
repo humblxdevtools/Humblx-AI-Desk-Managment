@@ -890,3 +890,26 @@ Owner asked for the composer to sit at the bottom of the chat and the message ar
 
 Checks: `npm run build` green; visual-check 13/13; interaction-check 9/9. Captures: `.local/ux-compare/chat-scroll-412.png`,
 `chat-scroll-390.png`, `chat-scroll-1440.png`.
+
+### Local .env support and Sarvam provider configuration (2026-12-20)
+
+The repository only carried `.env.example` (the committed template); no `.env` existed and nothing read one.
+The Go service now loads a local, git-ignored `.env` at startup.
+
+- `backend/internal/config/dotenv.go`: finds `DESKFIREWORK_ENV_FILE`, else `./.env`, else walks up to five
+  parent directories (so a binary started from `backend/` finds the repository-root file). Simple `KEY=VALUE`
+  lines, `#` comments, optional `export `, quotes stripped. Existing process environment variables always win, so
+  `Start-LocalDemo.ps1` and the hosting platform can still override anything. Values are never logged.
+- `config.SarvamConfig`: reads `SARVAM_API_KEY`, `SARVAM_BASE_URL`, `SARVAM_STT_MODEL`, `SARVAM_TTS_MODEL`,
+  `SARVAM_CHAT_MODEL`. `Configured()` is true only for a non-blank key.
+- `/healthz` adds `env_file_loaded` and `speech_provider_key` (booleans). `speech_transcription` stays honest:
+  no key -> "unavailable: no provider adapter is configured in this local build"; key present ->
+  "provider key loaded (Sarvam); adapter wiring pending in this build" (the adapter itself is not written yet).
+- `.env.example` gained the Sarvam section with an empty key and comments. A local `.env` was created from the
+  template (git check-ignore confirms `.gitignore:7:.env`); it contains defaults only, no secret.
+- Tests: `internal/config` covers parsing, no-override, parent-directory discovery and blank-key handling.
+
+Evidence: `go test ./... -count=1` all packages ok; restarted service logs "local .env loaded from
+...DeskFirework.ai\.env (values not logged)"; `/healthz` -> `env_file_loaded=true speech_provider_key=false`;
+a second probe instance started with `SARVAM_API_KEY=dummy` reported `speech_provider_key=true` and
+"provider key loaded (Sarvam); adapter wiring pending in this build".
