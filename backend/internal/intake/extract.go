@@ -386,8 +386,10 @@ func MatchServiceText(text string, catalog domain.Catalog) (string, bool) {
 }
 
 var (
-	spaceRE   = regexp.MustCompile(`\s+`)
-	nonWordRE = regexp.MustCompile(`[^\p{L}\p{N}\s]`)
+	spaceRE = regexp.MustCompile(`\s+`)
+	// Combining marks (\p{M}) are kept: an Indic word loses meaning when its vowel signs and viramas are
+	// stripped ("രണ്ട്" must stay "രണ്ട്", not "രണ്ട").
+	nonWordRE = regexp.MustCompile(`[^\p{L}\p{M}\p{N}\s]`)
 
 	numberWords = map[string]float64{
 		"zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
@@ -500,7 +502,7 @@ func QuantityAround(normalized string, start, end int, canonicalUnit string) (fl
 }
 
 func parseNumber(token string) (float64, bool) {
-	trimmed := strings.TrimSpace(token)
+	trimmed := strings.TrimSpace(asciiDigits(token))
 	if trimmed == "" {
 		return 0, false
 	}

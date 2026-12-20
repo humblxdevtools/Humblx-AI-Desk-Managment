@@ -162,7 +162,8 @@ func (s *Server) handleAssistantTextTurn(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	var body struct {
-		Text string `json:"text"`
+		Text         string `json:"text"`
+		LanguageCode string `json:"language_code"`
 	}
 	if err := decodeJSON(r, &body); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid_request", err.Error())
@@ -174,13 +175,14 @@ func (s *Server) handleAssistantTextTurn(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	// With a configured speech provider the assistant words become the original assistant audio for this turn;
+	// With a configured speech provider the assistant words become the original assistant audio for this turn,
+	// voiced in the caller's language when the client names it (hi-IN, ta-IN, ml-IN, hi-Latn for Hinglish);
 	// without one (or if the provider fails) the turn stays text only and says exactly why.
 	if s.speech.Configured() {
-		audio, requestID, synthErr := s.synthesizeAssistantAudio(r.Context(), text)
-		if synthErr == nil && len(audio) > 0 {
+		synth, requestID, synthErr := s.synthesizeAssistantAudio(r.Context(), text, body.LanguageCode)
+		if synthErr == nil && len(synth.Audio) > 0 {
 			view, err := s.store.AppendAssistantTurn(r.Context(), *scope.caller, r.PathValue("callID"), r.PathValue("turnID"),
-				text, audio, "audio/wav", "SARVAM", s.speech.TTSModel())
+				text, synth.Audio, "audio/wav", "SARVAM", s.speech.TTSModel())
 			if err != nil {
 				writeMediaError(w, err)
 				return
@@ -190,6 +192,8 @@ func (s *Server) handleAssistantTextTurn(w http.ResponseWriter, r *http.Request)
 				"segment_status": "AVAILABLE",
 				"provider":       "sarvam",
 				"model":          s.speech.TTSModel(),
+				"language_code":  synth.LanguageCode,
+				"speaker":        synth.Speaker,
 				"request_id":     requestID,
 				"audio_path":     "/api/v1/intake/calls/" + r.PathValue("callID") + "/audio/" + r.PathValue("turnID"),
 			})

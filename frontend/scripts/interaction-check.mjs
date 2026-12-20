@@ -129,8 +129,10 @@ await page.locator('.runner-picker select').selectOption(String(ownerRow.staff_i
 await page.getByRole('button', { name: 'Enter Runner' }).click();
 await page.getByRole('heading', { name: 'My tasks', exact: true }).waitFor();
 await shot('38-runner-task-assigned');
-if (await page.getByRole('button', { name: 'Start task', exact: true }).count()) {
-  await page.getByRole('button', { name: 'Start task', exact: true }).click();
+// A runner may hold more than one queued task, so only the queue head has an enabled Start task button.
+const startable = page.locator('button:not([disabled])').filter({ hasText: 'Start task' });
+if (await startable.count()) {
+  await startable.first().click();
   await page.getByText('IN PROGRESS', { exact: true }).waitFor();
   await shot('39-runner-task-in-progress');
   await page.getByPlaceholder('What was delivered or resolved?').fill('Synthetic visual check: task started and resolved.');

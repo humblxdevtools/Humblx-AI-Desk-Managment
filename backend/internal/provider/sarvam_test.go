@@ -193,6 +193,112 @@ func TestNotConfiguredNeverCallsNetwork(t *testing.T) {
 	}
 }
 
+func TestSynthesizePicksLanguagePersona(t *testing.T) {
+	wav := tinyWAV()
+	var sent map[string]any
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		sent = map[string]any{}
+		decoder := json.NewDecoder(r.Body)
+		decoder.UseNumber()
+		if err := decoder.Decode(&sent); err != nil {
+			t.Errorf("json body: %v", err)
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"request_id": "req-tts-lang",
+			"audios":     []string{base64.StdEncoding.EncodeToString(wav)},
+		})
+	}))
+	defer server.Close()
+	adapter := NewSarvam("test-key", server.URL, "saaras:v4", "bulbul:v4-flash", "shubh_enhi_ads", "en-IN")
+
+	cases := []struct {
+		language    string
+		wantLang    string
+		wantSpeaker string
+	}{
+		{"hi-IN", "hi-IN", "shubh_hi_customer"},
+		{"ta-IN", "ta-IN", "aravind_ta_ads"},
+		{"ml-IN", "ml-IN", "sanchita_hi_assistant"},
+		{"hi-Latn", "en-IN", hinglishSpeaker},
+		{"hi-in", "hi-IN", "shubh_hi_customer"},
+		{"", "en-IN", "shubh_enhi_ads"},
+		{"xx-XX", "en-IN", "shubh_enhi_ads"},
+	}
+	for _, tc := range cases {
+		if _, err := adapter.Synthesize(context.Background(), "hello", tc.language); err != nil {
+			t.Fatalf("synthesize %q: %v", tc.language, err)
+		}
+		if sent["language_code"] != tc.wantLang || sent["speaker"] != tc.wantSpeaker {
+			t.Fatalf("language %q: want %s/%s, got %v/%v", tc.language, tc.wantLang, tc.wantSpeaker, sent["language_code"], sent["speaker"])
+		}
+	}
+}
+
+func TestChatSendsDocumentedRequestAndParsesContent(t *testing.T) {
+	var (
+		sent   map[string]any
+		gotKey string
+		path   string
+	)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		path = r.URL.Path
+		gotKey = r.Header.Get("api-subscription-key")
+		decoder := json.NewDecoder(r.Body)
+		decoder.UseNumber()
+		if err := decoder.Decode(&sent); err != nil {
+			t.Errorf("json body: %v", err)
+		}
+		if _, present := sent["reasoning_effort"]; !present {
+			t.Errorf("reasoning_effort must be sent explicitly (null turns reasoning off)")
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"id":    "req-chat-1",
+			"model": "sarvam-105b",
+			"choices": []map[string]any{{
+				"message": map[string]any{"role": "assistant", "content": `{"language_code":"hi-IN","tasks":[]}`},
+			}},
+		})
+	}))
+	defer server.Close()
+
+	adapter := NewSarvam("test-key", server.URL, "saaras:v4", "bulbul:v4-flash", "shubh_enhi_ads", "en-IN").WithChatModel("sarvam-105b")
+	result, err := adapter.Chat(context.Background(), "system prompt", "user text")
+	if err != nil {
+		t.Fatalf("chat: %v", err)
+	}
+	if path != "/v1/chat/completions" || gotKey != "test-key" {
+		t.Fatalf("unexpected path %q or auth %q", path, gotKey)
+	}
+	if sent["model"] != "sarvam-105b" || sent["reasoning_effort"] != nil {
+		t.Fatalf("unexpected model fields: %v", sent)
+	}
+	format, _ := sent["response_format"].(map[string]any)
+	if format["type"] != "json_object" {
+		t.Fatalf("response_format must ask for a JSON object: %v", sent["response_format"])
+	}
+	if messages, _ := sent["messages"].([]any); len(messages) != 2 {
+		t.Fatalf("one system and one user message expected: %v", sent["messages"])
+	}
+	if result.Content != `{"language_code":"hi-IN","tasks":[]}` || result.RequestID != "req-chat-1" {
+		t.Fatalf("unexpected chat result: %+v", result)
+	}
+
+	// A rejected key on the chat endpoint is classified like every other provider failure, never echoed.
+	rejecting := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = w.Write([]byte(`{"error":{"message":"invalid api key","code":"invalid_api_key_error"}}`))
+	}))
+	defer rejecting.Close()
+	rejected := NewSarvam("bad-key", rejecting.URL, "saaras:v4", "bulbul:v4-flash", "shubh_enhi_ads", "en-IN").WithChatModel("sarvam-105b")
+	if _, err := rejected.Chat(context.Background(), "s", "u"); CategoryOf(err) != "unauthorized" {
+		t.Fatalf("want unauthorized, got %v", err)
+	}
+	// No chat model means no call is attempted.
+	if _, err := NewSarvam("test-key", rejecting.URL, "saaras:v4", "bulbul:v4-flash", "shubh_enhi_ads", "en-IN").Chat(context.Background(), "s", "u"); CategoryOf(err) != "not_configured" {
+		t.Fatalf("want not_configured without a chat model, got %v", err)
+	}
+}
+
 // TestLiveSarvamSmoke is the one bounded provider check. It runs only when SARVAM_SMOKE=1 is set and reads the
 // key from the local .env through config.Load; the key is never printed or written to the evidence file.
 // It makes two paid calls: one Bulbul v4 Flash synthesis and one Saaras v4 transcription of that same clip.

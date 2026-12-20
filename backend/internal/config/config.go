@@ -7,6 +7,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 )
 
 type Config struct {
@@ -21,6 +22,9 @@ type Config struct {
 	// EnvFile is the local .env file that was loaded, when one exists. The path only; never values.
 	EnvFile string
 	Sarvam  SarvamConfig
+	// Background duties. A zero interval disables that duty, so tests and hosted setups can opt out.
+	AssignmentRetryInterval time.Duration
+	DemoPresenceInterval    time.Duration
 }
 
 // SarvamConfig carries the server-side provider settings. The key stays in the process environment (loaded
@@ -78,10 +82,39 @@ func Load() (Config, error) {
 	}
 	cfg.DemoMode = demo
 
+	// Durable assignment retry: waiting tasks whose 30-second interval elapsed are attempted again.
+	retrySeconds, err := envInt("ASSIGNMENT_RETRY_SECONDS", 15)
+	if err != nil {
+		return Config{}, fmt.Errorf("ASSIGNMENT_RETRY_SECONDS must be a whole number of seconds: %w", err)
+	}
+	if retrySeconds < 0 {
+		return Config{}, fmt.Errorf("ASSIGNMENT_RETRY_SECONDS must not be negative")
+	}
+	cfg.AssignmentRetryInterval = time.Duration(retrySeconds) * time.Second
+
+	// Demo presence: the synthetic roster's on-duty heartbeat is refreshed well inside the 120-second
+	// eligibility window, so a demo request does not turn unassigned two minutes after the service starts.
+	presenceSeconds, err := envInt("DEMO_PRESENCE_SECONDS", 45)
+	if err != nil {
+		return Config{}, fmt.Errorf("DEMO_PRESENCE_SECONDS must be a whole number of seconds: %w", err)
+	}
+	if presenceSeconds < 0 {
+		return Config{}, fmt.Errorf("DEMO_PRESENCE_SECONDS must not be negative")
+	}
+	cfg.DemoPresenceInterval = time.Duration(presenceSeconds) * time.Second
+
 	if strings.TrimSpace(cfg.SyntheticSiteCode) == "" {
 		return Config{}, fmt.Errorf("SYNTHETIC_SITE_CODE must not be empty")
 	}
 	return cfg, nil
+}
+
+func envInt(key string, fallback int) (int, error) {
+	raw, ok := os.LookupEnv(key)
+	if !ok || strings.TrimSpace(raw) == "" {
+		return fallback, nil
+	}
+	return strconv.Atoi(strings.TrimSpace(raw))
 }
 
 func env(key, fallback string) string {

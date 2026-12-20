@@ -381,3 +381,83 @@ func TestEmptyHintsLeaveExtractionAlone(t *testing.T) {
 		t.Fatalf("empty hints must be a no-op: %+v vs %+v", plain[0], empty[0])
 	}
 }
+
+// A caller answering a quantity question in Hindi, Tamil, Malayalam or Hinglish lands on the same count.
+func TestParseQuantityTextLocalized(t *testing.T) {
+	cases := []struct {
+		text string
+		want float64
+	}{
+		{"दो", 2}, {"दो।", 2}, {"२", 2}, {"एक", 1}, {"पांच", 5},
+		{"இரண்டு", 2}, {"ரெண்டு", 2}, {"௨", 2},
+		{"രണ്ട്", 2}, {"൨", 2}, {"മൂന്ന്", 3},
+		{"do", 2}, {"ek", 1}, {"chaar", 4}, {"paanch", 5},
+		{"two", 2}, {"2", 2},
+	}
+	for _, tc := range cases {
+		got, ok := ParseQuantityText(tc.text)
+		if !ok || got != tc.want {
+			t.Errorf("ParseQuantityText(%q) = %v, %v; want %v, true", tc.text, got, ok, tc.want)
+		}
+	}
+	for _, rejected := range []string{"", "some", "दो तीन", "about दो", "2 to 3", "دو"} {
+		if _, ok := ParseQuantityText(rejected); ok {
+			t.Errorf("ParseQuantityText(%q) must be rejected", rejected)
+		}
+	}
+}
+
+// A native-language quantity answer clears the missing field and keeps the original transcript untouched.
+func TestLocalizedQuantityAnswerCompletesDraft(t *testing.T) {
+	catalog := testCatalog()
+	draft := newDraft("Please bring towels", domain.ChannelQRText, trustedRoom(), catalog)
+	if draft.NextQuestion == nil || draft.NextQuestion.Field != "quantity" {
+		t.Fatalf("want a quantity question, got %+v", draft.NextQuestion)
+	}
+	original := draft.SourceTranscript
+	if err := ApplyAnswer(draft, Answer{Field: "quantity", TaskKey: "t1", Text: "ரெண்டு", Path: "items[0].quantity"}, catalog, "CALLER"); err != nil {
+		t.Fatalf("localized answer: %v", err)
+	}
+	if draft.Readiness != domain.ReadinessReadyToCommit {
+		t.Fatalf("want READY_TO_COMMIT after the answer, got %s", draft.Readiness)
+	}
+	if q := draft.Tasks[0].Items[0].Quantity; q == nil || *q != 2 {
+		t.Fatalf("want quantity 2, got %v", q)
+	}
+	if draft.SourceTranscript != original {
+		t.Fatal("an answer must never rewrite the original transcript")
+	}
+}
+
+func TestLanguageTagsAndNames(t *testing.T) {
+	cases := []struct {
+		in, tag, name string
+	}{
+		{"hi-in", "hi-IN", "Hindi"},
+		{"HINDI", "hi-IN", "Hindi"},
+		{"hinglish", "hi-Latn", "Hinglish"},
+		{"hi_latn", "hi-Latn", "Hinglish"},
+		{"ta-IN", "ta-IN", "Tamil"},
+		{"ml-IN", "ml-IN", "Malayalam"},
+		{"en-IN", "en-IN", "English"},
+		{"", "", "English"},
+	}
+	for _, tc := range cases {
+		if got := NormalizeLanguageTag(tc.in); got != tc.tag {
+			t.Errorf("NormalizeLanguageTag(%q) = %q, want %q", tc.in, got, tc.tag)
+		}
+		if got := LanguageDisplayName(tc.in); got != tc.name {
+			t.Errorf("LanguageDisplayName(%q) = %q, want %q", tc.in, got, tc.name)
+		}
+	}
+}
+
+// Indic vowel signs and viramas survive Normalize, so "രണ്ട്" does not collapse into a different word.
+func TestNormalizeKeepsCombiningMarks(t *testing.T) {
+	if got := Normalize("രണ്ട്"); got != "രണ്ട്" {
+		t.Fatalf("Malayalam word lost its virama: %q", got)
+	}
+	if got := Normalize("मुझे पीने के पानी की दो बोतलें चाहिए।"); got != "मुझे पीने के पानी की दो बोतलें चाहिए" {
+		t.Fatalf("Hindi sentence was mangled: %q", got)
+	}
+}

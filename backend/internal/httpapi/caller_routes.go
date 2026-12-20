@@ -158,6 +158,7 @@ func (s *Server) handleCreateDraft(w http.ResponseWriter, r *http.Request) {
 		UrgencyHint:        body.Priority,
 		UrgencyNote:        body.PriorityNote,
 		InstructionsHint:   body.Instructions,
+		LanguageHint:       body.LanguageHint,
 	})
 	if err != nil {
 		writeStoreError(w, err)

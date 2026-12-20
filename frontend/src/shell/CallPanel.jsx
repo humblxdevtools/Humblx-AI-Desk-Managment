@@ -10,9 +10,11 @@ const SPEECH_LIMIT_MS = 30000;
 const NO_SPEECH_MS = 10000;
 
 // U07: the in-page Call panel. It reports capability honestly: with a configured speech provider the assistant
-// reply is synthesised server-side (Sarvam Bulbul v4 Flash) and saved as that turn's original audio; without
-// one the assistant side is the text that was shown and spoken locally, and the archive labels it TEXT_ONLY.
-export default function CallPanel({ draftId, receptionMode, onRecap, onClosed }) {
+// reply is synthesised server-side (Sarvam Bulbul v4 Flash) in the caller's language and saved as that turn's
+// original audio; without one the assistant side is the text that was shown and spoken locally, and the
+// archive labels it TEXT_ONLY. The assistant lines use the approved caller copy, so Hindi, Tamil and Malayalam
+// callers hear and read the same approved wording as their interface.
+export default function CallPanel({ draftId, receptionMode, onRecap, onClosed, t, languageCode, onInput }) {
   const [phase, setPhase] = useState('idle');
   const [callId, setCallId] = useState('');
   const [turnText, setTurnText] = useState('');
@@ -33,6 +35,15 @@ export default function CallPanel({ draftId, receptionMode, onRecap, onClosed })
   const turnBytes = useRef(null);
   const callStart = useRef(0);
   const timer = useRef(0);
+  // Latest approved copy and language tag: the call timer and recognition callbacks were created in an older
+  // render, so reading them through refs keeps a mid-call language switch or dictionary load effective.
+  const tRef = useRef(t);
+  tRef.current = t;
+  const languageRef = useRef(languageCode);
+  languageRef.current = languageCode;
+  const onInputRef = useRef(onInput);
+  onInputRef.current = onInput;
+  const translate = useCallback((source) => (tRef.current ? tRef.current(source) : source), []);
 
   useEffect(() => {
     let cancelled = false;
@@ -136,10 +147,12 @@ export default function CallPanel({ draftId, receptionMode, onRecap, onClosed })
         } else {
           await api.callerTurn(callId, turnId, new Uint8Array(0), '', words, 0, 0);
         }
-        // The assistant reply is synthesised server-side when a provider is configured; otherwise it stays text.
-        const reply = 'Thank you. Is there anything else about this request?';
+        // The assistant reply is approved caller copy in the caller's language and is synthesised server-side
+        // in that language when a provider is configured; otherwise it stays text and is spoken locally.
+        onInputRef.current?.(words);
+        const reply = translate('Keep speaking. End the call when you are ready to send.');
         const assistantTurnId = newIdempotencyKey();
-        const assistant = await api.assistantTextTurn(callId, assistantTurnId, reply);
+        const assistant = await api.assistantTextTurn(callId, assistantTurnId, reply, languageRef.current);
         const audioAvailable = assistant?.segment_status === 'AVAILABLE' && assistant?.audio_path;
         appendTurn('ASSISTANT', reply, audioAvailable ? 'AVAILABLE' : 'TEXT_ONLY');
         if (audioAvailable) {
@@ -155,7 +168,7 @@ export default function CallPanel({ draftId, receptionMode, onRecap, onClosed })
         if (phase !== 'ending') setPhase('listening');
       }
     },
-    [appendTurn, callId, phase, playAssistantAudio]
+    [appendTurn, callId, phase, playAssistantAudio, translate]
   );
 
   const startRecognition = useCallback(() => {
@@ -237,7 +250,7 @@ export default function CallPanel({ draftId, receptionMode, onRecap, onClosed })
       callStart.current = Date.now();
       turnStart.current = Date.now();
       startedQuiet.current = Date.now();
-      appendTurn('ASSISTANT', 'Hello. Tell me what you need and I will ask only what is missing.', 'TEXT_ONLY');
+      appendTurn('ASSISTANT', translate('Hello, I am the AI desk assistant. How may I help you?'), 'TEXT_ONLY');
       if (mic) startRecognition();
       timer.current = setInterval(() => {
         const total = Date.now() - callStart.current;
@@ -339,19 +352,19 @@ export default function CallPanel({ draftId, receptionMode, onRecap, onClosed })
 
   return (
     <div className="call-screen" role="dialog" aria-modal="true" aria-label="AI voice call">
-      <p className="call-eyebrow">Hospital assistance · AI voice call</p>
+      <p className="call-eyebrow">{translate('Hospital assistance · AI voice call')}</p>
 
       <span className="call-avatar" aria-hidden="true">
         <MessageCircle size={46} />
       </span>
 
-      <h2 className="call-title">Hospital desk</h2>
-      <p className="call-lede">Speak naturally. We&apos;re here to help.</p>
+      <h2 className="call-title">{translate('Hospital desk')}</h2>
+      <p className="call-lede">{translate('Speak naturally. We’re here to help.')}</p>
 
       {phase === 'ended' ? (
-        <p className="call-state">Call ended</p>
+        <p className="call-state">{translate('Call ended')}</p>
       ) : (
-        <p className="call-state">Listening to you</p>
+        <p className="call-state">{translate('Listening to you')}</p>
       )}
 
       <div className="call-meter">
@@ -364,7 +377,7 @@ export default function CallPanel({ draftId, receptionMode, onRecap, onClosed })
       </div>
 
       <div className="call-transcript">
-        {interim || turnText || capability || 'Hello, I am the AI desk assistant. How may I help you?'}
+        {interim || turnText || capability || translate('Hello, I am the AI desk assistant. How may I help you?')}
       </div>
 
       {phase !== 'ended' ? (
@@ -375,10 +388,10 @@ export default function CallPanel({ draftId, receptionMode, onRecap, onClosed })
             </button>
             <button className="call-pill" type="button" onClick={toggleMute}>
               <Volume2 size={18} />
-              {muted ? 'Unmute assistant' : 'Mute assistant'}
+              {muted ? translate('Unmute assistant') : translate('Mute assistant')}
             </button>
             <button className="call-pill" type="button" onClick={onClosed}>
-              Use text instead
+              {translate('Use text instead')}
             </button>
           </div>
 
@@ -399,7 +412,7 @@ export default function CallPanel({ draftId, receptionMode, onRecap, onClosed })
 
           <button className="call-end" type="button" onClick={end} disabled={phase === 'ending'}>
             <Phone size={22} />
-            End call
+            {translate('End call')}
           </button>
         </>
       ) : null}
@@ -434,7 +447,7 @@ export default function CallPanel({ draftId, receptionMode, onRecap, onClosed })
         </p>
         {error ? <p className="m-0 mt-2 text-[#ffd7d7]">{error}</p> : null}
         <button className="call-pill mt-4" type="button" onClick={onClosed}>
-          Back to chat
+          {translate('Back to chat')}
         </button>
       </div>
 

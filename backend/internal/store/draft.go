@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"localhost/deskfirework/internal/domain"
@@ -51,6 +52,9 @@ type CreateDraftInput struct {
 	UrgencyHint      string
 	UrgencyNote      string
 	InstructionsHint string
+	// LanguageHint is the caller's language tag when the browser already knows it (a chosen locale or the
+	// language Saaras v4 detected). It is used only when the extractor detected nothing itself.
+	LanguageHint string
 }
 
 // CreateDraft extracts candidate facts, evaluates readiness and stores revision 1.
@@ -95,11 +99,39 @@ func (s *Store) CreateDraft(ctx context.Context, in CreateDraftInput) (domain.Dr
 		},
 	}
 
-	draft.Tasks = intake.ExtractWithHints(in.Text, catalog, in.Channel, intake.Hints{
+	hints := intake.Hints{
 		Urgency:       in.UrgencyHint,
 		Justification: in.UrgencyNote,
 		Instructions:  in.InstructionsHint,
-	})
+	}
+	// With an AI provider configured the model reads the caller's own language (Tamil, Hindi, Malayalam,
+	// Hinglish, ...) and proposes facts against the catalog; every fact is validated by the extractor, and if
+	// the provider fails or proposes nothing the deterministic catalog rules take over without an error.
+	detectedLanguage := ""
+	if s.modelExtractor != nil {
+		proposal, modelErr := s.modelExtractor(ctx, in.Text, catalog)
+		if modelErr == nil && len(proposal.Tasks) > 0 {
+			draft.Tasks = proposal.Tasks
+			detectedLanguage = proposal.Language
+			draft.Provenance = domain.Provenance{
+				Extractor: intake.ModelExtractorName,
+				Provider:  proposal.Provider,
+				Model:     proposal.Model,
+				Language:  proposal.Language,
+				Version:   domain.SchemaVersion,
+			}
+		}
+	}
+	if len(draft.Tasks) == 0 {
+		draft.Tasks = intake.ExtractWithHints(in.Text, catalog, in.Channel, hints)
+	} else {
+		intake.ApplyHints(draft.Tasks, hints)
+	}
+	if language := intake.NormalizeLanguageTag(detectedLanguage); language != "" {
+		draft.Provenance.Language = language
+	} else if hint := intake.NormalizeLanguageTag(in.LanguageHint); hint != "" {
+		draft.Provenance.Language = hint
+	}
 	if len(draft.Tasks) == 0 && in.ServiceCodeHint == "" {
 		draft.Intent = "UNKNOWN"
 	}
@@ -558,21 +590,31 @@ func (s *Store) CommitDraft(ctx context.Context, siteID, draftID, intakeSessionI
 			payloadHashArg = payloadHash
 		}
 
+		// The caller's own words and language travel with the ticket: the desk reads the English summary while
+		// the original transcript stays untouched for audit and native-language review.
+		originalLanguage := intake.LanguageDisplayName(draft.Provenance.Language)
+		var originalTranscriptArg any
+		if strings.TrimSpace(draft.SourceTranscript) != "" {
+			originalTranscriptArg = draft.SourceTranscript
+		}
 		err = tx.QueryRowContext(ctx, `
 			INSERT INTO tickets (
 				parent_compound_id, compound_index, compound_total, source, intake_channel, department,
 				items, urgency, status, transcript, site_id, location_id, intake_session_id, source_draft_id,
-				public_ref, request_idempotency_key, request_payload_hash, created_by_staff
+				public_ref, request_idempotency_key, request_payload_hash, created_by_staff,
+				original_language, original_transcript
 			) VALUES (
 				$1, $2, $3, $4, $5, $6,
 				'[]'::jsonb, $7, $8, $9, $10, $11, $12, $13,
-				$14, $15, $16, $17
+				$14, $15, $16, $17,
+				$18, $19
 			)
 			RETURNING id, request_number, created_at`,
 			parentCompound, compoundIndex, compoundTotal,
 			ticketSource(draft.IntakeChannel), string(draft.IntakeChannel), department,
 			task.Urgency, status, draft.SourceTranscript, siteID, locationArg, sessionArg, draftID,
-			publicRef, idempotencyArg, payloadHashArg, staffArg).
+			publicRef, idempotencyArg, payloadHashArg, staffArg,
+			originalLanguage, originalTranscriptArg).
 			Scan(&ticketID, &requestNumber, &createdAt)
 		if err != nil {
 			return CommitResult{}, err

@@ -10,7 +10,7 @@ const IDLE_STOP_MS = 10000;
 const ACTIVITY_THRESHOLD = 0.018;
 const WAVE_BARS = [7, 12, 20, 11, 23, 9, 16, 22, 12, 18, 8, 24, 14, 10];
 
-export default function Recorder({ apiRef, draftId, onAttached, onDraftNeeded, onPendingChange, onTranscript, disabled }) {
+export default function Recorder({ apiRef, draftId, onAttached, onDraftNeeded, onPendingChange, onTranscript, onLanguage, disabled }) {
   const [state, setState] = useState('idle'); // idle | recording | review | uploading | error
   const [elapsed, setElapsed] = useState(0);
   const [activity, setActivity] = useState(0);
@@ -309,8 +309,10 @@ export default function Recorder({ apiRef, draftId, onAttached, onDraftNeeded, o
   // Words recognised while recording go straight into the composer input, as the reference review does.
   const transcriptSent = useRef(false);
   const onTranscriptRef = useRef(onTranscript);
+  const onLanguageRef = useRef(onLanguage);
   useEffect(() => {
     onTranscriptRef.current = onTranscript;
+    onLanguageRef.current = onLanguage;
   });
   useEffect(() => {
     if (state === 'review' && transcript && !transcriptSent.current) {
@@ -336,6 +338,7 @@ export default function Recorder({ apiRef, draftId, onAttached, onDraftNeeded, o
         if (ok && body?.transcript) {
           transcriptSent.current = false;
           setTranscript(body.transcript);
+          onLanguageRef.current?.(body.language_code || '');
           setTranscriptSource(
             body.provider === 'sarvam'
               ? `Sarvam ${body.model}${body.language_code ? ` · ${body.language_code}` : ''}`

@@ -96,22 +96,24 @@ func (s *Server) transcribeWithProvider(w http.ResponseWriter, r *http.Request, 
 	})
 }
 
-// synthesizeAssistantAudio asks Bulbul v4 Flash for the assistant words. It returns WAV bytes plus the request
-// id, or a classified error the caller route turns into an honest TEXT_ONLY fallback.
-func (s *Server) synthesizeAssistantAudio(ctx context.Context, text string) ([]byte, string, error) {
+// synthesizeAssistantAudio asks Bulbul v4 Flash for the assistant words in the caller's language (hi-IN,
+// ta-IN, ml-IN, hi-Latn for Hinglish, ...; empty keeps the configured default voice). It returns WAV bytes,
+// the request id and the language/speaker actually used, or a classified error the caller route turns into an
+// honest TEXT_ONLY fallback.
+func (s *Server) synthesizeAssistantAudio(ctx context.Context, text, languageCode string) (provider.Synthesis, string, error) {
 	if !s.speech.Configured() {
-		return nil, "", &provider.Error{Category: "not_configured"}
+		return provider.Synthesis{}, "", &provider.Error{Category: "not_configured"}
 	}
 	ttsCtx, cancel := context.WithTimeout(ctx, ttsTimeout)
 	defer cancel()
-	result, err := s.speech.Synthesize(ttsCtx, text, "")
+	result, err := s.speech.Synthesize(ttsCtx, text, languageCode)
 	if err != nil {
-		return nil, "", err
+		return provider.Synthesis{}, "", err
 	}
 	if !mediaAudioContainer(result.Audio) {
-		return nil, result.RequestID, &provider.Error{Category: "provider_error", Detail: "the provider returned audio that is not a WAV container"}
+		return provider.Synthesis{}, result.RequestID, &provider.Error{Category: "provider_error", Detail: "the provider returned audio that is not a WAV container"}
 	}
-	return result.Audio, result.RequestID, nil
+	return result, result.RequestID, nil
 }
 
 // mediaAudioContainer trusts the same sniffer the media store uses, so a provider cannot smuggle another

@@ -146,7 +146,10 @@ func TestGateM6WorkspaceAndRegistry(t *testing.T) {
 			if !ok {
 				continue
 			}
-			if name, ok := candidate["owner_name"].(string); ok && name != "" && taskID == "" {
+			// The listing is newest first, so the last owned row seen is the oldest: it sits at the head of its
+			// runner's queue (a runner may now own more than one in-zone request), so resolving it closes
+			// exactly one request.
+			if name, ok := candidate["owner_name"].(string); ok && name != "" {
 				taskID = candidate["task_id"].(string)
 				ownerName = name
 			}

@@ -151,10 +151,39 @@ func removeUncertainty(list []domain.Uncertainty, field string) []domain.Uncerta
 var quantityWords = map[string]float64{
 	"zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
 	"six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "a": 1, "an": 1,
+	// Hinglish (Latin-script Hindi-English): "do bottle" answers a quantity question as 2.
+	"ek": 1, "do": 2, "teen": 3, "char": 4, "chaar": 4, "panch": 5, "paanch": 5,
+	"chhe": 6, "che": 6, "chhah": 6, "saat": 7, "aath": 8, "nau": 9, "das": 10,
+	// Hindi.
+	"एक": 1, "दो": 2, "तीन": 3, "चार": 4, "पांच": 5, "पाँच": 5, "छह": 6, "छः": 6, "सात": 7, "आठ": 8, "नौ": 9, "दस": 10,
+	// Tamil.
+	"ஒன்று": 1, "ஒண்ணு": 1, "இரண்டு": 2, "ரெண்டு": 2, "மூன்று": 3, "மூனு": 3, "நான்கு": 4, "நாலு": 4,
+	"ஐந்து": 5, "அஞ்சு": 5, "ஆறு": 6, "ஏழு": 7, "எட்டு": 8, "ஒன்பது": 9, "பத்து": 10,
+	// Malayalam.
+	"ഒന്ന്": 1, "രണ്ട്": 2, "മൂന്ന്": 3, "നാല്": 4, "അഞ്ച്": 5, "ആറ്": 6, "ഏഴ്": 7, "എട്ട്": 8, "ഒമ്പത്": 9, "പത്ത്": 10,
 }
 
-// ParseQuantityText accepts a supported explicit count: digits or a small number word. Ranges,
-// negatives, approximations and ambiguous multi-values are rejected.
+// asciiDigits rewrites Devanagari, Bengali, Tamil and Malayalam numerals to ASCII digits so "२", "௨", "൨"
+// and "২" parse like "2". Other characters pass through unchanged.
+func asciiDigits(text string) string {
+	return strings.Map(func(r rune) rune {
+		switch {
+		case r >= '०' && r <= '९': // Devanagari ०..९
+			return '0' + (r - '०')
+		case r >= '০' && r <= '৯': // Bengali ০..৯
+			return '0' + (r - '০')
+		case r >= '௦' && r <= '௯': // Tamil ௦..௯
+			return '0' + (r - '௦')
+		case r >= '൦' && r <= '൯': // Malayalam ൦..൯
+			return '0' + (r - '൦')
+		}
+		return r
+	}, text)
+}
+
+// ParseQuantityText accepts a supported explicit count: digits (ASCII or native numerals) or a small number
+// word in English, Hindi, Tamil, Malayalam or Hinglish. Ranges, negatives, approximations and ambiguous
+// multi-values are rejected.
 func ParseQuantityText(text string) (float64, bool) {
 	raw := strings.TrimSpace(text)
 	if raw == "" {
@@ -164,7 +193,7 @@ func ParseQuantityText(text string) (float64, bool) {
 	if strings.ContainsAny(raw, "-–—~") || strings.Contains(strings.ToLower(raw), " to ") {
 		return 0, false
 	}
-	normalized := Normalize(raw)
+	normalized := Normalize(asciiDigits(raw))
 	if normalized == "" {
 		return 0, false
 	}

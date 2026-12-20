@@ -17,6 +17,7 @@ import (
 	"github.com/lib/pq"
 
 	"localhost/deskfirework/internal/domain"
+	"localhost/deskfirework/internal/intake"
 	"localhost/deskfirework/internal/media"
 )
 
@@ -42,10 +43,16 @@ type Store struct {
 	presentationOnce sync.Once
 	presentationData *CallerPresentation
 	presentationErr  error
+
+	modelExtractor intake.ModelExtractor
 }
 
 // SetCallerCopyFile points the presentation layer at the approved copy corpus.
 func (s *Store) SetCallerCopyFile(path string) { s.callerCopyFile = path }
+
+// SetModelExtractor wires the AI extractor used for new drafts. It must be called before serving requests;
+// without one (no provider key, tests) the deterministic catalog rules extract every draft.
+func (s *Store) SetModelExtractor(extractor intake.ModelExtractor) { s.modelExtractor = extractor }
 
 // SetMediaRoot points the private object store at one root. It must be called before serving requests.
 func (s *Store) SetMediaRoot(root string) {

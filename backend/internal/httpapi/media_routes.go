@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"localhost/deskfirework/internal/media"
+	"localhost/deskfirework/internal/provider"
 	"localhost/deskfirework/internal/store"
 )
 
@@ -276,10 +277,11 @@ func (s *Server) handleCallerPolicy(w http.ResponseWriter, r *http.Request) {
 		"retention_days":  policy.RetentionDays,
 		"urgent_help_set": policy.UrgentHelpLabel != "" || policy.UrgentHelpPhone != "",
 		// Capability is reported, never assumed: the browser asks the server which provider is actually wired.
-		"speech_provider":  speechProviderName(s.speech),
-		"speech_stt_model": s.speech.STTModel(),
-		"speech_tts_model": s.speech.TTSModel(),
-		"speech_available": s.speech.Configured(),
+		"speech_provider":      speechProviderName(s.speech),
+		"speech_stt_model":     s.speech.STTModel(),
+		"speech_tts_model":     s.speech.TTSModel(),
+		"speech_tts_languages": provider.SupportedTTSLanguages(),
+		"speech_available":     s.speech.Configured(),
 	})
 }
 

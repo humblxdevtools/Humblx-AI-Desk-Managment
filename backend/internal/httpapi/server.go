@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"localhost/deskfirework/internal/config"
+	"localhost/deskfirework/internal/extraction"
 	"localhost/deskfirework/internal/provider"
 	"localhost/deskfirework/internal/store"
 )
@@ -22,8 +23,9 @@ type Server struct {
 	store   *store.Store
 	buildID string
 	handler http.Handler
-	// speech is the server-side Sarvam adapter (Saaras v4 for speech-to-text, Bulbul v4 Flash for text-to-speech).
-	// Without a configured key it never calls the network and every caller route keeps its honest 503.
+	// speech is the server-side Sarvam adapter: Saaras v4 for speech-to-text, Bulbul v4 Flash for
+	// text-to-speech and sarvam-105b for multilingual request extraction. Without a configured key it never
+	// calls the network and every caller route keeps its honest 503.
 	speech *provider.Sarvam
 }
 
@@ -33,7 +35,19 @@ func New(cfg config.Config, st *store.Store, buildID string) *Server {
 		store:   st,
 		buildID: buildID,
 		speech: provider.NewSarvam(cfg.Sarvam.APIKey, cfg.Sarvam.BaseURL, cfg.Sarvam.STTModel,
-			cfg.Sarvam.TTSModel, cfg.Sarvam.TTSSpeaker, cfg.Sarvam.TTSLanguage),
+			cfg.Sarvam.TTSModel, cfg.Sarvam.TTSSpeaker, cfg.Sarvam.TTSLanguage).WithChatModel(cfg.Sarvam.ChatModel),
+	}
+	// With a key and a chat model the store asks the model to read caller text in any supported language;
+	// the extractor validates every proposed fact against the catalog and the catalog rules stay the fallback.
+	if s.speech.Configured() && s.speech.ChatModel() != "" {
+		modelExtractor := extraction.New(func(ctx context.Context, system, user string) (string, string, error) {
+			result, err := s.speech.Chat(ctx, system, user)
+			if err != nil {
+				return "", "", err
+			}
+			return result.Content, result.RequestID, nil
+		}, s.speech.ChatModel())
+		st.SetModelExtractor(modelExtractor.Extract)
 	}
 	mux := http.NewServeMux()
 
@@ -309,23 +323,29 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	if s.speech.Configured() {
 		transcription = "configured: Sarvam " + s.speech.STTModel() + " (speech-to-text) and " + s.speech.TTSModel() + " (assistant voice)"
 	}
+	extractionState := "unavailable: no chat model is configured, so request extraction uses the English catalog rules"
+	if s.speech.Configured() && s.speech.ChatModel() != "" {
+		extractionState = "configured: Sarvam " + s.speech.ChatModel() + " (multilingual request extraction, server-validated)"
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"ready":                health.Connected,
-		"database":             "connected",
-		"migrations_applied":   health.MigrationCount,
-		"latest_migration":     health.LatestMigration,
-		"build":                s.buildID,
-		"demo_mode":            s.cfg.DemoMode,
-		"synthetic_site":       s.cfg.SyntheticSiteCode,
-		"spa_bundle":           s.spaAvailable(),
-		"media_available":      mediaOK,
-		"media_detail":         mediaDetail,
-		"env_file_loaded":      s.cfg.EnvFile != "",
-		"speech_provider_key":  s.cfg.Sarvam.Configured(),
-		"speech_transcription": transcription,
-		"speech_stt_model":     s.speech.STTModel(),
-		"speech_tts_model":     s.speech.TTSModel(),
-		"time":                 time.Now().UTC().Format(time.RFC3339),
+		"ready":                    health.Connected,
+		"database":                 "connected",
+		"migrations_applied":       health.MigrationCount,
+		"latest_migration":         health.LatestMigration,
+		"build":                    s.buildID,
+		"demo_mode":                s.cfg.DemoMode,
+		"synthetic_site":           s.cfg.SyntheticSiteCode,
+		"spa_bundle":               s.spaAvailable(),
+		"media_available":          mediaOK,
+		"media_detail":             mediaDetail,
+		"env_file_loaded":          s.cfg.EnvFile != "",
+		"speech_provider_key":      s.cfg.Sarvam.Configured(),
+		"speech_transcription":     transcription,
+		"speech_stt_model":         s.speech.STTModel(),
+		"speech_tts_model":         s.speech.TTSModel(),
+		"request_extraction":       extractionState,
+		"request_extraction_model": s.speech.ChatModel(),
+		"time":                     time.Now().UTC().Format(time.RFC3339),
 	})
 }
 

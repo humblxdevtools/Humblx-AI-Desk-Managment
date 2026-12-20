@@ -4,6 +4,7 @@
 // The Sarvam adapter follows the official documentation (https://docs.sarvam.ai):
 //   - speech-to-text: POST /speech-to-text (multipart: model=saaras:v4, mode=transcribe, file)
 //   - text-to-speech: POST /text-to-speech (JSON: text, language_code, model=bulbul:v4-flash, speaker)
+//   - chat: POST /v1/chat/completions (OpenAI-compatible; model=sarvam-105b, reasoning off, JSON mode)
 //   - auth header: api-subscription-key
 package provider
 
@@ -53,7 +54,8 @@ func CategoryOf(err error) string {
 	return ""
 }
 
-// Sarvam is the speech adapter: Saaras v4 for speech-to-text and Bulbul v4 Flash for text-to-speech.
+// Sarvam is the AI adapter: Saaras v4 for speech-to-text, Bulbul v4 Flash for text-to-speech and the
+// Token Factory chat model (sarvam-105b) for multilingual request extraction.
 type Sarvam struct {
 	apiKey      string
 	baseURL     string
@@ -61,7 +63,90 @@ type Sarvam struct {
 	ttsModel    string
 	ttsSpeaker  string
 	ttsLanguage string
+	chatModel   string
 	client      *http.Client
+}
+
+// WithChatModel sets the Token Factory chat model used for extraction and returns the same adapter.
+func (s *Sarvam) WithChatModel(model string) *Sarvam {
+	s.chatModel = strings.TrimSpace(model)
+	return s
+}
+
+// ttsLanguages are the eleven language codes Bulbul v4 Flash accepts, plus the internal hi-Latn tag for
+// Latin-script Hinglish. The persona names are the Bulbul v4 Flash speakers documented for a customer-care
+// assistant per language (https://docs.sarvam.ai/api-reference/text-to-speech/convert).
+var ttsPersonaByLanguage = map[string]string{
+	"hi-IN": "shubh_hi_customer",
+	"ta-IN": "aravind_ta_ads",
+	"ml-IN": "sanchita_hi_assistant", // Malayalam works with any v4 persona; the language code picks Malayalam.
+	"bn-IN": "roopa_bn_conversational",
+	"gu-IN": "pooja_gu_customer",
+	"kn-IN": "chaitra_kn_conversation",
+	"mr-IN": "ishita_mr_conversational",
+	"od-IN": "sanchita_hi_assistant",
+	"pa-IN": "anand_pa_customer",
+	"te-IN": "kavitha_te_conversation",
+}
+
+// hinglishSpeaker is the English-Hindi code-mixed persona used for Latin-script Hinglish text.
+const hinglishSpeaker = "shubh_enhi_ads"
+
+// SupportedTTSLanguages lists the language tags Synthesize accepts beyond the configured default.
+func SupportedTTSLanguages() []string {
+	return []string{"bn-IN", "en-IN", "gu-IN", "hi-IN", "hi-Latn", "kn-IN", "ml-IN", "mr-IN", "od-IN", "pa-IN", "ta-IN", "te-IN"}
+}
+
+// voiceFor resolves the language tag and speaker persona for one synthesis request. An empty or unknown tag
+// keeps the configured default; hi-Latn (Latin-script Hinglish) uses the code-mixed enhi persona with the
+// Indian English language code because the written text is Latin script.
+func (s *Sarvam) voiceFor(languageCode string) (string, string) {
+	tag := canonicalLanguageTag(languageCode)
+	if tag == "" {
+		return s.ttsLanguage, s.ttsSpeaker
+	}
+	if tag == s.ttsLanguage || tag == "en-IN" {
+		return s.ttsLanguage, s.ttsSpeaker
+	}
+	if tag == "hi-Latn" {
+		return "en-IN", hinglishSpeaker
+	}
+	if !strings.HasPrefix(s.ttsModel, "bulbul:v4") {
+		// Named v3 speakers are shared across languages; keep the configured voice and set the language.
+		return tag, s.ttsSpeaker
+	}
+	if persona, ok := ttsPersonaByLanguage[tag]; ok {
+		return tag, persona
+	}
+	return s.ttsLanguage, s.ttsSpeaker
+}
+
+// canonicalLanguageTag normalises a language tag like "hi-in", "ta_IN" or "hi-Latn" to its documented form.
+// It returns "" for blank input.
+func canonicalLanguageTag(raw string) string {
+	trimmed := strings.TrimSpace(strings.ReplaceAll(raw, "_", "-"))
+	if trimmed == "" {
+		return ""
+	}
+	parts := strings.Split(trimmed, "-")
+	language := strings.ToLower(parts[0])
+	script := ""
+	region := ""
+	for _, part := range parts[1:] {
+		switch len(part) {
+		case 4:
+			script = strings.ToUpper(part[:1]) + strings.ToLower(part[1:])
+		case 2:
+			region = strings.ToUpper(part)
+		}
+	}
+	if language == "hi" && script == "Latn" {
+		return "hi-Latn"
+	}
+	if region == "" {
+		return language
+	}
+	return language + "-" + region
 }
 
 // NewSarvam builds the adapter. An empty key yields a struct whose Configured() is false and which never calls
@@ -83,9 +168,67 @@ func (s *Sarvam) Configured() bool {
 	return s != nil && s.apiKey != ""
 }
 
-// STTModel and TTSModel are safe to show in the UI and in health output.
-func (s *Sarvam) STTModel() string { return s.sttModel }
-func (s *Sarvam) TTSModel() string { return s.ttsModel }
+// STTModel, TTSModel and ChatModel are safe to show in the UI and in health output.
+func (s *Sarvam) STTModel() string  { return s.sttModel }
+func (s *Sarvam) TTSModel() string  { return s.ttsModel }
+func (s *Sarvam) ChatModel() string { return s.chatModel }
+
+// ChatResult is one OpenAI-compatible chat completion answer.
+type ChatResult struct {
+	Content   string
+	RequestID string
+	Model     string
+}
+
+// Chat asks the Token Factory chat model for a JSON answer with reasoning turned off. The documented
+// OpenAI-compatible endpoint is /v1/chat/completions and the only models it serves are sarvam-105b and
+// sarvam-105b-conversations; response_format json_object guarantees valid JSON rather than prose.
+func (s *Sarvam) Chat(ctx context.Context, system, user string) (ChatResult, error) {
+	if !s.Configured() || s.chatModel == "" {
+		return ChatResult{}, &Error{Category: "not_configured", Detail: "no chat model is configured"}
+	}
+	requestBody, err := json.Marshal(map[string]any{
+		"model": s.chatModel,
+		"messages": []map[string]string{
+			{"role": "system", "content": system},
+			{"role": "user", "content": user},
+		},
+		"temperature":      0.1,
+		"reasoning_effort": nil,
+		"response_format":  map[string]string{"type": "json_object"},
+	})
+	if err != nil {
+		return ChatResult{}, err
+	}
+	request, err := http.NewRequestWithContext(ctx, http.MethodPost, s.baseURL+"/v1/chat/completions", bytes.NewReader(requestBody))
+	if err != nil {
+		return ChatResult{}, err
+	}
+	request.Header.Set("api-subscription-key", s.apiKey)
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("Accept", "application/json")
+
+	payload, err := s.do(request)
+	if err != nil {
+		return ChatResult{}, err
+	}
+	var parsed struct {
+		ID      string `json:"id"`
+		Model   string `json:"model"`
+		Choices []struct {
+			Message struct {
+				Content string `json:"content"`
+			} `json:"message"`
+		} `json:"choices"`
+	}
+	if err := json.Unmarshal(payload, &parsed); err != nil {
+		return ChatResult{}, &Error{Category: "provider_error", Detail: "the provider response was not JSON"}
+	}
+	if len(parsed.Choices) == 0 || strings.TrimSpace(parsed.Choices[0].Message.Content) == "" {
+		return ChatResult{}, &Error{Category: "provider_error", Detail: "the provider returned no chat content"}
+	}
+	return ChatResult{Content: strings.TrimSpace(parsed.Choices[0].Message.Content), RequestID: parsed.ID, Model: parsed.Model}, nil
+}
 
 // Transcript is the successful speech-to-text result.
 type Transcript struct {
@@ -94,10 +237,13 @@ type Transcript struct {
 	RequestID    string `json:"request_id"`
 }
 
-// Synthesis is the successful text-to-speech result: the decoded WAV bytes.
+// Synthesis is the successful text-to-speech result: the decoded WAV bytes plus the language and voice that
+// produced them.
 type Synthesis struct {
-	Audio     []byte
-	RequestID string
+	Audio        []byte
+	RequestID    string
+	LanguageCode string
+	Speaker      string
 }
 
 // Transcribe sends one recording (30 seconds or less) to Saaras v4 and returns its transcript in the spoken
@@ -152,8 +298,9 @@ func (s *Sarvam) Transcribe(ctx context.Context, audio []byte, contentType strin
 	return Transcript{Text: strings.TrimSpace(parsed.Transcript), LanguageCode: parsed.LanguageCode, RequestID: parsed.RequestID}, nil
 }
 
-// Synthesize converts one short assistant reply to WAV with Bulbul v4 Flash. An empty language falls back to
-// the configured default.
+// Synthesize converts one short assistant reply to WAV with Bulbul v4 Flash. An empty or unknown language
+// falls back to the configured default; hi-IN, ta-IN, ml-IN (and the other documented codes) pick that
+// language's voice persona.
 func (s *Sarvam) Synthesize(ctx context.Context, text, languageCode string) (Synthesis, error) {
 	if !s.Configured() {
 		return Synthesis{}, &Error{Category: "not_configured"}
@@ -165,14 +312,12 @@ func (s *Sarvam) Synthesize(ctx context.Context, text, languageCode string) (Syn
 	if len(trimmed) > sarvamMaxTTSText {
 		trimmed = trimmed[:sarvamMaxTTSText]
 	}
-	if strings.TrimSpace(languageCode) == "" {
-		languageCode = s.ttsLanguage
-	}
+	resolvedLanguage, speaker := s.voiceFor(languageCode)
 	requestBody, err := json.Marshal(map[string]any{
 		"text":               trimmed,
-		"language_code":      languageCode,
+		"language_code":      resolvedLanguage,
 		"model":              s.ttsModel,
-		"speaker":            s.ttsSpeaker,
+		"speaker":            speaker,
 		"output_audio_codec": "wav",
 	})
 	if err != nil {
@@ -207,7 +352,7 @@ func (s *Sarvam) Synthesize(ctx context.Context, text, languageCode string) (Syn
 	if len(audio) < 12 || string(audio[0:4]) != "RIFF" || string(audio[8:12]) != "WAVE" {
 		return Synthesis{}, &Error{Category: "provider_error", Detail: "the provider audio was not a WAV container"}
 	}
-	return Synthesis{Audio: audio, RequestID: parsed.RequestID}, nil
+	return Synthesis{Audio: audio, RequestID: parsed.RequestID, LanguageCode: resolvedLanguage, Speaker: speaker}, nil
 }
 
 // do sends one authenticated request and classifies every failure, so no caller sees a raw transport error.

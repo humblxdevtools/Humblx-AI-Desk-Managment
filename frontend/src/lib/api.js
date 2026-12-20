@@ -248,8 +248,12 @@ export const api = {
       'X-Duration-Ms': String(durationMs || 0),
       'X-Offset-Ms': String(offsetMs || 0)
     }, 'caller'),
-  assistantTextTurn: (callId, turnId, text) =>
-    request(`/api/v1/intake/calls/${callId}/assistant-text/${turnId}`, { method: 'POST', body: { text }, kind: 'caller' }),
+  assistantTextTurn: (callId, turnId, text, languageCode) =>
+    request(`/api/v1/intake/calls/${callId}/assistant-text/${turnId}`, {
+      method: 'POST',
+      body: languageCode ? { text, language_code: languageCode } : { text },
+      kind: 'caller'
+    }),
   assistantTurnAudio: (callId, turnId, bytes, mediaType, text) =>
     raw(`/api/v1/intake/calls/${callId}/assistant/${turnId}`, bytes, {
       'Content-Type': mediaType,

@@ -27,7 +27,14 @@ type assignmentOutcome struct {
 func (s *Store) assignTaskTx(ctx context.Context, tx *sql.Tx, siteID, ticketID, taskID string, task domain.DraftTask, catalog domain.Catalog) (assignmentOutcome, error) {
 	outcome := assignmentOutcome{ticketStatus: "UNASSIGNED"}
 
-	// The attempt clock drives the 30-second retry throttle and the one-notice-per-interval rule.
+	// The attempt clock drives the 30-second retry throttle and the one-notice-per-interval rule. The clock
+	// value from before this attempt is kept: an unchanged waiting outcome inside the previous interval must
+	// advance the clock without appending another audit event or another desk notice.
+	var prevAttempt sql.NullTime
+	if err := tx.QueryRowContext(ctx, `
+		SELECT last_assignment_attempt_at FROM ticket_tasks WHERE id = $1`, taskID).Scan(&prevAttempt); err != nil {
+		return outcome, err
+	}
 	if _, err := tx.ExecContext(ctx, `
 		UPDATE ticket_tasks SET last_assignment_attempt_at = NOW() WHERE id = $1`, taskID); err != nil {
 		return outcome, err
@@ -45,14 +52,16 @@ func (s *Store) assignTaskTx(ctx context.Context, tx *sql.Tx, siteID, ticketID, 
 		return outcome, err
 	}
 
+	// The zone is read through the same transaction: at commit time the ticket was inserted inside this
+	// transaction, so a separate connection would not see it and every room request would skip the zone check.
 	zone := ""
 	if task.Destination != nil && task.Destination.LocationID != "" {
-		if location, err := s.locationByIDTx(ctx, siteID, task.Destination.LocationID); err == nil {
+		if location, err := s.locationByIDTx(ctx, tx, siteID, task.Destination.LocationID); err == nil {
 			zone = location.Zone
 		}
 	}
 	if zone == "" {
-		if location, err := s.ticketLocationTx(ctx, ticketID); err == nil {
+		if location, err := s.ticketLocationTx(ctx, tx, ticketID); err == nil {
 			zone = location.Zone
 		}
 	}
@@ -70,14 +79,28 @@ func (s *Store) assignTaskTx(ctx context.Context, tx *sql.Tx, siteID, ticketID, 
 
 	winner, breakdown, ok := dispatch.Rank(eligible)
 	if !ok {
-		// Genuine coverage gap: keep it unassigned, record why, and notify the desk.
+		// Genuine coverage gap: keep it unassigned, record why, and notify the desk. When the same waiting
+		// outcome repeats inside one interval the clock advances but the event and notice are not repeated.
 		payload, _ := json.Marshal(map[string]any{"excluded": excludePayload(excluded), "zone": zone})
-		if _, err := tx.ExecContext(ctx, `
-			INSERT INTO assignment_audit_events (site_id, task_id, event_type, payload)
-			VALUES ($1, $2, 'ASSIGNMENT_UNAVAILABLE', $3::jsonb)`, siteID, taskID, string(payload)); err != nil {
-			return outcome, err
+		repeated := false
+		if prevAttempt.Valid {
+			var count int
+			if err := tx.QueryRowContext(ctx, `
+				SELECT count(*) FROM assignment_audit_events
+				WHERE task_id = $1 AND event_type = 'ASSIGNMENT_UNAVAILABLE'
+				  AND created_at >= $2 AND payload = $3::jsonb`, taskID, prevAttempt.Time, string(payload)).Scan(&count); err != nil {
+				return outcome, err
+			}
+			repeated = count > 0
 		}
-		if err := s.queueDeskReview(ctx, tx, siteID, ticketID, taskID, "NO_ELIGIBLE_OWNER", task.ServiceCode); err != nil {
+		if !repeated {
+			if _, err := tx.ExecContext(ctx, `
+				INSERT INTO assignment_audit_events (site_id, task_id, event_type, payload)
+				VALUES ($1, $2, 'ASSIGNMENT_UNAVAILABLE', $3::jsonb)`, siteID, taskID, string(payload)); err != nil {
+				return outcome, err
+			}
+		}
+		if err := s.queueDeskReviewSince(ctx, tx, siteID, ticketID, taskID, "NO_ELIGIBLE_OWNER", task.ServiceCode, prevAttempt); err != nil {
 			return outcome, err
 		}
 		if err := s.setTicketStatusTx(ctx, tx, ticketID, "UNASSIGNED"); err != nil {
@@ -153,25 +176,45 @@ func (s *Store) routeForServiceTx(ctx context.Context, tx *sql.Tx, siteID, servi
 	return route, err
 }
 
-func (s *Store) locationByIDTx(ctx context.Context, siteID, locationID string) (domain.CatalogLocation, error) {
+func (s *Store) locationByIDTx(ctx context.Context, tx *sql.Tx, siteID, locationID string) (domain.CatalogLocation, error) {
 	var location domain.CatalogLocation
-	err := s.db.QueryRowContext(ctx, `
-		SELECT id, location_code, display_name, aliases, kind, assignment_zone_code, active
+	var aliases pq.StringArray
+	err := tx.QueryRowContext(ctx, `
+		SELECT id, location_code, display_name, COALESCE(aliases, '{}'), kind, COALESCE(assignment_zone_code, ''), active
 		FROM hospital_locations WHERE id = $1 AND site_id = $2`, locationID, siteID).
-		Scan(&location.LocationID, &location.Code, &location.Label, &location.Aliases, &location.Kind, &location.Zone, &location.Active)
+		Scan(&location.LocationID, &location.Code, &location.Label, &aliases, &location.Kind, &location.Zone, &location.Active)
+	location.Aliases = aliases
 	if errors.Is(err, sql.ErrNoRows) {
 		return location, ErrNotFound
 	}
 	return location, err
 }
 
-func (s *Store) ticketLocationTx(ctx context.Context, ticketID string) (domain.CatalogLocation, error) {
+// locationByIDRead is locationByIDTx for reads outside a transaction.
+func (s *Store) locationByIDRead(ctx context.Context, siteID, locationID string) (domain.CatalogLocation, error) {
 	var location domain.CatalogLocation
+	var aliases pq.StringArray
 	err := s.db.QueryRowContext(ctx, `
-		SELECT l.id, l.location_code, l.display_name, l.aliases, l.kind, l.assignment_zone_code, l.active
+		SELECT id, location_code, display_name, COALESCE(aliases, '{}'), kind, COALESCE(assignment_zone_code, ''), active
+		FROM hospital_locations WHERE id = $1 AND site_id = $2`, locationID, siteID).
+		Scan(&location.LocationID, &location.Code, &location.Label, &aliases, &location.Kind, &location.Zone, &location.Active)
+	location.Aliases = aliases
+	if errors.Is(err, sql.ErrNoRows) {
+		return location, ErrNotFound
+	}
+	return location, err
+}
+
+func (s *Store) ticketLocationTx(ctx context.Context, tx *sql.Tx, ticketID string) (domain.CatalogLocation, error) {
+	var location domain.CatalogLocation
+	var aliases pq.StringArray
+	err := tx.QueryRowContext(ctx, `
+		SELECT l.id, l.location_code, l.display_name, COALESCE(l.aliases, '{}'), l.kind,
+		       COALESCE(l.assignment_zone_code, ''), l.active
 		FROM tickets k JOIN hospital_locations l ON l.id = k.location_id
 		WHERE k.id = $1`, ticketID).
-		Scan(&location.LocationID, &location.Code, &location.Label, &location.Aliases, &location.Kind, &location.Zone, &location.Active)
+		Scan(&location.LocationID, &location.Code, &location.Label, &aliases, &location.Kind, &location.Zone, &location.Active)
+	location.Aliases = aliases
 	if errors.Is(err, sql.ErrNoRows) {
 		return location, ErrNotFound
 	}
@@ -328,15 +371,19 @@ func (s *Store) deskRoleStaffTx(ctx context.Context, tx *sql.Tx, siteID string) 
 
 // queueDeskReview records the deduplicated in-app notice for the active desk roles of the site.
 func (s *Store) queueDeskReview(ctx context.Context, tx *sql.Tx, siteID, ticketID, taskID, reason, serviceCode string) error {
-	// One unchanged waiting interval produces one notice per recipient: an existing notice created at or
-	// after the last automatic attempt means this interval has already been announced.
+	return s.queueDeskReviewSince(ctx, tx, siteID, ticketID, taskID, reason, serviceCode, sql.NullTime{})
+}
+
+// queueDeskReviewSince is queueDeskReview with an explicit window start: since is the assignment-attempt
+// clock from before the current attempt, so an existing notice created at or after it means this waiting
+// interval has already been announced. A zero since means any existing notice satisfies the interval.
+func (s *Store) queueDeskReviewSince(ctx context.Context, tx *sql.Tx, siteID, ticketID, taskID, reason, serviceCode string, since sql.NullTime) error {
 	var existing int
 	if err := tx.QueryRowContext(ctx, `
 		SELECT count(*)
 		FROM staff_notifications n
-		JOIN ticket_tasks t ON t.id = n.aggregate_id
 		WHERE n.site_id = $1 AND n.aggregate_id = $2 AND n.event_type = 'DESK_REVIEW_REQUIRED'
-		  AND n.created_at >= COALESCE(t.last_assignment_attempt_at, 'epoch'::timestamptz)`, siteID, taskID).Scan(&existing); err != nil {
+		  AND n.created_at >= COALESCE($3::timestamptz, 'epoch'::timestamptz)`, siteID, taskID, since).Scan(&existing); err != nil {
 		return err
 	}
 	if existing > 0 {

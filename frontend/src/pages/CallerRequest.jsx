@@ -145,6 +145,9 @@ export default function CallerRequest() {
   const sendText = async () => {
     if (busy) return;
     const outgoing = text.trim();
+    // Automatic language follows what the caller writes: a clear script (Devanagari, Tamil, Malayalam) or
+    // Latin-script Hinglish switches the interface copy; the server still detects the language itself.
+    if (outgoing) copy.followInput(outgoing);
 
     // A recording waiting in the review card is sent together with whatever words are in the input.
     if (recorderRef.current?.pending && recorderRef.current.submit) {
@@ -206,11 +209,16 @@ export default function CallerRequest() {
   };
 
   // The recorder needs a draft before it can attach: the same server-owned draft every other route uses.
+  // The language tag comes from the transcription (Saaras v4 language_code) or the chosen locale.
   const ensureDraft = useCallback(async (transcriptText) => {
-    const created = await api.createDraft({ channel: 'QR_RECORDING', transcript: transcriptText });
+    const created = await api.createDraft({
+      channel: 'QR_RECORDING',
+      transcript: transcriptText,
+      ...(copy.languageCode ? { language_hint: copy.languageCode } : {})
+    });
     setDraft(created.draft);
     return created.draft.draft_id;
-  }, []);
+  }, [copy.languageCode]);
 
   const attachPhoto = async (file) => {
     setBusy(true);
@@ -356,7 +364,7 @@ export default function CallerRequest() {
               <MessageCircle size={22} />
             </span>
             <div className="min-w-0 flex-1">
-              <h1 className="caller-title">Hospital desk</h1>
+              <h1 className="caller-title">{copy.t('Hospital desk')}</h1>
               <p className="caller-subtitle">
                 <MapPin size={12} />
                 <span className="truncate">{locationLabel || 'Hospital request'}</span>
@@ -415,7 +423,7 @@ export default function CallerRequest() {
 
           <div className="caller-canvas">
             <div className="chat-log" ref={chatLogRef}>
-              <Bubble role="ASSISTANT" text="Hi! How can we help?" />
+              <Bubble role="ASSISTANT" text={copy.t('Hi! How can we help?')} />
 
               {turns.map((turn, index) => (
                 <Bubble key={index} role={turn.role} text={turn.text} at={turn.at} />
@@ -437,9 +445,9 @@ export default function CallerRequest() {
                   </div>
 
                   <dl className="recap-rows">
-                    <dt>Service</dt>
+                    <dt>{copy.t('Service')}</dt>
                     <dd>{task?.service_label || task?.service_code || 'Not identified yet'}</dd>
-                    <dt>Location</dt>
+                    <dt>{copy.t('Location')}</dt>
                     <dd>{draft.location?.label || (session?.session?.requires_room_selection ? 'Not chosen yet' : locationLabel)}</dd>
                     {item ? (
                       <>
@@ -472,9 +480,9 @@ export default function CallerRequest() {
                   {draft.readiness === 'READY_TO_CONFIRM' ? (
                     <div className="recap-actions">
                       <button className="button" type="button" onClick={() => setReviewOpen(true)} disabled={busy}>
-                        Review and confirm
+                        {copy.t('Review and confirm')}
                       </button>
-                      <p className="recap-helper">Review the request and delivery room, then confirm.</p>
+                      <p className="recap-helper">{copy.t('Review the request and delivery room, then confirm.')}</p>
                     </div>
                   ) : draft.readiness === 'READY_TO_COMMIT' ? (
                     <div className="recap-actions">
@@ -496,9 +504,9 @@ export default function CallerRequest() {
                           }
                         }}
                       >
-                        Confirm and submit request
+                        {copy.t('Confirm and submit request')}
                       </button>
-                      <p className="recap-helper">Review the request and delivery room, then confirm.</p>
+                      <p className="recap-helper">{copy.t('Review the request and delivery room, then confirm.')}</p>
                     </div>
                   ) : (
                     <p className="recap-helper">
@@ -514,22 +522,22 @@ export default function CallerRequest() {
                   <span className="bubble-tag">Hospital desk · AI</span>
                   <h2 className="receipt-title">
                     <CheckCircle2 size={17} className="text-caller-accent" />
-                    Request saved
+                    {copy.t('Request saved')}
                   </h2>
                   <ul className="receipt-rows">
                     <li>
                       <ClipboardList size={14} className="receipt-icon" aria-hidden="true" />
-                      <span className="receipt-label">Request:</span>
+                      <span className="receipt-label">{copy.t('Request')}:</span>
                       <span className="receipt-value">{savedTicket.summary}</span>
                     </li>
                     <li>
                       <MapPin size={14} className="receipt-icon" aria-hidden="true" />
-                      <span className="receipt-label">Location:</span>
+                      <span className="receipt-label">{copy.t('Location')}:</span>
                       <span className="receipt-value">{savedTicket.location || draft?.location?.label || locationLabel}</span>
                     </li>
                     <li>
                       <Hash size={14} className="receipt-icon" aria-hidden="true" />
-                      <span className="receipt-label">Request number:</span>
+                      <span className="receipt-label">{copy.t('Request number')}:</span>
                       <span className="receipt-value">#{savedTicket.request_number}</span>
                     </li>
                   </ul>
@@ -547,7 +555,7 @@ export default function CallerRequest() {
                       setLibraryOpen(true);
                     }}
                   >
-                    View request
+                    {copy.t('View request')}
                     <span aria-hidden="true">↗</span>
                   </button>
                   <span className="recap-time">{formatTime(stamp())}</span>
@@ -564,7 +572,7 @@ export default function CallerRequest() {
               aria-label="Start a voice call with the assistant"
             >
               <Phone size={17} />
-              Call
+              {copy.t('Call')}
             </button>
           </div>
 
@@ -645,11 +653,11 @@ export default function CallerRequest() {
 
           <div className="composer">
             {callEnded && !question && !receipt && !photoFile ? (
-              <p className="composer-status composer-status-center">Call ended</p>
+              <p className="composer-status composer-status-center">{copy.t('Call ended')}</p>
             ) : null}
 
             <details className="record-notice">
-              <summary>Voice is recorded · Details</summary>
+              <summary>{copy.t('Voice is recorded · Details')}</summary>
               <p className="m-0">
                 A recording is stored as your own original audio. When a speech-to-text provider is configured the words
                 are drafted for you in the review step, and you can correct them before sending; without a provider
@@ -694,6 +702,7 @@ export default function CallerRequest() {
                 onDraftNeeded={ensureDraft}
                 onPendingChange={setPendingRecording}
                 onTranscript={(words) => setText(words)}
+                onLanguage={(code) => copy.followLanguage(code)}
                 onAttached={(updated, kind) => {
                   setDraft(updated);
                   setTurns((items) => [
@@ -748,7 +757,7 @@ export default function CallerRequest() {
 
             {draft || receipt ? (
               <button className="composer-discard" type="button" onClick={discardRequest}>
-                Discard request
+                {copy.t('Discard request')}
               </button>
             ) : null}
           </div>
@@ -758,6 +767,9 @@ export default function CallerRequest() {
           <CallPanel
             draftId={draft?.draft_id}
             receptionMode={Boolean(session?.session?.requires_room_selection)}
+            t={copy.t}
+            languageCode={copy.languageCode}
+            onInput={(words) => copy.followInput(words)}
             onRecap={(closed, recapped, meta) => {
               // The reference renders a dedicated "Voice call ended" card, not an assistant chat bubble.
               setCallEnded({

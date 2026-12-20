@@ -135,7 +135,7 @@ func (s *Store) AssignmentOptionsFor(ctx context.Context, siteID, taskID string,
 		options.RetryAfterSeconds = dispatch.RetryAfterSeconds(lastAttempt.Time, nowUTC())
 	}
 	if locationID.Valid {
-		if location, err := s.locationByIDTx(ctx, siteID, locationID.String); err == nil {
+		if location, err := s.locationByIDRead(ctx, siteID, locationID.String); err == nil {
 			options.Zone = location.Zone
 		}
 	}
@@ -246,7 +246,7 @@ func (s *Store) AssignOwner(ctx context.Context, siteID string, actorStaffID int
 	}
 	zone := ""
 	if locationID.Valid {
-		if location, err := s.locationByIDTx(ctx, siteID, locationID.String); err == nil {
+		if location, err := s.locationByIDTx(ctx, tx, siteID, locationID.String); err == nil {
 			zone = location.Zone
 		}
 	}
@@ -431,7 +431,7 @@ func (s *Store) RetryAssignment(ctx context.Context, siteID string, actorStaffID
 		return TicketView{}, err
 	}
 	if !outcome.assigned {
-		if err := s.queueDeskReview(ctx, tx, siteID, ticketID, taskID, "STILL_UNASSIGNED", serviceCode); err != nil {
+		if err := s.queueDeskReviewSince(ctx, tx, siteID, ticketID, taskID, "STILL_UNASSIGNED", serviceCode, lastAttempt); err != nil {
 			return TicketView{}, err
 		}
 	}
@@ -439,6 +439,122 @@ func (s *Store) RetryAssignment(ctx context.Context, siteID string, actorStaffID
 		return TicketView{}, err
 	}
 	return s.StaffTicket(ctx, siteID, publicRef)
+}
+
+// AutoRetryUnassigned is the durable retry the dispatch contract promises: tasks that never found an
+// eligible owner because of stale presence, a busy zone or a missing skill are attempted again once their
+// 30-second interval has elapsed, without a desk action. A task is only touched when it has never had an
+// assignment row, is not waiting on human review and is not closed, so a stood-down or reassigned task is
+// never silently re-dispatched. Unchanged waiting outcomes only advance the retry clock (assignTaskTx
+// suppresses a repeated audit event and a repeated desk notice). Returns how many tasks were assigned.
+func (s *Store) AutoRetryUnassigned(ctx context.Context, siteID string, limit int) (int, error) {
+	if limit <= 0 || limit > 200 {
+		limit = 100
+	}
+	cutoff := nowUTC().Add(-dispatch.RetryInterval)
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT t.id
+		FROM ticket_tasks t
+		JOIN tickets k ON k.id = t.ticket_id
+		WHERE t.site_id = $1
+		  AND t.service_id IS NOT NULL
+		  AND t.human_attention_required = FALSE
+		  AND k.status NOT IN ('COMPLETED', 'CANCELLED', 'CLOSED')
+		  AND NOT EXISTS (SELECT 1 FROM ticket_task_assignments a WHERE a.task_id = t.id)
+		  AND (t.last_assignment_attempt_at IS NULL OR t.last_assignment_attempt_at <= $2)
+		ORDER BY t.created_at
+		LIMIT $3`, siteID, cutoff, limit)
+	if err != nil {
+		return 0, err
+	}
+	defer rows.Close()
+	var taskIDs []string
+	for rows.Next() {
+		var taskID string
+		if err := rows.Scan(&taskID); err != nil {
+			return 0, err
+		}
+		taskIDs = append(taskIDs, taskID)
+	}
+	if err := rows.Err(); err != nil {
+		return 0, err
+	}
+	assigned := 0
+	for _, taskID := range taskIDs {
+		ok, err := s.autoRetryTask(ctx, siteID, taskID)
+		if err != nil {
+			return assigned, err
+		}
+		if ok {
+			assigned++
+		}
+	}
+	return assigned, nil
+}
+
+// autoRetryTask attempts one waiting task inside its own transaction under the task row lock.
+func (s *Store) autoRetryTask(ctx context.Context, siteID, taskID string) (bool, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	var (
+		ticketID     string
+		serviceCode  string
+		summary      string
+		urgency      string
+		instructions string
+		lastAttempt  sql.NullTime
+		hasOwner     bool
+	)
+	err = tx.QueryRowContext(ctx, `
+		SELECT t.ticket_id, COALESCE(c.service_code, ''), t.request_summary, t.urgency, t.instructions,
+		       t.last_assignment_attempt_at,
+		       EXISTS (SELECT 1 FROM ticket_task_assignments a WHERE a.task_id = t.id AND a.ended_at IS NULL)
+		FROM ticket_tasks t
+		JOIN tickets k ON k.id = t.ticket_id
+		LEFT JOIN service_catalog c ON c.id = t.service_id
+		WHERE t.id = $1 AND t.site_id = $2 AND k.status NOT IN ('COMPLETED', 'CANCELLED', 'CLOSED')
+		  AND t.service_id IS NOT NULL AND t.human_attention_required = FALSE
+		FOR UPDATE OF t SKIP LOCKED`, taskID, siteID).
+		Scan(&ticketID, &serviceCode, &summary, &urgency, &instructions, &lastAttempt, &hasOwner)
+	if errors.Is(err, sql.ErrNoRows) {
+		// Another worker, a manual retry or a closure got there first: nothing to do.
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if hasOwner || serviceCode == "" {
+		return false, nil
+	}
+	if lastAttempt.Valid && !dispatch.RetryAllowed(lastAttempt.Time, nowUTC()) {
+		return false, nil
+	}
+	catalog, err := s.Catalog(ctx, siteID)
+	if err != nil {
+		return false, err
+	}
+	outcome, err := s.assignTaskTx(ctx, tx, siteID, ticketID, taskID, domain.DraftTask{
+		ServiceCode:    serviceCode,
+		RequestSummary: summary,
+		Urgency:        urgency,
+		Instructions:   []string{instructions},
+		Attributes:     map[string]string{},
+		EvidenceQuotes: []string{},
+		MissingFields:  []domain.MissingField{},
+		Uncertainties:  []domain.Uncertainty{},
+		Items:          []domain.DraftItem{},
+	}, catalog)
+	if err != nil {
+		return false, err
+	}
+	if err := tx.Commit(); err != nil {
+		return false, err
+	}
+	return outcome.assigned, nil
 }
 
 // ---- notes and corrections -------------------------------------------------------------------

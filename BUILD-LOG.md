@@ -967,3 +967,107 @@ Speech to text: Saaras v4), and asked why the repository had both `.env.example`
   extraction model wired yet. The full walkthrough stops at the runner "Start" step on this machine's demo
   database because earlier browser runs left 9 queued tasks for the auto-assigned runner and start is only
   allowed on the queue head; a freshly seeded synthetic demo database is needed for the 35-step run.
+
+### Reliable assignment and multilingual Sarvam extraction (2026-12-21)
+
+The owner reported that water and towel requests were landing unassigned (they sorted easily in the earlier
+product) and that Tamil, Hindi, Malayalam and Hinglish support was missing compared with the earlier Sarvam
+setup. Both had concrete causes.
+
+**Why towel and water requests went unassigned**
+
+- **Stale synthetic presence.** Dispatch's documented hard rule is a heartbeat younger than 120 seconds
+  (`dispatch.MaxHeartbeatAge`). The only heartbeat writer was the admin "Refresh presence" button (or the
+  walkthrough), so every request created more than two minutes after a refresh failed `STALE_PRESENCE` — the
+  audit of the owner's tickets #1116-1128 shows exactly that (`{"reason":"STALE_PRESENCE"}` for every eligible
+  runner). The reference product simulated demo presence continuously; the rebuild did not.
+- **No automatic retry.** `POST /api/v1/assignment/tasks/{id}/route` existed as a manual retry, but nothing
+  re-attempted waiting tasks after the 30-second throttle, so even after presence came back the request stayed
+  unassigned until a person clicked Reassign.
+- **The room zone was blank at commit time.** `assignTaskTx` read the ticket's location with `s.db` (a second
+  connection) while the ticket had only just been inserted in the open transaction, so the lookup found
+  nothing and `zone` was always `""`; `dispatch.Evaluate` then skipped the zone check entirely. That is why
+  the audit payloads showed `"zone":""` and an out-of-zone runner could be picked.
+- **Retry bookkeeping repeated itself.** The attempt clock was moved to `NOW()` before the notice deduplication
+  read it, so each retry inside the same waiting interval would have written another `ASSIGNMENT_UNAVAILABLE`
+  event and fanned out another desk notice, against the documented "one notice per unchanged waiting interval".
+
+**Fixes**
+
+- `store.dispatch`: `locationByIDTx`, `locationByIDRead` and `ticketLocationTx` now read inside the caller's
+  transaction (and scan `text[]` aliases through `pq.StringArray`, which is what had made the lookup fail).
+  `assignTaskTx` keeps the previous attempt clock, skips a repeated `ASSIGNMENT_UNAVAILABLE` event when the
+  same exclusion payload already exists since that clock, and calls `queueDeskReviewSince` with the true
+  interval start; `RetryAssignment` uses the same window.
+- `store.AutoRetryUnassigned(ctx, siteID, limit)` is the durable retry: it re-attempts tasks that have never
+  had an assignment row, are not waiting on human review and are not closed, once the 30-second interval has
+  elapsed. Unchanged waiting outcomes only advance the clock.
+- `cmd/deskfirework`: a background `durable assignment retry` ticker (every 15 s, `ASSIGNMENT_RETRY_SECONDS`,
+  0 disables) and, in demo mode, a `demo presence refresh` ticker (every 45 s, `DEMO_PRESENCE_SECONDS`,
+  0 disables) that states synthetic on-duty presence explicitly as a demo affordance, never live presence.
+  Both run once immediately on start and stop with the process. `/healthz`-style health and the synthetic
+  roster's `recent_heartbeat` keep reporting the truth.
+- `config.Config` gained `AssignmentRetryInterval` and `DemoPresenceInterval` with validation and a unit test.
+
+**Multilingual request understanding and voice (Tamil, Hindi, Malayalam, Hinglish)**
+
+- `provider.Sarvam.Chat` calls the documented Token Factory endpoint `POST /v1/chat/completions` with
+  `model=sarvam-105b`, `reasoning_effort: null`, `response_format: json_object`, using the same
+  `api-subscription-key` header and error classification as speech.
+- `internal/extraction` builds the prompt from the live catalog (services, item codes, labels; no worker or
+  staff data) and validates every proposed fact server-side: unknown services, items, duplicate tasks, invalid
+  urgencies and non-positive or absurd quantities are dropped; a missing count stays missing so the normal
+  clarification asks for it. An unmistakable script outranks the model's language label (Devanagari -> hi-IN,
+  Tamil -> ta-IN, Malayalam -> ml-IN, ...; Latin Hinglish keeps hi-Latn).
+- `store.CreateDraft` asks the extractor when the provider is configured and falls back to the deterministic
+  catalog rules when the provider fails or proposes nothing; `Draft.Provenance` records
+  `extractor=sarvam-json-extractor`, `provider=sarvam`, `model=sarvam-105b` and the caller's language tag.
+  `tickets.original_language` / `original_transcript` now keep the caller's language name (Hindi, Tamil,
+  Malayalam, Hinglish, ...) and untouched original words beside the English staff summary the model writes.
+- `intake.ParseQuantityText` accepts Hindi, Tamil, Malayalam and Hinglish number words and native numerals
+  (दो, இரண்டு/ரெண்டு, രണ്ട്, do, २, ൨), and `Normalize` keeps combining marks so a virama is never stripped.
+- `provider.Sarvam.Synthesize` chooses the speaker by language: `hi-IN` -> `shubh_hi_customer`, `ta-IN` ->
+  `aravind_ta_ads`, `ml-IN` -> `sanchita_hi_assistant`, Hindi-English code-mixed `hi-Latn` -> `en-IN` with
+  `shubh_enhi_ads`, plus the other documented Bulbul v4 Flash personas; unknown or blank tags keep the
+  configured default. `POST .../assistant-text/{turnID}` accepts `language_code` and returns the language and
+  speaker used; the caller policy lists `speech_tts_languages`; `/healthz` adds `request_extraction` and
+  `request_extraction_model`.
+- Caller UI: `useCopy` maps dictionary names to BCP-47 tags, exposes `languageCode`, detects Devanagari/Tamil/
+  Malayalam and Latin-script Hinglish on submit, follows Saaras v4's detected `language_code` from the
+  recorder, and the caller header, recap labels, receipt, call button, call panel eyebrow/title/state/controls
+  and assistant call lines now use the approved corpus (`t(...)`), so choosing Hindi/Tamil/Malayalam translates
+  the page as well as the question bubbles. The call panel sends the caller's language tag with each assistant
+  turn and its reply uses the approved "Keep speaking..." copy. The recorder shows the detected language and
+  passes it as `language_hint` on the draft.
+
+**Checks**
+
+- `gofmt -l .` clean, `go vet ./...` clean, `go test ./... -count=1` all packages ok, including new
+  `TestAssignmentZoneAndDurableRetry` (M8: zone at commit is `MAIN-LOWER`, out-of-zone linen runners excluded
+  as `OUTSIDE_ZONE`, unchanged retry adds no audit event or notice, retry after presence assigns an in-zone
+  owner, water in ROOM-203 -> MAIN-LOWER housekeeper, water in ANNEX-1 -> ANNEX housekeeper),
+  `TestGateM9MultilingualExtractionAndVoice` (M9: Hindi/Tamil/Malayalam/Hinglish drafts, Malayalam answer
+  `രണ്ട്`, ticket language/transcript, invented-code and provider-outage fallbacks, per-language TTS
+  language/speaker), plus intake localized-quantity, extraction validation and provider persona/chat tests.
+- `npm run build` green; visual-check 13/13; interaction-check 9/9 (its runner step now clicks the enabled
+  queue-head Start task because a runner may hold several queued requests); new
+  `frontend/scripts/language-check.mjs` 10/10: Hindi selector translates the header and saves a Hindi request
+  with the localized receipt at 412px, Automatic detects Tamil from typed Tamil and saves with the Tamil
+  receipt at 390px, Automatic recognises Hinglish, no overflow and no page errors.
+- Live against the restarted service (real key, bounded calls): `.local/smoke/multilingual-http-smoke.mjs`
+  all pass — Hindi/Tamil/Hinglish typed water -> `HK_ROOM_SUPPLY_DELIVERY` `WATER_BOTTLE` 2 ready to commit
+  (`hi-IN`/`ta-IN`/`hi-Latn`), Malayalam asked the one quantity question and accepted `രണ്ട്`, Tamil and
+  Hindi towels -> `LINEN_DELIVERY` `TOWEL` 2, committed water ticket #1132 assigned to Demo Housekeeping A and
+  towel ticket #1133 to Demo Linen A, assistant turns voiced as `hi-IN`/`shubh_hi_customer`,
+  `ta-IN`/`aravind_ta_ads`, `ml-IN`/`sanchita_hi_assistant` and `hi-Latn` -> `en-IN`/`shubh_enhi_ads`.
+  Restarting with the workers assigned every previously waiting ticket (#1116-1126, #1128): ROOM-204 towels to
+  Demo Linen A/D, ANNEX-1 water #1128 to Demo Housekeeping E — the zone fix visible in the owners chosen.
+- `.local/smoke/probe-chat-tts.mjs` confirmed the chat request shape and all four language personas live.
+
+**Limits**
+
+- Hinglish has no UI dictionary (the approved corpus covers 24 choices, not Hinglish): the tag and detection
+  work, request facts and voice work, and the interface stays English for Hinglish unless a locale is chosen.
+- Languages outside the 11 Bulbul/TTS and 105b chat coverage fall back to the rules and default voice honestly.
+- Browser speech recognition (continuous Call) still depends on Chrome's own language packs; typed text and
+  Saaras v4 recordings auto-detect the four languages. Native-speaker review of wording stays PENDING.
