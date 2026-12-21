@@ -23,6 +23,7 @@ import {
   newPhotoKey,
   setCallerSession
 } from '../lib/api.js';
+import { Select } from '../components/ui/index.js';
 import Recorder from '../shell/Recorder.jsx';
 import CallPanel from '../shell/CallPanel.jsx';
 import PhotoDialog from '../components/PhotoDialog.jsx';
@@ -392,11 +393,16 @@ export default function CallerRequest() {
 
             <div className="caller-tools">
               <span className="caller-lang-wrap">
-                <select
-                  className="caller-lang"
+                <Select
+                  bare
+                  hideIcon
+                  align="end"
+                  className="caller-lang-select"
+                  triggerClassName="caller-lang"
                   aria-label="Language"
                   value={copy.locale}
                   onChange={(event) => copy.setLocale(event.target.value)}
+                  searchPlaceholder="Search language…"
                 >
                   <option value="auto">Automatic{copy.detected ? ` (${copy.detected})` : ''}</option>
                   <option value="en">English / EN</option>
@@ -405,7 +411,7 @@ export default function CallerRequest() {
                       {locale}
                     </option>
                   ))}
-                </select>
+                </Select>
                 <ChevronDown size={15} className="caller-lang-chevron" aria-hidden="true" />
               </span>
               <button

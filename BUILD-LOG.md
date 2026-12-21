@@ -1153,3 +1153,33 @@ them one by one with the right team and an available runner.
   existing task, owner or quantity, and it needs `SARVAM_API_KEY` plus `SARVAM_CHAT_MODEL`.
 - Hinglish still keeps the English interface copy (no Hinglish dictionary); romanized Tamil/Malayalam switch
   to the native approved copy and voice. Native-speaker review of the corpus remains PENDING.
+
+### Searchable shadcn select everywhere (2026-12-21)
+
+The owner asked for every dropdown in the product to become a shadcn-style searchable select component.
+
+- `components/ui/input.jsx`: the exported `Select` (aliased `SearchSelect`) is now a combobox built on the
+  shadcn pattern: trigger button (`role="combobox"`, same 38px shadcn control, chevron icon) opening a panel with
+  a search input (focused on open, clear button), filtered option list, selected check mark, empty state,
+  highlighted active option and keyboard support (Up/Down wrap over enabled options, Home/End, Enter selects the
+  highlighted or single match, Escape/Tab closes, trigger opens with Enter/Space/Arrows). The panel is
+  fixed-positioned from the trigger's rect (flips above when space below is short, aligns end where requested,
+  capped to `min(380px, 100vw - 1.5rem)`), so modals and scroll containers never clip it; outside mousedown,
+  outside scroll, Escape and resize handle it. `children <option>` are flattened (fragments and mapped lists
+  included) and `onChange` still receives `{ target: { value } }`, so every existing call site keeps working
+  unchanged and the native `<select>` element no longer exists in the product.
+- `CallerRequest.jsx`: the caller language dropdown is the same combobox (`bare`, `hideIcon`, `align="end"`,
+  trigger class `caller-lang`, search placeholder "Search language…"), keeping the compact 112px header control
+  and the existing chevron.
+- `Dashboard.jsx`: the reporting range keeps its calendar icon padding via `triggerClassName="pl-8"`.
+- `styles.css`: `.select-popover` (max-content width capped to viewport, foreground text, 120ms ease-out) and
+  `.caller-lang-select`.
+- Browser rigs updated for the combobox: `interaction-check.mjs` and `ux-compare.mjs` open the runner combobox,
+  search the runner name and pick the matching option; `language-check.mjs` opens `.caller-lang`, searches
+  "Hindi"/"Tamil" and reads the trigger label for the Automatic detection checks.
+- Checks: `npm run build` green; one-off select probe 17/17 (no native `select` on /manual, /operator/tickets,
+  /operator/dashboard, every /admin tab and the caller page; service search filters to one option; chosen option
+  updates trigger and `data-value`; empty state; Escape; Enter selects; location search; filter applies to the
+  list URL; dashboard range is a combobox; caller language popover fits 390px and selects Tamil; manual intake
+  popover fits 390px); visual-check 13/13; interaction-check 9/9; language-check 10/10. The test-created tickets
+  were closed again with `scripts/ai-route-and-close.mjs --skip-ai` (172 COMPLETED, 0 open).

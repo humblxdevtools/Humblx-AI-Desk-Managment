@@ -59,7 +59,10 @@ async function sendText(page, text) {
 {
   const { context, page, errors } = await openCaller(412, 915);
   const englishTitle = (await page.locator('h1.caller-title').innerText()).trim();
-  await page.locator('select.caller-lang').selectOption('Hindi');
+  // The caller language dropdown is the searchable shadcn combobox: open, search "Hindi", choose it.
+  await page.locator('.caller-lang').click();
+  await page.locator('.select-popover input').fill('Hindi');
+  await page.getByRole('option', { name: 'Hindi', exact: true }).click();
   await page.waitForFunction(() => document.querySelector('h1.caller-title')?.textContent !== 'Hospital desk', null, { timeout: 8000 });
   const hindiTitle = (await page.locator('h1.caller-title').innerText()).trim();
   add('Hindi selector translates the caller header', hindiTitle !== englishTitle && hindiTitle !== 'Hospital desk', `"${englishTitle}" -> "${hindiTitle}"`);
@@ -78,11 +81,9 @@ async function sendText(page, text) {
 // ---- Automatic: Tamil is detected from the script and switches the interface ----
 {
   const { context, page, errors } = await openCaller(390, 844);
-  const autoLabel = await page.locator('select.caller-lang').count().catch(() => 0);
-  void autoLabel;
   await sendText(page, 'எனக்கு இரண்டு தண்ணீர் பாட்டில் வேண்டும்');
   await page.locator('.receipt-card').waitFor({ timeout: 25000 });
-  const optionText = (await page.locator('select.caller-lang option[value="auto"]').innerText()).trim();
+  const optionText = (await page.locator('.caller-lang').innerText()).trim();
   const receiptTitle = (await page.locator('.receipt-title').innerText()).trim();
   add('Tamil is detected on Automatic', optionText.includes('Tamil'), `option="${optionText}"`);
   add('Tamil request saves with Tamil receipt', receiptTitle !== 'Request saved' && receiptTitle.length > 0, `title="${receiptTitle}"`);
@@ -97,7 +98,7 @@ async function sendText(page, text) {
   const { context, page, errors } = await openCaller(390, 844);
   await sendText(page, 'mujhe do paani ki bottle chahiye');
   await page.locator('.receipt-card').waitFor({ timeout: 25000 });
-  const optionText = (await page.locator('select.caller-lang option[value="auto"]').innerText()).trim();
+  const optionText = (await page.locator('.caller-lang').innerText()).trim();
   add('Hinglish is detected on Automatic', optionText.includes('Hinglish'), `option="${optionText}"`);
   add('no page errors (Hinglish)', errors.length === 0, errors.join('; ') || 'clean');
   await context.close();

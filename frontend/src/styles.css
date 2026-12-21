@@ -3271,3 +3271,31 @@
   background: #e7f4eb;
   color: #1d6b3d;
 }
+
+/* ---- searchable select (shadcn combobox) dropdown panel ---------------------------------------- */
+.select-popover {
+  width: max-content;
+  max-width: min(380px, calc(100vw - 1.5rem));
+  color: hsl(var(--foreground));
+  animation: select-popover-in 120ms ease-out;
+}
+
+.select-popover input[type='text']:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.caller-lang-select {
+  width: auto;
+}
+
+@keyframes select-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

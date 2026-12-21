@@ -125,7 +125,9 @@ const ownerRow = (demoInfo.data.runners || []).find((entry) => entry.name === ow
 
 await page.goto(`${baseURL}/demo`, { waitUntil: 'networkidle' });
 await page.getByRole('heading', { name: 'Choose your workspace.' }).waitFor();
-await page.locator('.runner-picker select').selectOption(String(ownerRow.staff_id));
+await page.locator('.runner-picker [role="combobox"]').click();
+await page.locator('.select-popover input').fill(ownerRow.name);
+await page.locator('.select-popover [role="option"]').filter({ hasText: `${ownerRow.name} (` }).first().click();
 await page.getByRole('button', { name: 'Enter Runner' }).click();
 await page.getByRole('heading', { name: 'My tasks', exact: true }).waitFor();
 await shot('38-runner-task-assigned');

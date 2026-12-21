@@ -134,7 +134,9 @@ const ownerRow = (demo.runners || []).find((entry) => entry.name === assignedOwn
 const runnerCtx = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
 const rp = await runnerCtx.newPage();
 await rp.goto(baseURL + '/demo', { waitUntil: 'networkidle' });
-await rp.locator('.runner-picker select').selectOption(String(ownerRow.staff_id));
+await rp.locator('.runner-picker [role="combobox"]').click();
+await rp.locator('.select-popover input').fill(ownerRow.name);
+await rp.locator('.select-popover [role="option"]').filter({ hasText: `${ownerRow.name} (` }).first().click();
 await rp.getByRole('button', { name: 'Enter Runner' }).click();
 await rp.waitForURL(/\/runner/);
 await rp.waitForTimeout(900);
