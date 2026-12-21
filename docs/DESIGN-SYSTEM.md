@@ -1,6 +1,6 @@
 # Hospital AI Desk design system
 
-The staff workspace uses warm near-white surfaces and restrained black primary actions. Caller chat uses a hospital-branded green palette and a familiar chat layout with original controls and wording. Use [measured theme tokens](DESIGN-TOKENS.md), [screen states](UI-SPEC.md) and the [page-by-page visual index](VISUAL-REFERENCE.md) together.
+The staff workspace uses warm near-white surfaces and restrained black primary actions. Caller chat uses a hospital-branded green palette and a familiar chat layout with original controls and wording. Use [measured theme tokens](DESIGN-TOKENS.md), [screen states](UI-SPEC.md) and the [design system guide with PDF](../documentation/README.md) together.
 
 ## Foundations
 

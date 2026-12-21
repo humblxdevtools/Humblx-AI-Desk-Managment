@@ -2,7 +2,7 @@
 
 This is the prior product requirements baseline for a fresh implementation. [Current decisions](DECISIONS.md) resolve historical behavior.
 
-Reconciled 17 December 2026 against delivered code and evidence through 15 December. [MASTER_PLAN](ACCEPTANCE-MATRIX.md) owns implementation, tests, owner UAT and next action. This file owns product scope, personas and R01-R17.
+Reconciled 17 December 2026 against delivered code and evidence through 15 December. The [test plan](TEST-PLAN.md) owns implementation checks, tests, owner UAT and next action. This file owns product scope, personas and R01-R17.
 
 ## Product outcome
 
@@ -71,7 +71,7 @@ PBX/analog integration, telephone routing, hotel rollout, custom assignment-mode
 
 ## Completion and trace
 
-The end result is the four workflows in [MASTER_PLAN](ACCEPTANCE-MATRIX.md), with validated data, correct dispatch, actual runner work and truthful tracking, plus scoped role/UI/policy/language evidence. The same master file maps every R-ID to remaining sessions, test cases, current evidence and owner UAT. Do not mark the whole product complete from one route's success.
+The end result is the four workflows in the [test plan](TEST-PLAN.md), with validated data, correct dispatch, actual runner work and truthful tracking, plus scoped role/UI/policy/language evidence. The same plan maps every R-ID to test cases, current evidence and owner UAT. Do not mark the whole product complete from one route's success.
 
 Admin, Supervisor and Operator may select/reassign a task owner manually from current eligible staff, with a reason and exact task version. Runner/caller cannot choose owners. Backend rechecks site, persisted route skill, zone, duty, freshness and current queue state, atomically stands down an old owner and records MANUAL provenance. This does not grant Operator roster/system administration. Ordinary explicit water spills belong to housekeeping; active source leaks can additionally need plumbing, and blood/unknown hazardous material retains review.
 
@@ -101,4 +101,4 @@ Caller may capture/select a photo, add a description and send it through the exi
 | Caller language | Automatic follows clear input/completed speech; a manual choice stays pinned. Presentation changes preserve original content, IDs, counts, draft and save state | Approved translations (caller-translations-2026-12-08.md) |
 | Message presentation | New reply bubbles remain separate from cumulative analysis context; empty answer composer between generic clarification turns | 15 December fix (clarification-chat-text-2026-12-15.md) |
 
-Synthetic runner completions and catalog/request repairs are durable demo changes with their own evidence, not verified physical delivery. Owner/native-speaker/physical-device/audio acceptance and hospital policy approval remain separate gates in MASTER_PLAN.
+Synthetic runner completions and catalog/request repairs are durable demo changes with their own evidence, not verified physical delivery. Owner/native-speaker/physical-device/audio acceptance and hospital policy approval remain separate gates in the [test plan](TEST-PLAN.md).

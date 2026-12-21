@@ -2,7 +2,7 @@
 
 Screen names identify the reference behavior. Rebuild components from the interaction descriptions and [design system](DESIGN-SYSTEM.md).
 
-Reconciled 17 December 2026 against current components and evidence through 15 December. [MASTER_PLAN](ACCEPTANCE-MATRIX.md) owns verification and pending owner UAT; [PRD](PRD.md) owns scope.
+Reconciled 17 December 2026 against current components and evidence through 15 December. The [test plan](TEST-PLAN.md) owns verification and pending owner UAT; [PRD](PRD.md) owns scope.
 
 ## Design system
 
@@ -33,7 +33,7 @@ Staff navigation has an expanded desktop sidebar, compact rail and mobile drawer
 | U17 | Assignment controls | Eligibility/exclusions, capacity/as-of, current assignment version, reason and policy | Assign/Reassign/Retry; supervisor stand-down; preserve queue if no eligible candidate |
 | U18 | Policy/language evaluation | Demo/approved policy distinction, capability per mode/locale, reviewed evidence | Scoped edit/save where approved; no global fake toggle or implied universal language support |
 
-U16-U18 have implemented scoped controls; policy content, locale/device quality and broader acceptance remain partial. Inspect existing components before extending them. The session details in [MASTER_PLAN](ACCEPTANCE-MATRIX.md) list the affected surfaces and controls; reuse all other surfaces.
+U16-U18 have implemented scoped controls; policy content, locale/device quality and broader acceptance remain partial. Inspect existing components before extending them. The [test plan](TEST-PLAN.md) lists the affected surfaces and controls; reuse all other surfaces.
 
 ## Shared modal inventory
 

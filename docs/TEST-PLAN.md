@@ -1,6 +1,6 @@
 # Verification and owner UAT
 
-Use the [51 case matrix](ACCEPTANCE-MATRIX.md) and [JSON scenarios](../fixtures/acceptance-cases.json) as acceptance input. Prior PASS results measure a dated prototype path. Each rebuild check starts NOT RUN. Store new evidence in a new build log with date, build, case, browser/device, input, expected/observed output, provider mode and artifact location.
+Use the [JSON scenarios](../fixtures/acceptance-cases.json) as acceptance input. Each rebuild check starts NOT RUN. Store new evidence in a new build log with date, build, case, browser/device, input, expected/observed output, provider mode and artifact location.
 
 | Suite | Reproduce and assert |
 |---|---|

@@ -1218,3 +1218,21 @@ panel said "14 unread" while the Unread tab was empty.
   demo mode. The hosted environment has no `SARVAM_API_KEY` set, so `/healthz` honestly reports speech and
   request extraction as unavailable there and the catalog rules are used; adding the Sarvam variables in the
   Vercel project settings enables the same listener as local.
+
+## Documentation pass - clean submission docs, design system PDF and GitHub tidy
+
+- GitHub tree tidied for submission: local-only reference material removed from git tracking (kept on disk,
+  git-ignored): the `diagrams/` folder (drawio, PDF, SVGs), `docs/VISUAL-REFERENCE.md`, `docs/ACCEPTANCE-MATRIX.md`,
+  `docs/CHANGE-HISTORY.md`, `docs/CHECKPOINTS.md`, `docs/DECISION-HISTORY.md`, `docs/PROVENANCE.md` and
+  `docs/SESSION-REFERENCE.md`. All working specifications in `docs/` remain in place with only broken link
+  targets re-pointed to kept documents.
+- New clean documentation set in `documentation/`: `README.md` (index), `PRD.md` (product requirements),
+  `TRD.md` (technical design, architecture Mermaid diagram, API groups, dispatch/extraction/speech design,
+  deployment and testing), `DATA-MODEL.md` (domain ERDs, 47-table catalogue, constraints, indexes, enums,
+  migration history), `DESIGN-SYSTEM.md` (tokens, typography, components, layouts, accessibility) and
+  `Hospital-AI-Desk-Design-System.pdf` (7-page A4 print companion built with Playwright Chromium from
+  `frontend/scripts/build-design-system-pdf.mjs`).
+- Root `README.md` rewritten as the project front page: overview, documentation map, architecture snapshot,
+  local run, configuration, tests, deployment, repository layout and limitations.
+- Product was rebuilt from zero inside Fireworks AI Nexus using this PRD and documentation set; this commit
+  records the documentation refresh only - no application behaviour changed.

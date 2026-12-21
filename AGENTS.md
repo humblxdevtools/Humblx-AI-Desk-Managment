@@ -8,7 +8,7 @@ Implement a new Hospital AI Desk in this workspace from the written product cont
 
 1. Start with [PRD](docs/PRD.md), [current decisions](docs/DECISIONS.md) and [Rebuild plan](docs/REBUILD-PLAN.md).
 2. Before a vertical slice, open the relevant [workflows](docs/WORKFLOWS.md), [TRD](docs/TRD.md), [API](docs/API.md), [database design](docs/DATABASE.md), [schema](docs/SCHEMA.md), [user stories](docs/USER-STORIES.md) and [test plan](docs/TEST-PLAN.md).
-3. For visual work, use the [design system](docs/DESIGN-SYSTEM.md), [tokens](docs/DESIGN-TOKENS.md) and [screen spec](docs/UI-SPEC.md). Load only the needed screenshots through the [visual index](docs/VISUAL-REFERENCE.md). Use the later dated supplement for changed screens.
+3. For visual work, use the [design system](docs/DESIGN-SYSTEM.md), [tokens](docs/DESIGN-TOKENS.md), [screen spec](docs/UI-SPEC.md) and the [design system guide](documentation/DESIGN-SYSTEM.md) with its PDF.
 4. Historical records and dated screenshots explain design and tradeoffs. Current decisions and current narrative contracts win when historical evidence describes older behavior. Build priorities and any clean-room substitutions are labeled in the rebuild plan. Keep owner UAT and actual rebuild test results distinct.
 
 ## Non-negotiable behavior

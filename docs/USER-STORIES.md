@@ -1,6 +1,6 @@
 # User stories and page journeys
 
-Each story states how to observe the outcome in a fresh synthetic build. The [acceptance matrix](ACCEPTANCE-MATRIX.md) retains the prior evidence boundary.
+Each story states how to observe the outcome in a fresh synthetic build. The [test plan](TEST-PLAN.md) and fixtures retain the acceptance boundary.
 
 | ID | Persona and intent | Acceptance |
 |---|---|---|

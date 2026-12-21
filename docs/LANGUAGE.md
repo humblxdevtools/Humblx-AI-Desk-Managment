@@ -28,10 +28,10 @@ Results and generated fixture audio go to ignored `backend/tmp/language-intake-r
 
 Offline shared-answer regressions:
 
-Current measured outcomes and remaining physical/native-review gates belong in [MASTER_PLAN](ACCEPTANCE-MATRIX.md) and its dated evidence, not in the fixture expectations.
+Current measured outcomes and remaining physical/native-review gates belong in the [test plan](TEST-PLAN.md) and its dated evidence, not in the fixture expectations.
 
 ## Recorded baseline and remaining work
 
 The 7 December matrix (language-intake-2026-12-07.md) reports typed facts26/26, native quantity/replay26/26, Chrome input52/52 and available synthetic audio for11 target languages plus Hinglish in Auto/explicit modes. Twelve other target audio fixtures remain PENDING_AUDIO; Spanish/Arabic STT is unsupported in that recorded configuration. Bodo/Dogri/Maithili/Nepali typed Auto language IDs were wrong and English unspecified despite correct request facts. Do not convert fact passes into language-ID passes.
 
-The 8 December approved translation checks (caller-translations-2026-12-08.md) report 11,832 approved source/locale pairs, placeholder/numeric checks,52 language/input/layout checks and12 mocked Tamil/Malayalam text/Record/Call flows. They establish structural/presentation behavior, not speech quality or native wording. Automatic/manual switching preserves input and canonical IDs/counts/revisions; no runtime translation API is involved. Native-speaker, physical microphone/continuous Call, human audibility and owner UAT remain pending in MASTER_PLAN.
+The 8 December approved translation checks (caller-translations-2026-12-08.md) report 11,832 approved source/locale pairs, placeholder/numeric checks,52 language/input/layout checks and12 mocked Tamil/Malayalam text/Record/Call flows. They establish structural/presentation behavior, not speech quality or native wording. Automatic/manual switching preserves input and canonical IDs/counts/revisions; no runtime translation API is involved. Native-speaker, physical microphone/continuous Call, human audibility and owner UAT remain pending in the [test plan](TEST-PLAN.md).

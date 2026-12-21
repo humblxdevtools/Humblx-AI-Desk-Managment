@@ -20,3 +20,12 @@ playwright-report/
 test-results/
 /data-local/
 /media-local/
+# Local-only build evidence and visual reference material; kept on this machine, not published.
+/diagrams/
+/docs/VISUAL-REFERENCE.md
+/docs/ACCEPTANCE-MATRIX.md
+/docs/CHANGE-HISTORY.md
+/docs/CHECKPOINTS.md
+/docs/DECISION-HISTORY.md
+/docs/PROVENANCE.md
+/docs/SESSION-REFERENCE.md

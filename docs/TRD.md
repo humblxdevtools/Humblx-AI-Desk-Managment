@@ -22,7 +22,7 @@ Service routing authority: live catalog metadata, automatic reservation and manu
 
 5 Dec quantity contract: existing task items were correctly persisted after clarification; summaries may retain original wording. Render item quantities from structured items. Commit/recovered receipts and runner feed now expose additive items arrays of name/quantity/unit. Caller/staff tracking already included them. No migration or historical summary rewrite; shared source evidence and revision/confirmation guards stay intact. Evidence (quantity-presentation-2026-12-05.md).
 
-Reconciled 17 December 2026 against source and implementation evidence through 15 December. Behavioral authority: [MASTER_PLAN](ACCEPTANCE-MATRIX.md). This is the current architectural contract, not an additional product plan or a fresh provider recommendation.
+Reconciled 17 December 2026 against source and implementation evidence through 15 December. Behavioral authority: [TEST-PLAN](TEST-PLAN.md) and the [PRD](PRD.md). This is the current architectural contract, not an additional product plan or a fresh provider recommendation.
 
 ## Boundaries and implementation map
 
@@ -223,4 +223,4 @@ DraftIntakeWorkspace.analyze separates source (cumulative validated-analysis inp
 
 ## Schema and runtime checkpoint
 
-Canonical startup chains additive migrations through 024: caller inactivity 021, work queue 022, private photos 023 and request numbers 024, following the existing media/policy/retry/urgency chain. Older log wording mentioning 012-020 is not the full migration inventory. /healthz and the canonical status tool validate build/readiness; they do not validate outbound providers. The last verified app build is recorded in MASTER_PLAN, never inferred from a dated PID. No application restart or provider/database write is part of the 17 December documentation reconciliation.
+Canonical startup chains additive migrations through 024: caller inactivity 021, work queue 022, private photos 023 and request numbers 024, following the existing media/policy/retry/urgency chain. Older log wording mentioning 012-020 is not the full migration inventory. /healthz and the canonical status tool validate build/readiness; they do not validate outbound providers. The last verified app build is recorded in the [test plan](TEST-PLAN.md) and build log, never inferred from a dated PID. No application restart or provider/database write is part of the 17 December documentation reconciliation.

@@ -1,6 +1,6 @@
 # Current product decisions
 
-Target baseline reconciled 17 December 2026. [Decision history](DECISION-HISTORY.md) and [dated checkpoints](CHECKPOINTS.md) preserve design provenance. Where earlier records differ, follow this page, the [PRD](PRD.md), and the focused behavioral spec.
+Target baseline reconciled 17 December 2026. Where earlier records differ, follow this page, the [PRD](PRD.md), and the focused behavioral spec.
 
 | Area | Current decision |
 |---|---|
