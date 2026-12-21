@@ -1268,3 +1268,26 @@ panel said "14 unread" while the Unread tab was empty.
   colour and size classes live in separate groups.
 - Checked in headless Chromium: **Issue Room 203 QR** (12 px text, white on `#087f68`), modal
   **Open Patient / Bystander** and admin **Open QR Link** all render `rgb(255, 255, 255)` on green (5/5).
+
+## Local UI/UX theme pass (NOT pushed to GitHub) - shadcn/ui + Vercel-style geometry + ElevenLabs palette
+
+- Installed the shadcn/ui library for the Vite React app: `components.json` (new-york, JSX, neutral base),
+  `@` -> `src` alias in `vite.config.js`/`jsconfig.json`, `src/lib/utils.js` with the shadcn `cn` helper,
+  canonical components added with `npx shadcn@latest add` (button, badge, card, input, label, textarea,
+  dialog, tabs, tooltip, separator, skeleton) alongside the existing searchable Select combobox. Radix
+  primitives installed: react-tabs, react-tooltip, react-separator, react-dropdown-menu, react-popover,
+  react-checkbox, react-switch (already had dialog, label, slot).
+- Typography: Geist Variable and Geist Mono Variable bundled through `@fontsource-variable/geist` and
+  `@fontsource-variable/geist-mono`; tighter Vercel-like scale (28px/1.15 -0.03em h1, 18px h2, 14px body,
+  12px captions); mono labels for eyebrows, Kanban headers, bubble tags and timestamps.
+- Colours: ElevenLabs palette - background `#fdfcfc`, black ink, warm stone surfaces `#f5f3f1` / `#ebe8e4`,
+  borders `#e7e4e0`, inputs `#d7d2cc`, muted text `#777169` / `#a59f97`, headings `#1c1917`, blue accent
+  `#2b7fff` for focus ring, charts and badges. Semantic status badge colours kept. Caller chat palette
+  moved to the same neutrals (white chrome, warm dot-grid canvas, black caller bubble, warm receipt card),
+  keeping the green caller accent for the send/mic/call/QR actions the product highlights in green.
+- Geometry/spacing: radius 10px base (lg 10 / md 6 / sm 4), 232px/56px sidebar, 60px header, compact 36px
+  controls, hairline borders, restrained ring-shadows (`xs`/`sm`/`md`/`popover`), denser cards (p-4/p-5),
+  blurred modal overlay, tighter dashboard/detail/admin grids.
+- Verified locally: build OK (Geist woff2 assets emitted), `visual-check.mjs` 13/13, `interaction-check.mjs`
+  9/9, plus headless screenshots of demo entry, login, admin, requests cards, Kanban, detail, dashboard,
+  runner and caller desktop/mobile. This theme pass is intentionally NOT pushed to GitHub or Vercel.

@@ -1,5 +1,12 @@
 # Hospital AI Desk — Design System Guide
 
+> **Local theme override (not pushed):** a local, unpushed UI pass now uses the shadcn/ui library with
+> Geist Variable / Geist Mono typography, Vercel/Geist-like geometry (10px card radius, 6px controls,
+> hairline borders, ring shadows, 232px sidebar, 60px header) and the ElevenLabs colour palette
+> (`#fdfcfc` background, black ink, warm stone neutrals `#f5f3f1`/`#ebe8e4`/`#e7e4e0`/`#d7d2cc`/`#777169`,
+> headings `#1c1917`, blue focus accent `#2b7fff`). The tokens below describe the committed design unless
+> this local pass is promoted. See `BUILD-LOG.md` for the exact token values of the local pass.
+
 | | |
 |---|---|
 | **Product** | Hospital AI Desk |

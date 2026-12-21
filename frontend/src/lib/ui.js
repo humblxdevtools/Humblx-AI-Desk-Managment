@@ -1,44 +1,30 @@
 import { cva } from 'class-variance-authority';
-import { clsx } from 'clsx';
-import { extendTailwindMerge } from 'tailwind-merge';
+import { cn } from './utils.js';
 
-// tailwind-merge does not know the custom fontSize names from tailwind.config.js, so it treats
-// `text-caption` (and friends) as a text colour and drops `text-white` from buttons. Registering
-// the scale keeps `text-<colour>` and `text-<size>` in separate class groups.
-const twMerge = extendTailwindMerge({
-  extend: {
-    classGroups: {
-      'font-size': [{ text: ['body', 'h1', 'h2', 'h3', 'caption', 'table'] }]
-    }
-  }
-});
+// cn lives in lib/utils.js (shadcn/ui convention) and is re-exported here for existing imports.
+export { cn };
 
-// cn is the shadcn helper: merge conditional classes with Tailwind-aware conflict resolution.
-export function cn(...inputs) {
-  return twMerge(clsx(inputs));
-}
-
-// Button variants follow the New York neutral set the design system names, with the measured heights.
+// shadcn/ui New York button variants with Vercel/Geist proportions and the ElevenLabs palette.
 export const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-body font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
+  'inline-flex select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-md text-body font-medium transition-[color,background-color,border-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0',
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground hover:bg-[#353530]',
-        secondary: 'border border-border bg-card text-foreground hover:bg-accent',
-        outline: 'border border-border bg-transparent hover:bg-accent',
-        ghost: 'hover:bg-accent hover:text-accent-foreground',
-        destructive: 'bg-destructive text-destructive-foreground hover:bg-[#9e3030]',
+        default: 'bg-primary text-primary-foreground shadow-xs hover:bg-primary/90',
+        secondary: 'border border-border bg-card text-foreground shadow-xs hover:bg-accent hover:text-accent-foreground',
+        outline: 'border border-border bg-transparent hover:bg-accent hover:text-accent-foreground',
+        ghost: 'text-foreground hover:bg-accent hover:text-accent-foreground',
+        destructive: 'bg-destructive text-destructive-foreground shadow-xs hover:bg-destructive/90',
         // The reference workspace uses the dark desk green for the request card action.
-        success: 'bg-[#1f4d3f] text-white hover:bg-[#17392e]',
-        // Caller actions use the measured green rather than the staff black.
-        caller: 'bg-caller-accent text-white hover:bg-caller-accentHover'
+        success: 'bg-[#1f4d3f] text-white shadow-xs hover:bg-[#17392e]',
+        // Caller actions keep the green highlight the product uses to open patient/bystander surfaces.
+        caller: 'bg-caller-accent text-white shadow-xs hover:bg-caller-accentHover'
       },
       size: {
-        default: 'h-9 px-4', // ~36px, the measured staff button height
+        default: 'h-9 px-3.5 py-2',
         sm: 'h-8 px-3 text-caption',
-        lg: 'h-11 px-5', // caller touch target, close to the measured 44-46px
-        icon: 'h-9 w-9'
+        lg: 'h-10 px-5',
+        icon: 'h-9 w-9 p-0'
       }
     },
     defaultVariants: { variant: 'default', size: 'default' }
@@ -46,14 +32,14 @@ export const buttonVariants = cva(
 );
 
 export const badgeVariants = cva(
-  'inline-flex items-center rounded-full border px-2.5 py-0.5 text-caption font-semibold transition-colors',
+  'inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-medium leading-[16px] tracking-[0.01em] transition-colors',
   {
     variants: {
       variant: {
         default: 'border-transparent bg-primary text-primary-foreground',
         secondary: 'border-border bg-secondary text-secondary-foreground',
         outline: 'text-foreground',
-        synthetic: 'border-[#1d4ed8] text-[#1d4ed8]',
+        synthetic: 'border-[#bfdbfe] bg-[#eff6ff] text-[#1d4ed8]',
         routine: 'border-[#e5e9ec] bg-[#f2f4f5] text-[#6b7479]',
         pending: 'border-[#f1d99c] bg-[#fff4d9] text-[#805811]',
         active: 'border-[#cadafb] bg-[#eaf1ff] text-[#234f9b]',
@@ -68,7 +54,7 @@ export const badgeVariants = cva(
 
 export const cardVariants = cva('rounded-lg border border-border bg-card text-card-foreground shadow-sm');
 
-export const surfaceVariants = cva('rounded-lg border border-border bg-card p-6 shadow-sm');
+export const surfaceVariants = cva('rounded-lg border border-border bg-card p-5 shadow-sm');
 
 // statusBadgeVariant maps a product status to the measured semantic family, so colour always has a name.
 export function statusBadgeVariant(status) {

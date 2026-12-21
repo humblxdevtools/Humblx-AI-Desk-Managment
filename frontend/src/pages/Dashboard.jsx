@@ -101,7 +101,7 @@ export default function Dashboard() {
     : [];
 
   const priorityRows = [
-    { label: 'Routine', key: 'ROUTINE', colour: '#2563eb' },
+    { label: 'Routine', key: 'ROUTINE', colour: '#2b7fff' },
     { label: 'Urgent', key: 'URGENT', colour: '#d97706' },
     { label: 'Possible hazard', key: 'POSSIBLE_HAZARD', colour: '#dc2626' }
   ]
@@ -109,12 +109,12 @@ export default function Dashboard() {
     .filter((entry) => entry.value > 0);
 
   const statusRows = [
-    { label: 'Unassigned', key: 'UNASSIGNED', colour: '#2563eb' },
+    { label: 'Unassigned', key: 'UNASSIGNED', colour: '#2b7fff' },
     { label: 'Review', key: 'PENDING_APPROVAL', colour: '#d97706' },
-    { label: 'Assigned', key: 'ASSIGNED', colour: '#2563eb' },
+    { label: 'Assigned', key: 'ASSIGNED', colour: '#2b7fff' },
     { label: 'In progress', key: 'IN_PROGRESS', colour: '#0891b2' },
     { label: 'On hold', key: 'ON_HOLD', colour: '#7c3aed' },
-    { label: 'Completed', key: 'COMPLETED', colour: '#2563eb' }
+    { label: 'Completed', key: 'COMPLETED', colour: '#2b7fff' }
   ]
     .map((entry) => ({ ...entry, value: counts?.by_status?.[entry.key] || 0 }))
     .filter((entry) => entry.value > 0);
@@ -328,11 +328,11 @@ function MetricCard({ metric }) {
 function Donut({ rows, total }) {
   const first = rows[0];
   const share = first && total ? Math.round((first.value / total) * 100) : 0;
-  const colour = first?.colour || '#2563eb';
+  const colour = first?.colour || '#2b7fff';
   return (
     <div
       className="donut"
-      style={{ background: `conic-gradient(${colour} 0 ${share}%, #e5e7eb ${share}% 100%)` }}
+      style={{ background: `conic-gradient(${colour} 0 ${share}%, #e7e4e0 ${share}% 100%)` }}
       role="img"
       aria-label={first ? `${first.label}: ${first.value} of ${total}` : 'No data'}
     >

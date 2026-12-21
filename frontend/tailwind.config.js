@@ -43,38 +43,38 @@ export default {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))'
         },
-        // Caller chat palette measured from the reference caller surface.
+        // ElevenLabs palette: off-white surfaces (#fdfcfc), black ink, warm stone neutrals, blue accent.
         caller: {
-          canvas: '#efeae2',
-          chrome: '#f0f2f5',
-          strip: '#e8f3ed',
-          surface: '#e3e9e5',
-          band: '#168c72',
-          topbar: '#edede7',
-          border: '#dfe6e2',
-          heading: '#17332c',
-          secondary: '#5d716b',
-          avatar: '#d3eee3',
+          canvas: '#fdfcfc',
+          chrome: '#ffffff',
+          strip: '#f5f3f1',
+          surface: '#ebe8e4',
+          band: '#1c1917',
+          topbar: '#fdfcfc',
+          border: '#e7e4e0',
+          heading: '#1c1917',
+          secondary: '#777169',
+          avatar: '#ebe8e4',
           accent: '#087f68',
           accentHover: '#066b58',
-          callerBubble: '#d9fdd3',
+          callerBubble: '#1c1917',
           assistantBubble: '#ffffff',
-          text: '#22332d',
-          timestamp: '#7d8c86',
-          focus: '#64ad93',
-          dot: '#d6d0c6'
+          text: '#1c1917',
+          timestamp: '#777169',
+          focus: '#2b7fff',
+          dot: '#e7e4e0'
         },
         call: {
-          from: '#173f37',
-          to: '#0d2a26',
-          text: '#f4fff9',
-          muted: '#9fc4b8',
-          wave: '#3ddc97',
-          ring: '#2f5b51',
-          'ring-fill': '#1c443c',
-          panel: '#1b423a',
-          end: '#ef5350',
-          endHover: '#d94543'
+          from: '#1c1917',
+          to: '#0c0a09',
+          text: '#fafaf9',
+          muted: '#a8a29e',
+          wave: '#2b7fff',
+          ring: '#292524',
+          'ring-fill': '#1c1917',
+          panel: '#292524',
+          end: '#ef4444',
+          endHover: '#dc2626'
         }
       },
       borderRadius: {
@@ -83,21 +83,23 @@ export default {
         sm: 'calc(var(--radius) - 6px)'
       },
       fontFamily: {
-        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'Segoe UI', 'sans-serif'],
-        mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Consolas', 'monospace']
+        sans: ['"Geist Variable"', 'Geist', 'Inter', 'ui-sans-serif', 'system-ui', 'Segoe UI', 'sans-serif'],
+        mono: ['"Geist Mono Variable"', 'ui-monospace', 'SFMono-Regular', 'Consolas', 'monospace']
       },
       fontSize: {
-        // Staff typography scale from the design system.
-        body: ['14px', { lineHeight: '1.55' }],
-        h1: ['30px', { lineHeight: '1.2', letterSpacing: '-1.1px' }],
-        h2: ['19px', { lineHeight: '1.3' }],
-        h3: ['15px', { lineHeight: '1.4' }],
-        caption: ['12px', { lineHeight: '1.45' }],
+        // Vercel/Geist-like compact scale: tight tracking, crisp 14px body, 12px captions.
+        body: ['14px', { lineHeight: '1.5', letterSpacing: '-0.006em' }],
+        h1: ['28px', { lineHeight: '1.15', letterSpacing: '-0.03em' }],
+        h2: ['18px', { lineHeight: '1.25', letterSpacing: '-0.018em' }],
+        h3: ['14px', { lineHeight: '1.4', letterSpacing: '-0.01em' }],
+        caption: ['12px', { lineHeight: '1.4', letterSpacing: '-0.002em' }],
         table: ['13px', { lineHeight: '1.45' }]
       },
       boxShadow: {
-        sm: '0 2px 8px #1717130a, 0 1px 2px #17171308',
-        md: '0 6px 20px #17171312, 0 2px 5px #17171308'
+        xs: '0 1px 2px 0 rgba(28, 25, 23, 0.05)',
+        sm: '0 0 0 1px rgba(28, 25, 23, 0.04), 0 1px 2px rgba(28, 25, 23, 0.04)',
+        md: '0 0 0 1px rgba(28, 25, 23, 0.05), 0 6px 16px rgba(28, 25, 23, 0.08), 0 2px 4px rgba(28, 25, 23, 0.04)',
+        popover: '0 0 0 1px rgba(28, 25, 23, 0.06), 0 12px 32px rgba(28, 25, 23, 0.12)'
       },
       maxWidth: {
         workspace: '1600px',

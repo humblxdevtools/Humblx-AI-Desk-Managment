@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { Check, ChevronsUpDown, Search, X } from 'lucide-react';
-import { cn } from '../../lib/ui.js';
+import { cn } from '../../lib/utils.js';
 
 // shadcn-style Input, Textarea, Label and Select on the measured control heights and radii.
 const Input = React.forwardRef(function Input({ className, type = 'text', ...props }, ref) {
@@ -9,9 +9,10 @@ const Input = React.forwardRef(function Input({ className, type = 'text', ...pro
       type={type}
       ref={ref}
       className={cn(
-        'flex h-9 w-full rounded-md border border-input bg-card px-3 py-1 text-body shadow-sm transition-colors',
-        'placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-        'disabled:cursor-not-allowed disabled:opacity-50',
+        'flex h-9 w-full rounded-md border border-input bg-card px-3 py-1.5 text-body shadow-xs transition-[border-color,box-shadow]',
+        'placeholder:text-muted-foreground file:border-0 file:bg-transparent file:text-body file:font-medium',
+        'focus-visible:outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring',
+        'disabled:cursor-not-allowed disabled:opacity-50 aria-[invalid=true]:border-destructive',
         className
       )}
       {...props}
@@ -25,9 +26,9 @@ const Textarea = React.forwardRef(function Textarea({ className, rows = 2, ...pr
       rows={rows}
       ref={ref}
       className={cn(
-        'flex w-full rounded-lg border border-input bg-card px-3 py-2 text-body shadow-sm transition-colors',
-        'min-h-[46px] max-h-[140px] resize-y placeholder:text-muted-foreground',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'flex w-full rounded-md border border-input bg-card px-3 py-2 text-body shadow-xs transition-[border-color,box-shadow]',
+        'min-h-[64px] max-h-[160px] resize-y placeholder:text-muted-foreground',
+        'focus-visible:outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring',
         'disabled:cursor-not-allowed disabled:opacity-50',
         className
       )}
@@ -290,7 +291,7 @@ const Select = React.forwardRef(function Select(
           'text-left focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50',
           bare
             ? 'flex items-center'
-            : 'flex h-[38px] w-full items-center justify-between gap-2 rounded-md border border-input bg-card px-3 py-1 text-body shadow-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring',
+            : 'flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-card px-3 py-1 text-body shadow-xs transition-[border-color,box-shadow] focus-visible:border-ring focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
           triggerClassName
         )}
       >
@@ -302,7 +303,7 @@ const Select = React.forwardRef(function Select(
 
       {open && panel ? (
         <div
-          className="select-popover z-50 rounded-md border border-border bg-card shadow-lg"
+          className="select-popover z-50 rounded-md border border-border bg-popover shadow-popover"
           style={{ position: 'fixed', ...panel }}
           onClick={(event) => event.stopPropagation()}
         >
@@ -355,7 +356,7 @@ const Select = React.forwardRef(function Select(
                       data-index={index}
                       disabled={option.disabled}
                       className={cn(
-                        'flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-body transition-colors',
+                        'flex w-full items-center justify-between gap-2 rounded-[4px] px-2 py-1.5 text-left text-body transition-colors',
                         isActive ? 'bg-accent text-accent-foreground' : 'hover:bg-accent hover:text-accent-foreground',
                         option.disabled ? 'pointer-events-none opacity-50' : ''
                       )}

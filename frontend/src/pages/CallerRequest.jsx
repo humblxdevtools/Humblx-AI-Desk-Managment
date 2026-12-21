@@ -573,7 +573,7 @@ export default function CallerRequest() {
                     </li>
                   </ul>
                   {(receipt.tickets || []).length > 1 ? (
-                    <p className="m-0 text-[12px] text-[#4d6a60]">
+                    <p className="m-0 text-[12px] text-caller-secondary">
                       {receipt.tickets.length - 1} more service request(s) were created for the same visit.
                     </p>
                   ) : null}

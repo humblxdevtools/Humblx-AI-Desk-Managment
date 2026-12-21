@@ -1,7 +1,8 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-/* Token layer: the measured values from docs/DESIGN-TOKENS.md, in the shadcn HSL-variable convention. */
+/* Token layer: ElevenLabs colours in the shadcn HSL-variable convention, with Vercel/Geist geometry
+ * (compact radii, hairline borders, blue focus ring and restrained ring-shadows). */
 @layer base {
   :root {
     --background: 0 20% 99%;
@@ -12,25 +13,25 @@
     --popover-foreground: 0 0% 0%;
     --primary: 0 0% 0%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 40 12% 95%;
-    --secondary-foreground: 30 5% 18%;
-    --muted: 40 12% 95%;
-    --muted-foreground: 30 4% 43%;
-    --accent: 35 14% 93%;
-    --accent-foreground: 30 5% 10%;
-    --destructive: 0 65% 45%;
+    --secondary: 30 17% 95%;
+    --secondary-foreground: 24 10% 10%;
+    --muted: 30 17% 95%;
+    --muted-foreground: 36 8% 44%;
+    --accent: 34 15% 91%;
+    --accent-foreground: 24 10% 10%;
+    --destructive: 4 70% 41%;
     --destructive-foreground: 0 0% 100%;
-    --border: 35 10% 88%;
-    --input: 35 10% 85%;
-    --ring: 30 5% 25%;
-    --radius: 0.75rem;
+    --border: 34 10% 89%;
+    --input: 33 12% 82%;
+    --ring: 217 100% 58%;
+    --radius: 0.625rem;
 
-    /* Surfaces and text that the measured token table names directly. */
-    --bg-sidebar: #f6f5f2;
-    --border-strong: #c8c5bf;
-    --text-primary: #1b1b18;
-    --text-caption: #696861;
-    --text-muted: #85847d;
+    /* ElevenLabs surfaces and text tokens. */
+    --bg-sidebar: #faf9f8;
+    --border-strong: #c9c2ba;
+    --text-primary: #1c1917;
+    --text-caption: #777169;
+    --text-muted: #a59f97;
   }
 
   * {
@@ -39,6 +40,8 @@
 
   body {
     @apply bg-background text-foreground font-sans text-body antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+    text-rendering: optimizeLegibility;
   }
 
   h1 {
@@ -53,7 +56,7 @@
     @apply text-h3 font-semibold;
   }
 
-  /* Focus ring stays visible and keyboard-first, matching the measured ring token. */
+  /* Vercel-style blue focus ring, keyboard-first. */
   :focus-visible {
     @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
   }
@@ -84,7 +87,7 @@
 
 .caller-bubble-caller {
   background-color: theme('colors.caller.callerBubble');
-  color: theme('colors.caller.text');
+  color: #fafaf9;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -128,7 +131,7 @@
 
   /* ---- staff surfaces -------------------------------------------------------------------- */
   .card {
-    @apply flex flex-col gap-3 rounded-lg border border-border bg-card p-6 text-card-foreground shadow-sm;
+    @apply flex flex-col gap-3 rounded-lg border border-border bg-card p-5 text-card-foreground shadow-sm;
   }
 
   .card-error {
@@ -136,7 +139,7 @@
   }
 
   .notice {
-    @apply rounded-lg border border-border bg-secondary px-4 py-3 text-body text-muted-foreground;
+    @apply rounded-md border border-border bg-secondary px-3.5 py-2.5 text-body text-muted-foreground;
   }
 
   .muted {
@@ -144,7 +147,7 @@
   }
 
   .eyebrow {
-    @apply m-0 text-caption font-medium uppercase tracking-[0.08em] text-muted-foreground;
+    @apply m-0 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground;
   }
 
   .mono {
@@ -166,15 +169,15 @@
   }
 
   .facts dt {
-    @apply text-caption uppercase tracking-[0.06em] text-muted-foreground;
+    @apply font-mono text-[11px] uppercase tracking-[0.06em] text-muted-foreground;
   }
 
   .facts dd {
-    @apply m-0 mt-0.5 font-semibold;
+    @apply m-0 mt-1 font-semibold;
   }
 
   .field {
-    @apply flex flex-col gap-1 text-caption text-muted-foreground;
+    @apply flex flex-col gap-1.5 text-caption text-muted-foreground;
   }
 
   .field-grow {
@@ -192,7 +195,7 @@
   }
 
   .task-card {
-    @apply flex flex-col gap-1.5 rounded-md border border-border bg-secondary p-4;
+    @apply flex flex-col gap-1.5 rounded-md border border-border bg-secondary p-3.5;
   }
 
   .detail-head {
@@ -201,21 +204,21 @@
 
   /* ---- buttons --------------------------------------------------------------------------- */
   .button {
-    @apply inline-flex h-9 items-center justify-center gap-2 rounded-md border border-primary bg-primary px-4 text-body font-medium text-primary-foreground transition-colors;
-    @apply hover:bg-[#353530] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2;
+    @apply inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-primary bg-primary px-3.5 text-body font-medium text-primary-foreground shadow-xs transition-colors;
+    @apply hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2;
     @apply disabled:pointer-events-none disabled:opacity-50;
   }
 
   .button-secondary {
-    @apply border-border bg-card text-foreground hover:bg-accent;
+    @apply border-border bg-card text-foreground shadow-xs hover:bg-accent;
   }
 
   .button-danger {
-    @apply border-call-end bg-call-end text-white hover:bg-[#d24646];
+    @apply border-destructive bg-destructive text-destructive-foreground shadow-xs hover:bg-destructive/90;
   }
 
   .chip {
-    @apply cursor-pointer rounded-full border border-border bg-card px-3 py-1 text-caption text-muted-foreground transition-colors hover:bg-accent;
+    @apply cursor-pointer rounded-full border border-border bg-card px-2.5 py-1 text-caption font-medium text-muted-foreground shadow-xs transition-colors hover:bg-accent hover:text-foreground;
   }
 
   .chip-active {
@@ -223,11 +226,11 @@
   }
 
   .segmented {
-    @apply inline-flex overflow-hidden rounded-md border border-border;
+    @apply inline-flex overflow-hidden rounded-md border border-border bg-secondary p-0.5;
   }
 
   .segment {
-    @apply cursor-pointer border-0 bg-card px-3 py-1.5 text-caption text-muted-foreground;
+    @apply cursor-pointer rounded-[4px] border-0 bg-transparent px-2.5 py-1 text-caption font-medium text-muted-foreground;
   }
 
   .segment-active {
@@ -236,7 +239,7 @@
 
   /* ---- badges ---------------------------------------------------------------------------- */
   .badge {
-    @apply inline-flex items-center rounded-full border px-2.5 py-0.5 text-caption font-semibold;
+    @apply inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium leading-[16px];
   }
 
   .badge-synthetic {
@@ -253,7 +256,7 @@
   }
 
   .ticket-list > li {
-    @apply flex min-w-0 flex-wrap items-start justify-between gap-3 rounded-md border border-border bg-card p-3;
+    @apply flex min-w-0 flex-wrap items-start justify-between gap-3 rounded-md border border-border bg-card p-3 shadow-xs;
   }
 
   .ticket-list > li > div {
@@ -285,7 +288,7 @@
   }
 
   .board-column {
-    @apply flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-secondary p-3;
+    @apply flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-secondary p-2.5;
     max-height: calc(100vh - 300px);
     max-height: calc(100dvh - 300px);
     min-height: 120px;
@@ -295,7 +298,7 @@
   }
 
   .board-column h3 {
-    @apply m-0 text-caption uppercase tracking-[0.06em] text-muted-foreground;
+    @apply m-0 font-mono text-[11px] uppercase tracking-[0.06em] text-muted-foreground;
     position: sticky;
     top: 0;
     z-index: 1;
@@ -402,32 +405,33 @@
 
   .caller-frame {
     @apply relative mx-auto flex w-full max-w-chat flex-col overflow-hidden;
-    margin-top: 24px;
-    border-radius: 14px;
+    margin-top: 20px;
+    border-radius: 12px;
     background-color: theme('colors.caller.canvas');
-    box-shadow: 0 18px 45px rgb(24 52 46 / 12%), 0 2px 6px rgb(24 52 46 / 6%);
+    box-shadow: 0 0 0 1px rgb(28 25 23 / 6%), 0 18px 44px rgb(28 25 23 / 16%), 0 2px 6px rgb(28 25 23 / 6%);
   }
 
   .caller-chrome {
-    @apply flex shrink-0 items-center gap-3 px-5;
-    height: 100px;
+    @apply flex shrink-0 items-center gap-3 border-b px-5;
+    height: 84px;
     background-color: theme('colors.caller.chrome');
+    border-color: theme('colors.caller.border');
   }
 
   .caller-avatar {
-    @apply flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-full bg-caller-avatar text-caller-accent;
+    @apply flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-caller-avatar text-caller-accent;
   }
 
   .caller-title {
-    @apply m-0 whitespace-nowrap text-[20px] font-bold leading-tight text-caller-heading;
+    @apply m-0 whitespace-nowrap text-[18px] font-semibold leading-tight tracking-[-0.018em] text-caller-heading;
   }
 
   .caller-subtitle {
-    @apply m-0 mt-1 flex items-center gap-1.5 text-[13px] leading-tight text-caller-secondary;
+    @apply m-0 mt-1 flex items-center gap-1.5 text-[12.5px] leading-tight text-caller-secondary;
   }
 
   .caller-site {
-    @apply m-0 mt-1 text-[11px] leading-tight text-[#7d8c86];
+    @apply m-0 mt-1 font-mono text-[11px] leading-tight text-caller-timestamp;
   }
 
   .caller-tools {
@@ -456,28 +460,29 @@
   }
 
   .caller-strip {
-    @apply flex w-full shrink-0 cursor-pointer items-center justify-between border-0 px-5;
-    height: 50px;
+    @apply flex w-full shrink-0 cursor-pointer items-center justify-between border-0 border-b px-5;
+    height: 44px;
     background-color: theme('colors.caller.strip');
+    border-color: theme('colors.caller.border');
   }
 
   .caller-strip-left {
-    @apply inline-flex items-center gap-2 text-[15px] font-semibold text-caller-accent;
+    @apply inline-flex items-center gap-2 text-[13.5px] font-semibold text-caller-accent;
   }
 
   .caller-strip-count {
-    @apply inline-flex min-w-[24px] items-center justify-center rounded-md bg-white px-1.5 py-0.5 text-[13px] font-bold leading-none text-caller-heading;
+    @apply inline-flex min-w-[22px] items-center justify-center rounded-md bg-white px-1.5 py-0.5 text-[12px] font-semibold leading-none text-caller-heading;
   }
 
   .caller-strip-right {
-    @apply inline-flex items-center gap-1 text-[13px] font-normal text-caller-secondary;
+    @apply inline-flex items-center gap-1 text-[12.5px] font-normal text-caller-secondary;
   }
 
   .caller-canvas {
     @apply relative flex min-h-[420px] flex-1 flex-col;
     background-color: theme('colors.caller.canvas');
     background-image: radial-gradient(theme('colors.caller.dot') 1px, transparent 1px);
-    background-size: 22px 22px;
+    background-size: 20px 20px;
   }
 
   .chat-log {
@@ -486,8 +491,8 @@
   }
 
   .bubble {
-    @apply max-w-[86%] rounded-xl px-4 py-3 text-body;
-    box-shadow: 0 1px 2px rgb(27 27 24 / 8%);
+    @apply max-w-[86%] rounded-xl px-3.5 py-2.5 text-body;
+    box-shadow: 0 1px 2px rgb(28 25 23 / 6%), 0 0 0 1px rgb(28 25 23 / 4%);
   }
 
   .bubble-assistant {
@@ -496,26 +501,31 @@
 
   .bubble-caller {
     @apply caller-bubble-caller self-end;
+    box-shadow: none;
   }
 
   .bubble-tag {
-    @apply mb-1 block text-[11px] leading-none text-caller-accent;
+    @apply mb-1 block font-mono text-[10px] uppercase tracking-[0.04em] leading-none text-caller-secondary;
   }
 
   .bubble-caller .bubble-tag {
-    color: #2f6b55;
+    color: #a8a29e;
   }
 
   .bubble-text {
-    @apply block text-[15px] leading-snug;
+    @apply block text-[14.5px] leading-snug;
   }
 
   .bubble-assistant .bubble-text {
-    font-weight: 600;
+    font-weight: 500;
   }
 
   .bubble-time {
-    @apply mt-1.5 block text-right text-[10px] leading-none text-[#7d8c86];
+    @apply mt-1.5 block text-right font-mono text-[10px] leading-none text-caller-timestamp;
+  }
+
+  .bubble-caller .bubble-time {
+    color: #a8a29e;
   }
 
   .chat {
@@ -524,9 +534,9 @@
 
   /* Request summary card: white, green left accent, label/value rows, optional confirm action. */
   .recap {
-    @apply flex w-fit max-w-[430px] flex-col gap-2 self-start rounded-xl bg-white px-5 py-4;
+    @apply flex w-fit max-w-[430px] flex-col gap-2 self-start rounded-xl bg-white px-4 py-3.5;
     border-left: 3px solid theme('colors.caller.accent');
-    box-shadow: 0 1px 2px rgb(27 27 24 / 8%);
+    box-shadow: 0 1px 2px rgb(28 25 23 / 6%), 0 0 0 1px rgb(28 25 23 / 4%);
   }
 
   .recap-head {
@@ -534,7 +544,7 @@
   }
 
   .recap-title {
-    @apply m-0 text-[17px] font-bold leading-snug text-caller-heading;
+    @apply m-0 text-[15px] font-semibold leading-snug tracking-[-0.012em] text-caller-heading;
   }
 
   .recap-rows {
@@ -543,11 +553,11 @@
   }
 
   .recap-rows dt {
-    @apply text-[#7d8c86];
+    @apply text-caller-secondary;
   }
 
   .recap-rows dd {
-    @apply m-0 break-words text-[#1d3b34];
+    @apply m-0 break-words font-medium text-caller-heading;
   }
 
   .recap-actions {
@@ -555,31 +565,31 @@
   }
 
   .recap-helper {
-    @apply m-0 text-[12px] text-[#7d8c86];
+    @apply m-0 text-[12px] text-caller-secondary;
   }
 
   .recap-media {
-    @apply mt-1 flex flex-col gap-1 border-t border-[#e4ebe7] pt-2 text-[12px] text-[#55655f];
+    @apply mt-1 flex flex-col gap-1 border-t border-caller-border pt-2 text-[12px] text-caller-secondary;
   }
 
   .recap-time {
-    @apply mt-0.5 block text-right text-[10px] leading-none text-[#7d8c86];
+    @apply mt-0.5 block text-right font-mono text-[10px] leading-none text-caller-timestamp;
   }
 
   .recap .button {
-    @apply h-9 rounded-lg bg-[#111110] px-4 text-[13px] font-medium text-white hover:bg-[#2a2a27];
+    @apply h-9 rounded-md bg-primary px-3.5 text-[13px] font-medium text-primary-foreground shadow-xs hover:bg-primary/90;
   }
 
-  /* Saved receipt card: green tinted, check heading, icon rows, divider and a view link. */
+  /* Saved receipt card: warm neutral surface, check heading, icon rows, divider and a view link. */
   .receipt-card {
-    @apply flex w-fit max-w-[330px] flex-col gap-2.5 self-start rounded-xl px-5 py-4;
-    background-color: #eef9eb;
-    border: 1px solid #d5ead8;
-    box-shadow: 0 1px 2px rgb(27 27 24 / 8%);
+    @apply flex w-fit max-w-[330px] flex-col gap-2.5 self-start rounded-xl px-4 py-3.5;
+    background-color: #f5f3f1;
+    border: 1px solid #e7e4e0;
+    box-shadow: 0 1px 2px rgb(28 25 23 / 5%);
   }
 
   .receipt-title {
-    @apply m-0 flex items-center gap-1.5 text-[16px] font-bold text-caller-heading;
+    @apply m-0 flex items-center gap-1.5 text-[14px] font-semibold tracking-[-0.012em] text-caller-heading;
   }
 
   .receipt-rows {
@@ -591,20 +601,20 @@
   }
 
   .receipt-icon {
-    @apply mt-0.5 shrink-0 text-[#4d6a60];
+    @apply mt-0.5 shrink-0 text-caller-secondary;
   }
 
   .receipt-label {
-    @apply w-[86px] shrink-0 text-[#4d6a60];
+    @apply w-[86px] shrink-0 text-caller-secondary;
   }
 
   .receipt-value {
-    @apply min-w-0 break-words font-semibold text-caller-heading;
+    @apply min-w-0 break-words font-medium text-caller-heading;
   }
 
   .receipt-divider {
     @apply my-0.5 block h-px w-full;
-    background-color: #cfe3d3;
+    background-color: #e7e4e0;
   }
 
   .receipt-link {
@@ -612,11 +622,11 @@
   }
 
   .caller-error {
-    @apply self-start rounded-lg bg-[#fff0ed] px-3 py-2 text-[13px] text-[#a12e20];
+    @apply self-start rounded-md bg-[#fff0ed] px-3 py-2 text-[13px] text-[#a12e20];
   }
 
   .composer {
-    @apply flex flex-col gap-2 border-t px-4 pt-2.5;
+    @apply flex flex-col gap-2 border-t px-4 pt-3;
     background-color: theme('colors.caller.chrome');
     border-color: theme('colors.caller.border');
     padding-bottom: max(0.85rem, env(safe-area-inset-bottom));
@@ -627,19 +637,19 @@
   }
 
   .composer-input {
-    @apply h-12 w-full rounded-full border bg-white px-5 text-[15px] text-caller-text;
-    border-color: #dfe6e2;
+    @apply h-11 w-full rounded-[10px] border bg-white px-4 text-[14.5px] text-caller-text shadow-xs;
+    border-color: #d7d2cc;
   }
 
   .composer-input::placeholder {
-    color: #7d8c86;
+    color: #a59f97;
   }
 
   .composer-input:focus,
   .composer-input:focus-visible {
     @apply outline-none ring-0 ring-offset-0;
-    border-color: theme('colors.caller.accent');
-    box-shadow: 0 0 0 2px rgb(8 127 104 / 22%);
+    border-color: #2b7fff;
+    box-shadow: 0 0 0 3px rgb(43 127 255 / 16%);
   }
 
   .composer-icon {
@@ -671,7 +681,7 @@
   }
 
   .record-notice > p {
-    @apply mt-2 rounded-lg border border-[#dfe6e2] bg-white/70 p-3 text-[12px];
+    @apply mt-2 rounded-md border border-caller-border bg-white/70 p-3 text-[12px];
   }
 
   .composer-status {
@@ -699,8 +709,8 @@
   }
 
   .composer-send:disabled {
-    background-color: #dfe9e5;
-    color: #6f8a82;
+    background-color: #ebe8e4;
+    color: #a59f97;
   }
 
   .composer-mic {
@@ -720,12 +730,12 @@
     @apply flex w-full items-center gap-3 rounded-xl px-4 py-3;
     order: -1;
     flex: 0 0 100%;
-    background-color: #e1f4e6;
-    border: 1px solid #c8e6d1;
+    background-color: #f5f3f1;
+    border: 1px solid #e7e4e0;
   }
 
   .record-mic {
-    @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#2563eb] text-white;
+    @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#2b7fff] text-white;
   }
 
   .record-body {
@@ -737,7 +747,7 @@
   }
 
   .record-meter {
-    @apply flex items-center gap-2 text-[11px] text-[#55655f];
+    @apply flex items-center gap-2 text-[11px] text-caller-secondary;
   }
 
   .record-wave {
@@ -746,39 +756,39 @@
   }
 
   .record-wave > span {
-    @apply block w-[3px] rounded-full bg-[#4d9df5];
+    @apply block w-[3px] rounded-full bg-[#2b7fff];
   }
 
   .record-stop {
-    @apply inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border-0 bg-[#2563eb] px-3 text-[12px] font-semibold text-white;
+    @apply inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border-0 bg-[#2b7fff] px-3 text-[12px] font-semibold text-white;
   }
 
   .record-close {
-    @apply inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-[#55655f] hover:bg-black/5;
+    @apply inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-caller-secondary hover:bg-black/5;
   }
 
   .record-play {
-    @apply flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-[#2563eb] text-white;
+    @apply flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-[#2b7fff] text-white;
   }
 
   .record-progress {
-    @apply h-1 w-full overflow-hidden rounded-full bg-[#cfe0f5];
+    @apply h-1 w-full overflow-hidden rounded-full bg-[#dbe7ff];
   }
 
   .record-progress > span {
-    @apply block h-full rounded-full bg-[#2563eb];
+    @apply block h-full rounded-full bg-[#2b7fff];
   }
 
   .record-meta {
-    @apply flex items-center justify-between text-[11px] text-[#55655f];
+    @apply flex items-center justify-between text-[11px] text-caller-secondary;
   }
 
   .record-icon {
-    @apply inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-[#1f5fa8] hover:bg-black/5;
+    @apply inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-[#2b7fff] hover:bg-black/5;
   }
 
   .record-icon-danger {
-    color: #b3261e;
+    color: #b22e20;
   }
 
   .record-caption {
@@ -974,14 +984,14 @@
   }
 
   .sidebar {
-    @apply flex shrink-0 flex-col gap-1.5 border-r border-border px-3 py-3;
+    @apply flex shrink-0 flex-col gap-1 border-r border-border px-2.5 py-2.5;
     background-color: var(--bg-sidebar);
-    width: 255px;
+    width: 232px;
     transition: width 120ms ease;
   }
 
   .sidebar-rail {
-    width: 60px;
+    width: 56px;
     @apply items-center px-2;
   }
 
@@ -990,16 +1000,16 @@
   }
 
   .nav-row {
-    @apply flex h-[42px] w-full items-center gap-2.5 rounded-lg border border-transparent px-2.5 text-body font-medium text-foreground no-underline transition-colors;
+    @apply flex h-9 w-full items-center gap-2 rounded-md border border-transparent px-2 text-[13px] font-medium tracking-[-0.006em] text-foreground no-underline transition-colors;
   }
 
   .nav-row:hover {
-    @apply bg-card/70;
+    @apply bg-accent;
   }
 
-  /* The selected row is a raised white card, exactly as the reference navigation shows. */
+  /* Vercel-style selected row: raised white tile with a hairline edge and faint shadow. */
   .nav-row-active {
-    @apply border-border bg-card shadow-sm;
+    @apply border-border bg-card text-foreground shadow-xs;
   }
 
   .sidebar-rail .nav-row {
@@ -1007,12 +1017,12 @@
   }
 
   .sidebar-rail .nav-row-active {
-    @apply h-[38px] w-[38px] rounded-lg;
+    @apply h-9 w-9 rounded-md;
   }
 
   .sidebar-drawer {
-    @apply absolute inset-y-0 left-0 z-30 shadow-lg;
-    width: 255px;
+    @apply absolute inset-y-0 left-0 z-30 shadow-md;
+    width: 232px;
   }
 
   .drawer-scrim {
@@ -1024,12 +1034,12 @@
   }
 
   .shell-head {
-    @apply flex flex-wrap items-center justify-between gap-3 border-b border-border px-6;
-    min-height: 72px;
+    @apply flex flex-wrap items-center justify-between gap-3 border-b border-border bg-background px-6;
+    min-height: 60px;
   }
 
   .shell-body {
-    @apply flex min-w-0 flex-col gap-page px-6 py-7;
+    @apply flex min-w-0 flex-col gap-page px-6 py-6;
   }
 
   .shell-actions {
@@ -1041,7 +1051,7 @@
   }
 
   .icon-badge {
-    @apply absolute -right-0.5 -top-0.5 inline-flex min-w-[18px] items-center justify-center rounded-[5px] bg-[#2563eb] px-1 text-[10px] font-semibold leading-[17px] text-white;
+    @apply absolute -right-0.5 -top-0.5 inline-flex min-w-[18px] items-center justify-center rounded-[5px] bg-[#2b7fff] px-1 font-mono text-[10px] font-semibold leading-[17px] text-white;
   }
 
   .department-group h3 {
@@ -1079,27 +1089,27 @@
 
   /* Status filter pills sit inside one recessed track; view switcher is a separate control. */
   .pill-track {
-    @apply inline-flex items-center gap-0.5 rounded-lg border border-border bg-secondary p-0.5;
+    @apply inline-flex items-center gap-0.5 rounded-md border border-border bg-secondary p-0.5;
   }
 
   .pill {
-    @apply cursor-pointer rounded-md border border-transparent bg-transparent px-3 py-1.5 text-body font-medium text-muted-foreground transition-colors hover:text-foreground;
+    @apply cursor-pointer rounded-[4px] border border-transparent bg-transparent px-2.5 py-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground;
   }
 
   .pill-active {
-    @apply bg-card text-foreground shadow-sm;
+    @apply bg-card text-foreground shadow-xs;
   }
 
   .view-switch {
-    @apply inline-flex items-center gap-0.5 rounded-lg border border-border bg-secondary p-0.5;
+    @apply inline-flex items-center gap-0.5 rounded-md border border-border bg-secondary p-0.5;
   }
 
   .view-switch button {
-    @apply inline-flex cursor-pointer items-center gap-1.5 rounded-md border-0 bg-transparent px-2.5 py-1.5 text-body font-medium text-muted-foreground transition-colors;
+    @apply inline-flex cursor-pointer items-center gap-1.5 rounded-[4px] border-0 bg-transparent px-2.5 py-1.5 text-[13px] font-medium text-muted-foreground transition-colors;
   }
 
   .view-switch .view-active {
-    @apply bg-card text-foreground shadow-sm;
+    @apply bg-card text-foreground shadow-xs;
   }
 
   .toolbar-row {
@@ -1115,7 +1125,7 @@
   }
 
   .search-wrap input {
-    @apply h-10 rounded-lg border border-input bg-card pl-9 pr-3 text-body shadow-sm;
+    @apply h-9 rounded-md border border-input bg-card pl-9 pr-3 text-body shadow-xs;
   }
 
   .result-row {
@@ -1133,12 +1143,12 @@
   /* ---- request cards --------------------------------------------------------------------- */
   .request-grid {
     display: grid;
-    gap: 1rem;
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 0.875rem;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   }
 
   .request-card {
-    @apply flex cursor-pointer flex-col gap-2.5 rounded-lg border border-border bg-card p-5 text-left shadow-sm transition-shadow hover:shadow-md;
+    @apply flex cursor-pointer flex-col gap-2 rounded-lg border border-border bg-card p-4 text-left shadow-sm transition-shadow hover:shadow-md;
   }
 
   .request-card-head {
@@ -1170,7 +1180,7 @@
   }
 
   .metric {
-    @apply flex flex-col gap-2 rounded-lg border border-border bg-card p-5 shadow-sm;
+    @apply flex flex-col gap-2 rounded-lg border border-border bg-card p-4 shadow-sm;
   }
 
   .metric-head {
@@ -1178,7 +1188,7 @@
   }
 
   .metric-icon {
-    @apply text-[#a9701c];
+    @apply text-[#ce4a1b];
   }
 
   .metric-caption {
@@ -1224,12 +1234,12 @@
   }
 
   .bar {
-    @apply w-full rounded-t bg-[#2563eb];
+    @apply w-full rounded-t bg-[#2b7fff];
     min-height: 3px;
   }
 
   .bar-zebra:nth-child(even) .bar {
-    @apply bg-[#93b4f5];
+    @apply bg-[#a8c7ff];
   }
 
   .bar-label {
@@ -1272,7 +1282,7 @@
   }
 
   .section {
-    @apply flex flex-col gap-4 rounded-lg border border-border bg-card p-6 shadow-sm;
+    @apply flex flex-col gap-3.5 rounded-lg border border-border bg-card p-5 shadow-sm;
   }
 
   .section-head {
@@ -1284,16 +1294,16 @@
   }
 
   .detail-list {
-    @apply m-0 grid list-none gap-3 p-0;
-    grid-template-columns: 180px 1fr;
+    @apply m-0 grid list-none gap-x-3 gap-y-2.5 p-0;
+    grid-template-columns: 160px 1fr;
   }
 
   .detail-list dt {
-    @apply inline-flex items-center gap-2 text-body text-muted-foreground;
+    @apply inline-flex items-center gap-2 text-table text-muted-foreground;
   }
 
   .detail-list dd {
-    @apply m-0 break-words text-body font-semibold;
+    @apply m-0 break-words text-table font-medium text-foreground;
   }
 
   .label-row {
@@ -1317,7 +1327,7 @@
   }
 
   .note {
-    @apply flex flex-col gap-1 border-l-2 border-border pl-3;
+    @apply flex flex-col gap-1 border-l-2 border-input pl-3;
   }
 
   .note-head {
@@ -1381,24 +1391,24 @@
 
   /* ---- settings workspace (reference: 02-admin/pages) ------------------------------------- */
   .tab-bar {
-    @apply flex flex-wrap items-center gap-2 border-b border-border pb-4;
+    @apply flex flex-wrap items-center gap-1.5 border-b border-border pb-3;
   }
 
   .tab-pill {
-    @apply inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-4 py-2 text-body font-medium text-foreground transition-colors hover:bg-accent;
+    @apply inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-3 py-1.5 text-[13px] font-medium text-foreground shadow-xs transition-colors hover:bg-accent;
   }
 
-  /* The reference marks the selected section with a solid dark pill, not an underline. */
+  /* The selected section is a solid black tile (Vercel-style contrast), not an underline. */
   .tab-pill-active {
-    @apply border-primary bg-primary text-primary-foreground hover:bg-primary;
+    @apply border-primary bg-primary text-primary-foreground shadow-xs hover:bg-primary;
   }
 
   .sub-tab-row {
-    @apply flex flex-wrap items-center gap-2;
+    @apply flex flex-wrap items-center gap-1.5;
   }
 
   .sub-tab {
-    @apply inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-3 py-1.5 text-body font-medium text-muted-foreground transition-colors hover:bg-accent;
+    @apply inline-flex cursor-pointer items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-accent;
   }
 
   .sub-tab-active {
@@ -1407,12 +1417,12 @@
 
   .registry-grid {
     display: grid;
-    gap: 1rem;
+    gap: 0.875rem;
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .registry-card {
-    @apply flex flex-col gap-3 rounded-lg border border-border bg-card p-5 shadow-sm;
+    @apply flex flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-sm;
   }
 
   .registry-head {
@@ -1443,17 +1453,17 @@
   }
 
   .modal-backdrop {
-    @apply fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4;
+    @apply fixed inset-0 z-40 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px];
   }
 
   .modal {
-    @apply flex w-full max-w-[520px] flex-col gap-4 rounded-lg border border-border bg-card p-0 shadow-md;
+    @apply flex w-full max-w-[520px] flex-col gap-4 rounded-lg border border-border bg-card p-0 shadow-popover;
     max-height: min(90vh, 900px);
     overflow-y: auto;
   }
 
   .modal-head {
-    @apply flex items-start justify-between gap-4 border-b border-border px-6 py-5;
+    @apply flex items-start justify-between gap-4 border-b border-border px-5 py-4;
   }
 
   .modal-head h2 {
@@ -1461,11 +1471,11 @@
   }
 
   .modal > .modal-body {
-    @apply flex flex-col gap-4 px-6 py-5;
+    @apply flex flex-col gap-4 px-5 py-4;
   }
 
   .modal-actions {
-    @apply flex justify-end gap-2 border-t border-border px-6 py-4;
+    @apply flex justify-end gap-2 border-t border-border bg-secondary/40 px-5 py-3.5;
   }
 
   .modal > form {
@@ -1487,7 +1497,7 @@
   }
 
   .notification-panel {
-    @apply absolute right-0 top-10 z-40 flex flex-col rounded-lg border border-border bg-card shadow-md;
+    @apply absolute right-0 top-10 z-40 flex flex-col rounded-lg border border-border bg-card shadow-popover;
     width: min(420px, calc(100vw - 2rem));
     max-height: min(80vh, 640px);
   }
@@ -1538,8 +1548,8 @@
 
   .notification-item strong {
     overflow-wrap: anywhere;
-    font-size: 14px;
-    line-height: 1.55;
+    font-size: 13.5px;
+    line-height: 1.45;
   }
 
   .notification-item .notice-title {
@@ -1557,15 +1567,15 @@
 
   /* ---- access and shared screens (reference: 01-access, 07-shared) ---------------------- */
   .access-page {
-    @apply mx-auto flex min-h-screen w-full max-w-[1160px] flex-col gap-8 px-8 py-12;
+    @apply mx-auto flex min-h-screen w-full max-w-[1120px] flex-col gap-7 px-6 py-10;
   }
 
   .access-title {
-    @apply m-0 text-[42px] font-semibold tracking-[-1.6px];
+    @apply m-0 text-[38px] font-semibold leading-[1.08] tracking-[-0.04em];
   }
 
   .access-site {
-    @apply mt-4 flex items-center gap-2 text-body text-muted-foreground;
+    @apply mt-3 flex items-center gap-2 text-body text-muted-foreground;
   }
 
   .access-site > span {
@@ -1574,12 +1584,12 @@
 
   .role-grid {
     display: grid;
-    gap: 1rem;
+    gap: 0.75rem;
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .role-card {
-    @apply flex min-h-[320px] flex-col gap-4 rounded-lg border border-border bg-card p-6 shadow-sm;
+    @apply flex min-h-[280px] flex-col gap-3 rounded-lg border border-border bg-card p-5 shadow-sm transition-shadow hover:shadow-md;
   }
 
   .role-icon {
@@ -1635,11 +1645,11 @@
   }
 
   .login-card {
-    @apply flex w-full max-w-[420px] flex-col gap-5 rounded-lg border border-border bg-card p-8 shadow-sm;
+    @apply flex w-full max-w-[400px] flex-col gap-4 rounded-lg border border-border bg-card p-6 shadow-md;
   }
 
   .login-logo {
-    @apply flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-[18px] font-semibold text-primary-foreground;
+    @apply flex h-9 w-9 items-center justify-center rounded-md bg-primary text-[16px] font-semibold text-primary-foreground;
   }
 
   .password-wrap {
@@ -1739,7 +1749,7 @@
   }
 
   .library-item {
-    @apply flex flex-col gap-2 rounded-lg border border-border bg-card p-4;
+    @apply flex flex-col gap-2 rounded-lg border border-border bg-card p-3.5 shadow-xs;
   }
 
   .library-item h3 {
@@ -1759,7 +1769,7 @@
   }
 
   .runner-task-card {
-    @apply flex flex-col gap-4 rounded-lg border border-border bg-card p-5;
+    @apply flex flex-col gap-3.5 rounded-lg border border-border bg-card p-4 shadow-sm;
   }
 
   .runner-task-title {
@@ -1870,13 +1880,13 @@
 @media (max-width: 768px) {
   /* Below the tablet breakpoint the sidebar leaves the flow and becomes a drawer. */
   .sidebar {
-    @apply fixed inset-y-0 left-0 z-30 hidden shadow-lg;
-    width: 255px;
+    @apply fixed inset-y-0 left-0 z-30 hidden shadow-md;
+    width: 232px;
   }
 
   .sidebar-rail {
     @apply hidden;
-    width: 255px;
+    width: 232px;
   }
 
   .sidebar-drawer {
@@ -2190,7 +2200,7 @@
   height: 16px;
   padding: 0 4px;
   border-radius: 4px;
-  background-color: #2563eb;
+  background-color: #2b7fff;
   color: #ffffff;
   font-size: 10px;
   font-weight: 600;
@@ -2700,7 +2710,7 @@
   flex-direction: column;
   gap: 14px;
   padding: 20px 24px 22px;
-  background: #f5f8f5;
+  background: #f5f3f1;
 }
 
 .library-toprow {
@@ -2900,7 +2910,8 @@
   padding: 16px 18px;
   border-radius: 12px;
   background: #ffffff;
-  box-shadow: 0 1px 2px rgb(27 27 24 / 8%);
+  border: 1px solid #e7e4e0;
+  box-shadow: 0 1px 2px rgb(28 25 23 / 6%);
 }
 
 .call-ended-head {
@@ -2917,27 +2928,28 @@
   height: 32px;
   flex: 0 0 auto;
   border-radius: 999px;
-  background: #d3eee3;
-  color: #087f68;
+  background: #ebe8e4;
+  color: #1c1917;
 }
 
 .call-ended-title {
   display: block;
-  font-size: 15px;
-  font-weight: 700;
-  color: #17332c;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  color: #1c1917;
 }
 
 .call-ended-reason {
   margin: 2px 0 0;
   font-size: 12px;
-  color: #7d8c86;
+  color: #777169;
 }
 
 .call-ended-range {
   margin: 0;
   font-size: 11px;
-  color: #7d8c86;
+  color: #777169;
 }
 
 .call-ended-recording {
@@ -2970,14 +2982,14 @@
 .call-ended-recording-body strong {
   font-size: 13px;
   font-weight: 600;
-  color: #17332c;
+  color: #1c1917;
 }
 
 .call-ended-bar {
   display: block;
   height: 4px;
   border-radius: 999px;
-  background: #d7ebe2;
+  background: #e7e4e0;
 }
 
 .call-ended-bar > span {
@@ -2990,13 +3002,13 @@
 
 .call-ended-clock {
   font-size: 11px;
-  color: #7d8c86;
+  color: #777169;
 }
 
 .call-ended-note {
   margin: 4px 0 0;
   font-size: 11px;
-  color: #7d8c86;
+  color: #777169;
 }
 
 .call-ended-transcript {
@@ -3006,20 +3018,20 @@
   padding: 0;
   font-size: 12px;
   font-weight: 600;
-  color: #17332c;
+  color: #1c1917;
   cursor: pointer;
 }
 
 .call-ended-transcript-body {
   margin: 0;
   font-size: 12px;
-  color: #7d8c86;
+  color: #777169;
 }
 
 .call-ended-time {
   align-self: flex-end;
   font-size: 10px;
-  color: #7d8c86;
+  color: #777169;
 }
 
 .composer-status-center {
@@ -3287,9 +3299,9 @@
 }
 
 .task-switch-pill-active {
-  border-color: #1f4d3f;
-  background: #e7f4eb;
-  color: #1d6b3d;
+  border-color: #1c1917;
+  background: #1c1917;
+  color: #fafaf9;
 }
 
 /* ---- searchable select (shadcn combobox) dropdown panel ---------------------------------------- */

@@ -1,11 +1,19 @@
-import * as React from 'react';
-import { Slot } from '@radix-ui/react-slot';
-import { buttonVariants, cn } from '../../lib/ui.js';
+import * as React from "react"
+import { Slot } from "@radix-ui/react-slot"
+import { buttonVariants } from "@/lib/ui"
+import { cn } from "@/lib/utils"
 
-// shadcn-style Button on the New York neutral variant set, with the measured staff/caller sizes.
-const Button = React.forwardRef(function Button({ className, variant, size, asChild = false, ...props }, ref) {
-  const Component = asChild ? Slot : 'button';
-  return <Component className={cn(buttonVariants({ variant, size }), className)} ref={ref} {...props} />;
-});
+// shadcn/ui Button (new-york style, JSX). Variants live in lib/ui.js so pages and tests share them.
+const Button = React.forwardRef(({ className, variant, size, asChild = false, ...props }, ref) => {
+  const Comp = asChild ? Slot : "button"
+  return (
+    <Comp
+      className={cn(buttonVariants({ variant, size }), className)}
+      ref={ref}
+      {...props}
+    />
+  )
+})
+Button.displayName = "Button"
 
-export { Button };
+export { Button, buttonVariants }
