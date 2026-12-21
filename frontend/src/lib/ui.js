@@ -1,6 +1,17 @@
 import { cva } from 'class-variance-authority';
 import { clsx } from 'clsx';
-import { twMerge } from 'tailwind-merge';
+import { extendTailwindMerge } from 'tailwind-merge';
+
+// tailwind-merge does not know the custom fontSize names from tailwind.config.js, so it treats
+// `text-caption` (and friends) as a text colour and drops `text-white` from buttons. Registering
+// the scale keeps `text-<colour>` and `text-<size>` in separate class groups.
+const twMerge = extendTailwindMerge({
+  extend: {
+    classGroups: {
+      'font-size': [{ text: ['body', 'h1', 'h2', 'h3', 'caption', 'table'] }]
+    }
+  }
+});
 
 // cn is the shadcn helper: merge conditional classes with Tailwind-aware conflict resolution.
 export function cn(...inputs) {

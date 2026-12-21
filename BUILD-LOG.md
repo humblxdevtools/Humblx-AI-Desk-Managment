@@ -1258,3 +1258,13 @@ panel said "14 unread" while the Unread tab was empty.
 - Checked in headless Chromium at 1440 and 390 px: 10/10 checks passed (green trigger, dialog title Room 203,
   QR rendered, link shown, green Open Patient / Bystander opens exactly the issued caller URL, Done closes,
   no horizontal overflow at 390 px).
+
+## Fix - green button text contrast (tailwind-merge custom font sizes)
+
+- `cn` merged classes with plain tailwind-merge, which did not know the custom fontSize names
+  (`text-body`, `text-caption`, ...), so it treated `text-caption` as a text colour and dropped
+  `text-white` from `Button size="sm"` (e.g. the demo page **Issue Room 203 QR** button rendered muted grey
+  text on green). `frontend/src/lib/ui.js` now extends tailwind-merge with the custom font-size scale so
+  colour and size classes live in separate groups.
+- Checked in headless Chromium: **Issue Room 203 QR** (12 px text, white on `#087f68`), modal
+  **Open Patient / Bystander** and admin **Open QR Link** all render `rgb(255, 255, 255)` on green (5/5).
