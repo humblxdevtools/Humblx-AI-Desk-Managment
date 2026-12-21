@@ -418,7 +418,7 @@ export default function AdminSettings() {
 
                     <div className="registry-actions">
                       <Button
-                        variant="secondary"
+                        variant="caller"
                         type="button"
                         disabled={busy || !location.active}
                         title={
@@ -1041,7 +1041,8 @@ export default function AdminSettings() {
 
       {qrDialog ? (
         <Modal title={qrDialog.location_label} description="A fresh token was issued for this location. The raw link is shown once here; only its hash is stored, and revoking the binding ends access." onClose={() => setQrDialog(null)} className="qr-modal">
-          <div className="modal-body items-center text-center"><div className="qr-canvas"><QRCodeSVG value={`${qrDialog.browser_base}${qrDialog.caller_path}`} size={188} /></div><p className="mono wrap m-0 text-caption">{qrDialog.browser_base}{qrDialog.caller_path}</p></div>          <ModalActions><Button variant="secondary" type="button" onClick={() => navigator.clipboard?.writeText(`${qrDialog.browser_base}${qrDialog.caller_path}`)}>Copy link</Button><Button variant="secondary" type="button" onClick={() => window.open(`${qrDialog.browser_base}${qrDialog.caller_path}`, '_blank', 'noopener')}>Open caller page</Button><Button type="button" onClick={() => setQrDialog(null)}>Done</Button></ModalActions>
+          <div className="modal-body items-center text-center"><div className="qr-canvas"><QRCodeSVG value={`${qrDialog.browser_base}${qrDialog.caller_path}`} size={188} /></div><p className="mono wrap m-0 text-caption">{qrDialog.browser_base}{qrDialog.caller_path}</p></div>
+          <ModalActions><Button variant="secondary" type="button" onClick={() => navigator.clipboard?.writeText(`${qrDialog.browser_base}${qrDialog.caller_path}`)}>Copy link</Button><Button variant="caller" type="button" onClick={() => window.open(`${qrDialog.browser_base}${qrDialog.caller_path}`, '_blank', 'noopener')}>Open Patient / Bystander</Button><Button type="button" onClick={() => setQrDialog(null)}>Done</Button></ModalActions>
         </Modal>
       ) : null}
     </AppShell>

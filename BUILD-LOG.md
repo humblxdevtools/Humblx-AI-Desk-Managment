@@ -1236,3 +1236,13 @@ panel said "14 unread" while the Unread tab was empty.
   local run, configuration, tests, deployment, repository layout and limitations.
 - Product was rebuilt from zero inside Fireworks AI Nexus using this PRD and documentation set; this commit
   records the documentation refresh only - no application behaviour changed.
+
+## Admin QR actions - Open Patient / Bystander button and green highlight
+
+- The Admin -> Locations registry card **Open QR Link** action is now highlighted in the caller green
+  (`variant="caller"`, `#087f68` / hover `#066b58`) instead of the neutral outline style.
+- The location QR dialog (Admin -> Locations -> Room 203 -> View QR / Issue QR) now carries a green
+  **Open Patient / Bystander** button that opens the issued caller QR link page (`/request?qr=…`) in a new
+  tab; it replaces the previous neutral "Open caller page" button. Copy link and Done are unchanged.
+- Checked in headless Chromium against 127.0.0.1:18080: Room 203 card button background rgb(8, 127, 104),
+  modal button present, green and opens exactly the issued caller URL (7/7 checks passed).
