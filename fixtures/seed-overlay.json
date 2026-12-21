@@ -1,31 +1,545 @@
 {
   "classification": "SYNTHETIC_REFERENCE_ONLY",
-  "site": {"code": "p4-synthetic-demo", "name": "P4 Synthetic Demo Hospital", "timezone": "Asia/Kolkata"},
+  "site": {
+    "code": "p4-synthetic-demo",
+    "name": "P4 Synthetic Demo Hospital",
+    "timezone": "Asia/Kolkata"
+  },
   "locations": [
-    {"code": "ROOM-203", "parent": "MAIN-2", "kind": "ROOM", "label": "Room 203", "aliases": ["203"], "zone": "MAIN-LOWER", "active": true},
-    {"code": "ROOM-204", "parent": "MAIN-2", "kind": "ROOM", "label": "Room 204", "aliases": ["204"], "zone": "MAIN-LOWER", "active": true},
-    {"code": "ROOM-205", "parent": "MAIN-2", "kind": "ROOM", "label": "Room 205", "aliases": ["205"], "zone": "MAIN-LOWER", "active": true},
-    {"code": "GENERAL_DESK", "kind": "SERVICE_POINT", "label": "General Desk", "active": true, "requires_room_selection": true}
+    {
+      "code": "ROOM-203",
+      "parent": "MAIN-2",
+      "kind": "ROOM",
+      "label": "Room 203",
+      "aliases": [
+        "203"
+      ],
+      "zone": "MAIN-LOWER",
+      "active": true
+    },
+    {
+      "code": "ROOM-204",
+      "parent": "MAIN-2",
+      "kind": "ROOM",
+      "label": "Room 204",
+      "aliases": [
+        "204"
+      ],
+      "zone": "MAIN-LOWER",
+      "active": true
+    },
+    {
+      "code": "ROOM-205",
+      "parent": "MAIN-2",
+      "kind": "ROOM",
+      "label": "Room 205",
+      "aliases": [
+        "205"
+      ],
+      "zone": "MAIN-LOWER",
+      "active": true
+    },
+    {
+      "code": "GENERAL_DESK",
+      "kind": "SERVICE_POINT",
+      "label": "General Desk",
+      "active": true,
+      "requires_room_selection": true
+    }
   ],
   "delivery_items": [
-    {"code": "TOWEL", "label": "Towel", "service": "LINEN_DELIVERY", "aliases": ["towels", "bath towel", "bath towels", "towls"]},
-    {"code": "GAMCHHA", "label": "Gamchha", "service": "LINEN_DELIVERY", "aliases": ["gamchha", "gamcha", "gamchhas", "gamchas"]},
-    {"code": "BEDSHEET", "label": "Bedsheet", "service": "LINEN_DELIVERY", "aliases": ["bedsheets", "bed sheet", "bed sheets", "linen", "sheet", "sheets"]},
-    {"code": "BLANKET", "label": "Blanket", "service": "LINEN_DELIVERY", "aliases": ["blankets"]},
-    {"code": "PILLOW", "label": "Pillow", "service": "LINEN_DELIVERY", "aliases": ["pillows"]},
-    {"code": "WHEELCHAIR", "label": "Wheelchair", "service": "PORTER_EQUIPMENT", "aliases": ["wheelchairs"]},
-    {"code": "WATER_BOTTLE", "label": "Drinking water bottle", "service": "HK_ROOM_SUPPLY_DELIVERY", "aliases": ["water bottle", "water bottles", "bottled water", "drinking water bottle", "drinking water bottles"]},
-    {"code": "SOAP", "label": "Soap", "service": "HK_ROOM_SUPPLY_DELIVERY", "aliases": ["soap", "soaps", "sabun", "saabun", "साबुन", "சோப்பு", "സോപ്പ്"]}
+    {
+      "code": "TOWEL",
+      "label": "Towel",
+      "service": "LINEN_DELIVERY",
+      "aliases": [
+        "towels",
+        "bath towel",
+        "bath towels",
+        "hand towel",
+        "face towel",
+        "towls"
+      ]
+    },
+    {
+      "code": "GAMCHHA",
+      "label": "Gamchha",
+      "service": "LINEN_DELIVERY",
+      "aliases": [
+        "gamchha",
+        "gamcha",
+        "gamchhas",
+        "gamchas"
+      ]
+    },
+    {
+      "code": "BEDSHEET",
+      "label": "Bedsheet",
+      "service": "LINEN_DELIVERY",
+      "aliases": [
+        "bedsheets",
+        "bed sheet",
+        "bed sheets",
+        "linen",
+        "sheet",
+        "sheets"
+      ]
+    },
+    {
+      "code": "BLANKET",
+      "label": "Blanket",
+      "service": "LINEN_DELIVERY",
+      "aliases": [
+        "blankets",
+        "baby blanket"
+      ]
+    },
+    {
+      "code": "PILLOW",
+      "label": "Pillow",
+      "service": "LINEN_DELIVERY",
+      "aliases": [
+        "pillows"
+      ]
+    },
+    {
+      "code": "WHEELCHAIR",
+      "label": "Wheelchair",
+      "service": "PORTER_EQUIPMENT",
+      "aliases": [
+        "wheelchairs",
+        "wheel chair"
+      ]
+    },
+    {
+      "code": "WATER_BOTTLE",
+      "label": "Drinking water bottle",
+      "service": "HK_ROOM_SUPPLY_DELIVERY",
+      "aliases": [
+        "water bottle",
+        "water bottles",
+        "bottled water",
+        "drinking water bottle",
+        "drinking water bottles"
+      ]
+    },
+    {
+      "code": "SOAP",
+      "label": "Soap",
+      "service": "HK_ROOM_SUPPLY_DELIVERY",
+      "aliases": [
+        "soap",
+        "soaps",
+        "sabun",
+        "saabun",
+        "साबुन",
+        "சோப்பு",
+        "സോപ്പ്"
+      ]
+    },
+    {
+      "code": "MATTRESS_COVER",
+      "label": "Mattress cover",
+      "service": "LINEN_DELIVERY",
+      "aliases": [
+        "mattress cover",
+        "mattress protector",
+        "mattress"
+      ]
+    },
+    {
+      "code": "PATIENT_GOWN",
+      "label": "Patient gown",
+      "service": "LINEN_DELIVERY",
+      "aliases": [
+        "patient gown",
+        "hospital gown",
+        "gown",
+        "patient clothes"
+      ]
+    },
+    {
+      "code": "BATH_MAT",
+      "label": "Bath mat",
+      "service": "LINEN_DELIVERY",
+      "aliases": [
+        "bath mat",
+        "bathmat",
+        "floor mat"
+      ]
+    },
+    {
+      "code": "EXTRA_BLANKET",
+      "label": "Extra blanket",
+      "service": "LINEN_EXTRA_BEDDING",
+      "aliases": [
+        "extra blanket",
+        "extra blankets",
+        "additional blanket",
+        "spare blanket",
+        "warm blanket"
+      ]
+    },
+    {
+      "code": "EXTRA_PILLOW",
+      "label": "Extra pillow",
+      "service": "LINEN_EXTRA_BEDDING",
+      "aliases": [
+        "extra pillow",
+        "extra pillows",
+        "additional pillow",
+        "spare pillow"
+      ]
+    },
+    {
+      "code": "CURTAIN",
+      "label": "Curtain",
+      "service": "LINEN_CURTAIN_CHANGE",
+      "aliases": [
+        "curtain",
+        "curtains",
+        "privacy curtain",
+        "bed curtain",
+        "ward curtain"
+      ]
+    },
+    {
+      "code": "PRIVACY_SCREEN",
+      "label": "Privacy screen",
+      "service": "LINEN_CURTAIN_CHANGE",
+      "aliases": [
+        "privacy screen",
+        "bed screen",
+        "bedscreen"
+      ]
+    },
+    {
+      "code": "WALKER",
+      "label": "Walker",
+      "service": "PORTER_EQUIPMENT",
+      "aliases": [
+        "walker",
+        "walkers",
+        "walking frame"
+      ]
+    },
+    {
+      "code": "CRUTCHES",
+      "label": "Crutches",
+      "service": "PORTER_EQUIPMENT",
+      "aliases": [
+        "crutches",
+        "crutch"
+      ]
+    },
+    {
+      "code": "COMMODE_CHAIR",
+      "label": "Commode chair",
+      "service": "PORTER_EQUIPMENT",
+      "aliases": [
+        "commode chair",
+        "commode",
+        "bedside commode"
+      ]
+    },
+    {
+      "code": "STRETCHER",
+      "label": "Stretcher",
+      "service": "PORTER_EQUIPMENT",
+      "aliases": [
+        "stretcher",
+        "stretchers",
+        "trolley",
+        "patient trolley"
+      ]
+    },
+    {
+      "code": "NEBULIZER",
+      "label": "Nebulizer machine",
+      "service": "PORTER_EQUIPMENT",
+      "aliases": [
+        "nebulizer",
+        "nebuliser",
+        "nebulizer machine",
+        "nebuliser machine"
+      ]
+    },
+    {
+      "code": "WEIGHING_SCALE",
+      "label": "Weighing scale",
+      "service": "PORTER_EQUIPMENT",
+      "aliases": [
+        "weighing scale",
+        "weighing machine",
+        "weight machine"
+      ]
+    },
+    {
+      "code": "OXYGEN_CYLINDER",
+      "label": "Oxygen cylinder",
+      "service": "PORTER_GAS_CYLINDER",
+      "aliases": [
+        "oxygen cylinder",
+        "oxygen cylinders",
+        "gas cylinder",
+        "oxygen cylinder empty"
+      ]
+    },
+    {
+      "code": "TOILET_PAPER",
+      "label": "Toilet paper roll",
+      "service": "HK_ROOM_SUPPLY_DELIVERY",
+      "aliases": [
+        "toilet paper",
+        "toilet paper roll",
+        "toilet roll",
+        "toilet rolls",
+        "toilet tissue"
+      ]
+    },
+    {
+      "code": "TISSUE_BOX",
+      "label": "Tissue box",
+      "service": "HK_ROOM_SUPPLY_DELIVERY",
+      "aliases": [
+        "tissue box",
+        "facial tissue",
+        "tissue paper",
+        "paper napkin"
+      ]
+    },
+    {
+      "code": "DENTAL_KIT",
+      "label": "Dental kit",
+      "service": "HK_ROOM_SUPPLY_DELIVERY",
+      "aliases": [
+        "dental kit",
+        "toothbrush",
+        "tooth brush",
+        "toothpaste",
+        "tooth paste",
+        "brush and paste"
+      ]
+    },
+    {
+      "code": "COMB",
+      "label": "Comb",
+      "service": "HK_ROOM_SUPPLY_DELIVERY",
+      "aliases": [
+        "comb",
+        "hair comb"
+      ]
+    },
+    {
+      "code": "SHAVING_KIT",
+      "label": "Shaving kit",
+      "service": "HK_ROOM_SUPPLY_DELIVERY",
+      "aliases": [
+        "shaving kit",
+        "razor",
+        "shaving razor",
+        "disposable razor",
+        "shave kit"
+      ]
+    },
+    {
+      "code": "SLIPPERS",
+      "label": "Slippers",
+      "service": "HK_ROOM_SUPPLY_DELIVERY",
+      "aliases": [
+        "slippers",
+        "slipper",
+        "chappal",
+        "chappals",
+        "footwear",
+        "flip flops"
+      ]
+    },
+    {
+      "code": "SANITARY_PAD",
+      "label": "Sanitary pad",
+      "service": "HK_ROOM_SUPPLY_DELIVERY",
+      "aliases": [
+        "sanitary pad",
+        "sanitary pads",
+        "sanitary napkin",
+        "period pad",
+        "menstrual pad"
+      ]
+    },
+    {
+      "code": "ADULT_DIAPER",
+      "label": "Adult diaper",
+      "service": "HK_ROOM_SUPPLY_DELIVERY",
+      "aliases": [
+        "adult diaper",
+        "adult diapers",
+        "diaper",
+        "diapers",
+        "nappy",
+        "incontinence pad"
+      ]
+    },
+    {
+      "code": "BEDPAN",
+      "label": "Bedpan / urinal",
+      "service": "HK_ROOM_SUPPLY_DELIVERY",
+      "aliases": [
+        "bedpan",
+        "bed pan",
+        "urinal",
+        "urine pot",
+        "bed urinal",
+        "urinal bottle"
+      ]
+    },
+    {
+      "code": "HAND_SANITIZER",
+      "label": "Hand sanitizer",
+      "service": "HK_ROOM_SUPPLY_DELIVERY",
+      "aliases": [
+        "hand sanitizer",
+        "hand sanitiser",
+        "sanitizer",
+        "sanitiser",
+        "hand rub"
+      ]
+    },
+    {
+      "code": "WET_WIPES",
+      "label": "Wet wipes",
+      "service": "HK_ROOM_SUPPLY_DELIVERY",
+      "aliases": [
+        "wet wipes",
+        "wet tissue",
+        "wipes"
+      ]
+    },
+    {
+      "code": "PAPER_CUP",
+      "label": "Paper cup",
+      "service": "HK_ROOM_SUPPLY_DELIVERY",
+      "aliases": [
+        "paper cup",
+        "disposable cup",
+        "tumbler"
+      ]
+    },
+    {
+      "code": "SPOON",
+      "label": "Spoon / cutlery",
+      "service": "HK_ROOM_SUPPLY_DELIVERY",
+      "aliases": [
+        "spoon",
+        "spoons",
+        "fork",
+        "cutlery"
+      ]
+    },
+    {
+      "code": "STRAW",
+      "label": "Drinking straw",
+      "service": "HK_ROOM_SUPPLY_DELIVERY",
+      "aliases": [
+        "straw",
+        "straws",
+        "drinking straw"
+      ]
+    },
+    {
+      "code": "ICE_PACK",
+      "label": "Ice pack",
+      "service": "HK_ROOM_SUPPLY_DELIVERY",
+      "aliases": [
+        "ice pack",
+        "ice bag",
+        "cold pack",
+        "ice cubes"
+      ]
+    },
+    {
+      "code": "HOT_WATER_BAG",
+      "label": "Hot water bag",
+      "service": "HK_ROOM_SUPPLY_DELIVERY",
+      "aliases": [
+        "hot water bag",
+        "heating pad",
+        "hot pack",
+        "heating bag"
+      ]
+    },
+    {
+      "code": "NEWSPAPER",
+      "label": "Newspaper",
+      "service": "HK_ROOM_SUPPLY_DELIVERY",
+      "aliases": [
+        "newspaper",
+        "news paper",
+        "daily newspaper"
+      ]
+    },
+    {
+      "code": "MOSQUITO_REPELLANT",
+      "label": "Mosquito repellent",
+      "service": "HK_ROOM_SUPPLY_DELIVERY",
+      "aliases": [
+        "mosquito coil",
+        "mosquito repellent",
+        "mosquito liquid",
+        "odomos",
+        "insect repellent"
+      ]
+    },
+    {
+      "code": "ROOM_FRESHENER",
+      "label": "Room freshener",
+      "service": "HK_ROOM_SUPPLY_DELIVERY",
+      "aliases": [
+        "room freshener",
+        "air freshener",
+        "room spray",
+        "room perfume"
+      ]
+    }
   ],
-  "default_count_units": ["piece", "pieces", "unit", "units"],
-  "runtime_roster_overrides": [{"staff_name": "Demo Housekeeping A", "add_skills": ["ROOM_SUPPLY_DELIVERY"], "keep_existing_zones_and_duty": true}],
+  "default_count_units": [
+    "piece",
+    "pieces",
+    "unit",
+    "units"
+  ],
+  "runtime_roster_overrides": [
+    {
+      "staff_name": "Demo Housekeeping A",
+      "add_skills": [
+        "ROOM_SUPPLY_DELIVERY"
+      ],
+      "keep_existing_zones_and_duty": true
+    }
+  ],
   "fresh_login_aliases": [
-    {"role": "ADMIN", "username": "admin@deskfirework.test"},
-    {"role": "OPERATOR", "username": "operator@deskfirework.test"},
-    {"role": "SUPERVISOR", "username": "supervisor@deskfirework.test"},
-    {"role": "RUNNER", "username": "runner.linen.a@deskfirework.test", "staff_reference": "LN-01"}
+    {
+      "role": "ADMIN",
+      "username": "admin@deskfirework.test"
+    },
+    {
+      "role": "OPERATOR",
+      "username": "operator@deskfirework.test"
+    },
+    {
+      "role": "SUPERVISOR",
+      "username": "supervisor@deskfirework.test"
+    },
+    {
+      "role": "RUNNER",
+      "username": "runner.linen.a@deskfirework.test",
+      "staff_reference": "LN-01"
+    }
   ],
   "credential_source": "Generate distinct local secrets during new project bootstrap and store them only in a local ignored secret store.",
-  "recording_policy": {"state": "UNCONFIGURED", "cleanup_enabled": false},
+  "recording_policy": {
+    "state": "UNCONFIGURED",
+    "cleanup_enabled": false
+  },
   "synthetic_caller_idle_policy_hours": 24
 }

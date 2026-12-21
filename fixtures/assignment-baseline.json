@@ -61,7 +61,10 @@
       "code": "LINEN",
       "name": "Synthetic Linen Team",
       "services": [
-        "LINEN_DELIVERY"
+        "LINEN_DELIVERY",
+        "LINEN_EXCHANGE",
+        "LINEN_EXTRA_BEDDING",
+        "LINEN_CURTAIN_CHANGE"
       ],
       "zones": [
         "MAIN-LOWER",
@@ -76,7 +79,12 @@
       "services": [
         "HK_CLEAN",
         "HK_SPILL_NON_HAZARDOUS",
-        "HK_ROOM_SUPPLY_DELIVERY"
+        "HK_ROOM_SUPPLY_DELIVERY",
+        "HK_TERMINAL_CLEAN",
+        "HK_WASTE_REMOVAL",
+        "HK_PEST_CONTROL",
+        "HK_ODOUR_CONTROL",
+        "HK_ROOM_SETUP"
       ],
       "zones": [
         "MAIN-LOWER",
@@ -90,7 +98,12 @@
       "name": "Synthetic Engineering Team",
       "services": [
         "ENG_AC_REPAIR",
-        "ENG_PLUMBING"
+        "ENG_PLUMBING",
+        "ENG_LIFT_FAULT",
+        "ENG_FURNITURE_REPAIR",
+        "ENG_WATER_SUPPLY",
+        "ENG_MEDICAL_GAS",
+        "ENG_BIOMEDICAL"
       ],
       "zones": [
         "MAIN-LOWER",
@@ -103,7 +116,9 @@
       "code": "ELECTRICAL",
       "name": "Synthetic Electrical Team",
       "services": [
-        "ENG_ELECTRICAL"
+        "ENG_ELECTRICAL",
+        "ENG_FIRE_SAFETY",
+        "ENG_POWER_BACKUP"
       ],
       "zones": [
         "MAIN-LOWER",
@@ -116,7 +131,9 @@
       "code": "IT_SUPPORT",
       "name": "Synthetic IT Support Team",
       "services": [
-        "IT_SUPPORT"
+        "IT_SUPPORT",
+        "IT_ROOM_ELECTRONICS",
+        "IT_WIFI_GUEST"
       ],
       "zones": [
         "MAIN-LOWER",
@@ -130,7 +147,13 @@
       "name": "Synthetic Porter Team",
       "services": [
         "PORTER_EQUIPMENT",
-        "PORTER_TRANSFER"
+        "PORTER_TRANSFER",
+        "PORTER_SPECIMEN",
+        "PORTER_MEDICINE",
+        "PORTER_DOCUMENTS",
+        "PORTER_MEAL",
+        "PORTER_GAS_CYLINDER",
+        "PORTER_BELONGINGS"
       ],
       "zones": [
         "MAIN-LOWER",
@@ -143,7 +166,11 @@
       "code": "CLINICAL_SUPPORT",
       "name": "Synthetic Clinical Support Team",
       "services": [
-        "CLINICAL_REVIEW"
+        "CLINICAL_REVIEW",
+        "CLINICAL_VITALS_CHECK",
+        "CLINICAL_NURSE_ASSIST",
+        "CLINICAL_URGENT_REVIEW",
+        "CLINICAL_DISCHARGE_ASSIST"
       ],
       "zones": [
         "MAIN-LOWER",
@@ -156,7 +183,10 @@
       "code": "BIOHAZARD",
       "name": "Synthetic Biohazard Team",
       "services": [
-        "HK_SPILL_BIO"
+        "HK_SPILL_BIO",
+        "BIO_SHARPS",
+        "BIO_INFECTIOUS_WASTE",
+        "BIO_HAZMAT_SPILL"
       ],
       "zones": [
         "MAIN-LOWER",
@@ -278,6 +308,270 @@
       "required_fields": [
         "location",
         "human_review"
+      ]
+    },
+    {
+      "code": "HK_TERMINAL_CLEAN",
+      "team": "HOUSEKEEPING",
+      "skill": "ROOM_CLEANING",
+      "required_fields": [
+        "location",
+        "area"
+      ]
+    },
+    {
+      "code": "HK_WASTE_REMOVAL",
+      "team": "HOUSEKEEPING",
+      "skill": "ROOM_CLEANING",
+      "required_fields": [
+        "location",
+        "area"
+      ]
+    },
+    {
+      "code": "HK_PEST_CONTROL",
+      "team": "HOUSEKEEPING",
+      "skill": "ROOM_CLEANING",
+      "required_fields": [
+        "location",
+        "area"
+      ]
+    },
+    {
+      "code": "HK_ODOUR_CONTROL",
+      "team": "HOUSEKEEPING",
+      "skill": "ROOM_CLEANING",
+      "required_fields": [
+        "location"
+      ]
+    },
+    {
+      "code": "HK_ROOM_SETUP",
+      "team": "HOUSEKEEPING",
+      "skill": "ROOM_CLEANING",
+      "required_fields": [
+        "location"
+      ]
+    },
+    {
+      "code": "LINEN_EXCHANGE",
+      "team": "LINEN",
+      "skill": "LINEN_HANDLING",
+      "required_fields": [
+        "location"
+      ]
+    },
+    {
+      "code": "LINEN_EXTRA_BEDDING",
+      "team": "LINEN",
+      "skill": "LINEN_HANDLING",
+      "required_fields": [
+        "location",
+        "item",
+        "quantity"
+      ]
+    },
+    {
+      "code": "LINEN_CURTAIN_CHANGE",
+      "team": "LINEN",
+      "skill": "LINEN_HANDLING",
+      "required_fields": [
+        "location",
+        "item"
+      ]
+    },
+    {
+      "code": "ENG_LIFT_FAULT",
+      "team": "ENGINEERING",
+      "skill": "LIFT_MAINTENANCE",
+      "required_fields": [
+        "location",
+        "equipment"
+      ]
+    },
+    {
+      "code": "ENG_FURNITURE_REPAIR",
+      "team": "ENGINEERING",
+      "skill": "CARPENTRY",
+      "required_fields": [
+        "location",
+        "equipment"
+      ]
+    },
+    {
+      "code": "ENG_WATER_SUPPLY",
+      "team": "ENGINEERING",
+      "skill": "PLUMBING",
+      "required_fields": [
+        "location",
+        "equipment"
+      ]
+    },
+    {
+      "code": "ENG_MEDICAL_GAS",
+      "team": "ENGINEERING",
+      "skill": "MEDICAL_GAS",
+      "required_fields": [
+        "location",
+        "equipment",
+        "hazard_review"
+      ]
+    },
+    {
+      "code": "ENG_BIOMEDICAL",
+      "team": "ENGINEERING",
+      "skill": "BIOMEDICAL",
+      "required_fields": [
+        "location",
+        "equipment"
+      ]
+    },
+    {
+      "code": "ENG_FIRE_SAFETY",
+      "team": "ELECTRICAL",
+      "skill": "ELECTRICAL",
+      "required_fields": [
+        "location",
+        "equipment"
+      ]
+    },
+    {
+      "code": "ENG_POWER_BACKUP",
+      "team": "ELECTRICAL",
+      "skill": "ELECTRICAL",
+      "required_fields": [
+        "location",
+        "equipment"
+      ]
+    },
+    {
+      "code": "IT_ROOM_ELECTRONICS",
+      "team": "IT_SUPPORT",
+      "skill": "IT_SUPPORT",
+      "required_fields": [
+        "location",
+        "equipment"
+      ]
+    },
+    {
+      "code": "IT_WIFI_GUEST",
+      "team": "IT_SUPPORT",
+      "skill": "IT_SUPPORT",
+      "required_fields": [
+        "location",
+        "equipment_or_service"
+      ]
+    },
+    {
+      "code": "PORTER_SPECIMEN",
+      "team": "PORTER",
+      "skill": "EQUIPMENT_TRANSPORT",
+      "required_fields": [
+        "location"
+      ]
+    },
+    {
+      "code": "PORTER_MEDICINE",
+      "team": "PORTER",
+      "skill": "EQUIPMENT_TRANSPORT",
+      "required_fields": [
+        "location"
+      ]
+    },
+    {
+      "code": "PORTER_DOCUMENTS",
+      "team": "PORTER",
+      "skill": "EQUIPMENT_TRANSPORT",
+      "required_fields": [
+        "location"
+      ]
+    },
+    {
+      "code": "PORTER_MEAL",
+      "team": "PORTER",
+      "skill": "EQUIPMENT_TRANSPORT",
+      "required_fields": [
+        "location"
+      ]
+    },
+    {
+      "code": "PORTER_GAS_CYLINDER",
+      "team": "PORTER",
+      "skill": "EQUIPMENT_TRANSPORT",
+      "required_fields": [
+        "location",
+        "item"
+      ]
+    },
+    {
+      "code": "PORTER_BELONGINGS",
+      "team": "PORTER",
+      "skill": "EQUIPMENT_TRANSPORT",
+      "required_fields": [
+        "location"
+      ]
+    },
+    {
+      "code": "CLINICAL_VITALS_CHECK",
+      "team": "CLINICAL_SUPPORT",
+      "skill": "CLINICAL_REVIEW",
+      "required_fields": [
+        "location",
+        "human_review"
+      ]
+    },
+    {
+      "code": "CLINICAL_NURSE_ASSIST",
+      "team": "CLINICAL_SUPPORT",
+      "skill": "CLINICAL_REVIEW",
+      "required_fields": [
+        "location",
+        "human_review"
+      ]
+    },
+    {
+      "code": "CLINICAL_URGENT_REVIEW",
+      "team": "CLINICAL_SUPPORT",
+      "skill": "CLINICAL_REVIEW",
+      "required_fields": [
+        "location",
+        "human_review"
+      ]
+    },
+    {
+      "code": "CLINICAL_DISCHARGE_ASSIST",
+      "team": "CLINICAL_SUPPORT",
+      "skill": "CLINICAL_REVIEW",
+      "required_fields": [
+        "location",
+        "human_review"
+      ]
+    },
+    {
+      "code": "BIO_SHARPS",
+      "team": "BIOHAZARD",
+      "skill": "BIOHAZARD_RESPONSE",
+      "required_fields": [
+        "location",
+        "hazard_review"
+      ]
+    },
+    {
+      "code": "BIO_INFECTIOUS_WASTE",
+      "team": "BIOHAZARD",
+      "skill": "BIOHAZARD_RESPONSE",
+      "required_fields": [
+        "location",
+        "hazard_review"
+      ]
+    },
+    {
+      "code": "BIO_HAZMAT_SPILL",
+      "team": "BIOHAZARD",
+      "skill": "BIOHAZARD_RESPONSE",
+      "required_fields": [
+        "location",
+        "hazard_review"
       ]
     }
   ],
@@ -426,7 +720,10 @@
         "EAST"
       ],
       "skills": [
-        "HVAC"
+        "HVAC",
+        "CARPENTRY",
+        "LIFT_MAINTENANCE",
+        "BIOMEDICAL"
       ],
       "shift": "ON_DUTY",
       "active": true,
@@ -448,7 +745,10 @@
       ],
       "skills": [
         "HVAC",
-        "PLUMBING"
+        "PLUMBING",
+        "LIFT_MAINTENANCE",
+        "MEDICAL_GAS",
+        "BIOMEDICAL"
       ],
       "shift": "ON_DUTY",
       "active": true,
@@ -470,7 +770,9 @@
       "skills": [
         "HVAC",
         "PLUMBING",
-        "ELECTRICAL"
+        "ELECTRICAL",
+        "LIFT_MAINTENANCE",
+        "BIOMEDICAL"
       ],
       "shift": "ON_DUTY",
       "active": true,
@@ -642,7 +944,8 @@
         "EAST"
       ],
       "skills": [
-        "PLUMBING"
+        "PLUMBING",
+        "CARPENTRY"
       ],
       "shift": "ON_DUTY",
       "active": true,
@@ -725,7 +1028,9 @@
       ],
       "skills": [
         "HVAC",
-        "PLUMBING"
+        "PLUMBING",
+        "MEDICAL_GAS",
+        "CARPENTRY"
       ],
       "shift": "ON_DUTY",
       "active": true,
@@ -746,7 +1051,10 @@
       ],
       "skills": [
         "HVAC",
-        "PLUMBING"
+        "PLUMBING",
+        "LIFT_MAINTENANCE",
+        "MEDICAL_GAS",
+        "BIOMEDICAL"
       ],
       "shift": "ON_DUTY",
       "active": true,
@@ -763,7 +1071,8 @@
       "team": "ELECTRICAL",
       "site": "p4-synthetic-demo",
       "zones": [
-        "ANNEX"
+        "ANNEX",
+        "MAIN-LOWER"
       ],
       "skills": [
         "ELECTRICAL"

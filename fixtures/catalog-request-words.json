@@ -4,15 +4,86 @@
   "description": "Request vocabulary for existing service tasks. These are service aliases, not counted delivery stock, clinical advice or new routing rules.",
   "services": [
     {
-      "service_code": "CLINICAL_REVIEW",
-      "display_name": "Clinical review",
+      "service_code": "LINEN_DELIVERY",
+      "display_name": "Linen delivery",
       "aliases": [
-        "nursing review",
-        "nurse assistance",
-        "request a nurse",
-        "clinical assessment",
-        "patient needs a clinical check",
-        "nurse check requested"
+        "linen delivery",
+        "fresh linen",
+        "clean linen",
+        "bed linen",
+        "linen request",
+        "bedsheet and towel",
+        "bedsheet change",
+        "change bedsheet",
+        "change the bedsheet",
+        "fresh bedsheet",
+        "towel and bedsheet"
+      ]
+    },
+    {
+      "service_code": "HK_CLEAN",
+      "display_name": "Room cleaning",
+      "aliases": [
+        "room cleaning",
+        "floor cleaning",
+        "bathroom cleaning",
+        "toilet cleaning",
+        "dusting",
+        "dirty room",
+        "clean the room",
+        "empty the room bin",
+        "mop the floor",
+        "mop the room",
+        "sweep the room",
+        "clean the room floor"
+      ]
+    },
+    {
+      "service_code": "HK_SPILL_NON_HAZARDOUS",
+      "display_name": "Non-hazardous spill cleanup",
+      "aliases": [
+        "water spill",
+        "spilled drinking water",
+        "spilled tea",
+        "spilled coffee",
+        "spilled juice",
+        "non-hazardous spill",
+        "plain water on floor",
+        "clean up spilled water",
+        "spilled water on floor",
+        "mop the spilled water"
+      ]
+    },
+    {
+      "service_code": "HK_ROOM_SUPPLY_DELIVERY",
+      "display_name": "Room supply delivery",
+      "aliases": [
+        "room supply delivery",
+        "room supplies",
+        "toiletries delivery",
+        "bring toiletries",
+        "room essentials",
+        "bathroom supplies",
+        "guest supplies",
+        "supply delivery",
+        "bring supplies to room",
+        "daily essentials"
+      ]
+    },
+    {
+      "service_code": "HK_SPILL_BIO",
+      "display_name": "Blood or body-fluid spill cleanup",
+      "aliases": [
+        "blood spill",
+        "body fluid spill",
+        "vomit spill",
+        "urine spill",
+        "faeces spill",
+        "feces spill",
+        "blood on floor",
+        "body fluid cleanup",
+        "vomit on floor",
+        "blood spill cleanup"
       ]
     },
     {
@@ -26,21 +97,10 @@
         "AC leaking",
         "AC making noise",
         "room too hot",
-        "room too cold"
-      ]
-    },
-    {
-      "service_code": "ENG_ELECTRICAL",
-      "display_name": "Electrical maintenance",
-      "aliases": [
-        "light not working",
-        "flickering light",
-        "bulb replacement",
-        "switch fault",
-        "power socket not working",
-        "electrical outlet fault",
-        "power failure",
-        "ceiling fan not working"
+        "room too cold",
+        "AC stopped working",
+        "AC blower not working",
+        "AC cooling problem"
       ]
     },
     {
@@ -55,49 +115,33 @@
         "toilet not flushing",
         "no water from tap",
         "shower not working",
-        "drain blockage"
+        "drain blockage",
+        "tap not working",
+        "washbasin leaking",
+        "flush tank leaking",
+        "sink leaking",
+        "shower blocked",
+        "overhead tank leaking"
       ]
     },
     {
-      "service_code": "HK_CLEAN",
-      "display_name": "Room cleaning",
+      "service_code": "ENG_ELECTRICAL",
+      "display_name": "Electrical maintenance",
       "aliases": [
-        "room cleaning",
-        "floor cleaning",
-        "bathroom cleaning",
-        "toilet cleaning",
-        "dusting",
-        "dirty room",
-        "clean the room",
-        "empty the room bin"
-      ]
-    },
-    {
-      "service_code": "HK_SPILL_BIO",
-      "display_name": "Blood or body-fluid spill cleanup",
-      "aliases": [
-        "blood spill",
-        "body fluid spill",
-        "vomit spill",
-        "urine spill",
-        "faeces spill",
-        "feces spill",
-        "blood on floor",
-        "body fluid cleanup"
-      ]
-    },
-    {
-      "service_code": "HK_SPILL_NON_HAZARDOUS",
-      "display_name": "Non-hazardous spill cleanup",
-      "aliases": [
-        "water spill",
-        "spilled drinking water",
-        "spilled tea",
-        "spilled coffee",
-        "spilled juice",
-        "non-hazardous spill",
-        "plain water on floor",
-        "clean up spilled water"
+        "light not working",
+        "flickering light",
+        "bulb replacement",
+        "switch fault",
+        "power socket not working",
+        "electrical outlet fault",
+        "power failure",
+        "ceiling fan not working",
+        "tube light not working",
+        "emergency light not working",
+        "mcb tripping",
+        "fan regulator not working",
+        "socket sparking",
+        "wiring fault"
       ]
     },
     {
@@ -111,7 +155,32 @@
         "printer not printing",
         "login problem",
         "password reset help",
-        "hospital portal not opening"
+        "hospital portal not opening",
+        "printer jam",
+        "printer offline",
+        "scanner not working",
+        "photocopier not working",
+        "email not working",
+        "hospital app not opening"
+      ]
+    },
+    {
+      "service_code": "PORTER_EQUIPMENT",
+      "display_name": "Equipment transport",
+      "aliases": [
+        "equipment transport",
+        "wheelchair request",
+        "bring wheelchair",
+        "stretcher transport",
+        "trolley request",
+        "walker request",
+        "commode chair request",
+        "bring equipment to room",
+        "equipment delivery",
+        "collect wheelchair",
+        "wheelchair collection",
+        "nebulizer machine request",
+        "weighing scale request"
       ]
     },
     {
@@ -125,7 +194,514 @@
         "transport patient to scan",
         "wheelchair patient transfer",
         "bed patient transfer",
-        "trolley patient transfer"
+        "trolley patient transfer",
+        "take patient to scan",
+        "shift patient to ward",
+        "patient transfer request",
+        "move patient to another room"
+      ]
+    },
+    {
+      "service_code": "CLINICAL_REVIEW",
+      "display_name": "Clinical review",
+      "aliases": [
+        "nursing review",
+        "nurse assistance",
+        "request a nurse",
+        "clinical assessment",
+        "patient needs a clinical check",
+        "nurse check requested",
+        "nurse visit",
+        "clinical check",
+        "nursing assistance",
+        "request nursing review"
+      ]
+    },
+    {
+      "service_code": "HK_TERMINAL_CLEAN",
+      "display_name": "Terminal and discharge cleaning",
+      "aliases": [
+        "terminal cleaning",
+        "discharge cleaning",
+        "post discharge cleaning",
+        "deep cleaning room",
+        "room disinfection",
+        "sanitize room",
+        "sanitise room",
+        "room fumigation"
+      ]
+    },
+    {
+      "service_code": "HK_WASTE_REMOVAL",
+      "display_name": "Waste and garbage removal",
+      "aliases": [
+        "remove garbage",
+        "garbage removal",
+        "clear dustbin",
+        "empty dustbin",
+        "dustbin full",
+        "waste collection",
+        "trash removal",
+        "remove bin bag",
+        "throw the waste",
+        "waste bin overflowing",
+        "empty the bin",
+        "remove trash"
+      ]
+    },
+    {
+      "service_code": "HK_PEST_CONTROL",
+      "display_name": "Pest control request",
+      "aliases": [
+        "pest control",
+        "cockroach problem",
+        "cockroach in room",
+        "cockroach in bathroom",
+        "ant problem",
+        "ants in room",
+        "rat in room",
+        "rats in room",
+        "lizard in room",
+        "insect problem",
+        "bed bugs"
+      ]
+    },
+    {
+      "service_code": "HK_ODOUR_CONTROL",
+      "display_name": "Odour and bad smell removal",
+      "aliases": [
+        "bad smell",
+        "foul smell",
+        "room smells",
+        "smelly room",
+        "odor removal",
+        "odour removal",
+        "damp smell",
+        "musty smell",
+        "room stinks"
+      ]
+    },
+    {
+      "service_code": "HK_ROOM_SETUP",
+      "display_name": "Room setup and extra bed arrangement",
+      "aliases": [
+        "room setup",
+        "prepare the room",
+        "extra bed setup",
+        "arrange bed",
+        "room ready for admission",
+        "admission room preparation",
+        "shift the bed",
+        "rearrange furniture",
+        "set up extra bed"
+      ]
+    },
+    {
+      "service_code": "LINEN_EXCHANGE",
+      "display_name": "Soiled linen pickup",
+      "aliases": [
+        "soiled linen pickup",
+        "dirty linen collection",
+        "soiled linen collection",
+        "linen exchange",
+        "collect used linen",
+        "collect dirty linen",
+        "used bedsheet pickup",
+        "dirty bedsheet pickup",
+        "soiled towel pickup",
+        "dirty towel collection",
+        "collect soiled clothes",
+        "used linen pickup"
+      ]
+    },
+    {
+      "service_code": "LINEN_EXTRA_BEDDING",
+      "display_name": "Extra bedding request",
+      "aliases": [
+        "extra bedding",
+        "extra blanket",
+        "extra blankets",
+        "extra pillow",
+        "extra pillows",
+        "additional blanket",
+        "additional pillow",
+        "more blankets",
+        "more pillows",
+        "warm blanket",
+        "spare blanket"
+      ]
+    },
+    {
+      "service_code": "LINEN_CURTAIN_CHANGE",
+      "display_name": "Curtain and privacy screen change",
+      "aliases": [
+        "curtain change",
+        "change curtain",
+        "curtain replacement",
+        "privacy curtain",
+        "bed curtain",
+        "ward curtain",
+        "curtain wash",
+        "change privacy screen",
+        "privacy screen change",
+        "change bed curtain"
+      ]
+    },
+    {
+      "service_code": "ENG_LIFT_FAULT",
+      "display_name": "Lift and elevator fault",
+      "aliases": [
+        "lift not working",
+        "lift fault",
+        "elevator not working",
+        "elevator fault",
+        "lift stuck",
+        "lift door not opening",
+        "lift making noise",
+        "lift button not working"
+      ]
+    },
+    {
+      "service_code": "ENG_FURNITURE_REPAIR",
+      "display_name": "Furniture, bed and door repair",
+      "aliases": [
+        "furniture repair",
+        "bed repair",
+        "bed broken",
+        "bed rail broken",
+        "door jammed",
+        "door lock not working",
+        "door handle broken",
+        "cupboard door broken",
+        "window not closing",
+        "chair broken",
+        "table broken",
+        "lock broken",
+        "curtain rod broken",
+        "bed stuck"
+      ]
+    },
+    {
+      "service_code": "ENG_WATER_SUPPLY",
+      "display_name": "Hot water and water cooler fault",
+      "aliases": [
+        "no hot water",
+        "hot water not working",
+        "water cooler not working",
+        "water cooler leaking",
+        "water purifier not working",
+        "water purifier leaking",
+        "geyser not working",
+        "drinking water tap not working",
+        "no cold water",
+        "water heater not working",
+        "cold water not working"
+      ]
+    },
+    {
+      "service_code": "ENG_MEDICAL_GAS",
+      "display_name": "Medical gas and oxygen outlet fault",
+      "aliases": [
+        "oxygen outlet not working",
+        "oxygen outlet leaking",
+        "oxygen leak",
+        "oxygen pressure low",
+        "medical gas alarm",
+        "medical gas fault",
+        "gas outlet leaking",
+        "wall suction not working",
+        "suction outlet not working",
+        "vacuum outlet fault",
+        "medical air fault"
+      ]
+    },
+    {
+      "service_code": "ENG_BIOMEDICAL",
+      "display_name": "Medical equipment fault",
+      "aliases": [
+        "monitor not working",
+        "bedside monitor fault",
+        "monitor alarm",
+        "infusion pump alarm",
+        "infusion pump not working",
+        "syringe pump fault",
+        "ventilator fault",
+        "ventilator alarm",
+        "ecg machine not working",
+        "bp machine not working",
+        "pulse oximeter not working",
+        "oxygen concentrator not working",
+        "suction machine not working",
+        "nebulizer not working",
+        "defibrillator fault",
+        "medical equipment fault"
+      ]
+    },
+    {
+      "service_code": "ENG_FIRE_SAFETY",
+      "display_name": "Fire safety device fault",
+      "aliases": [
+        "fire alarm beeping",
+        "fire alarm fault",
+        "fire alarm not working",
+        "smoke detector beeping",
+        "smoke detector chirping",
+        "smoke detector fault",
+        "fire extinguisher expired",
+        "fire panel alarm",
+        "fire safety fault"
+      ]
+    },
+    {
+      "service_code": "ENG_POWER_BACKUP",
+      "display_name": "Power backup and generator fault",
+      "aliases": [
+        "generator not working",
+        "generator fault",
+        "ups not working",
+        "ups beeping",
+        "ups alarm",
+        "inverter not working",
+        "power backup not working",
+        "power backup fault",
+        "battery backup fault",
+        "ups battery dead"
+      ]
+    },
+    {
+      "service_code": "IT_ROOM_ELECTRONICS",
+      "display_name": "TV, telephone and nurse-call fault",
+      "aliases": [
+        "tv not working",
+        "television not working",
+        "tv remote not working",
+        "remote not working",
+        "tv no signal",
+        "television fault",
+        "telephone not working",
+        "intercom not working",
+        "handset not working",
+        "nurse call not working",
+        "call bell not working",
+        "nurse call button not working",
+        "bedside phone not working",
+        "patient tv not working"
+      ]
+    },
+    {
+      "service_code": "IT_WIFI_GUEST",
+      "display_name": "Room Wi-Fi assistance",
+      "aliases": [
+        "wifi password",
+        "wifi not connecting",
+        "guest wifi access",
+        "wifi slow",
+        "internet on phone",
+        "wifi help",
+        "wifi login problem",
+        "wifi signal weak",
+        "mobile internet help"
+      ]
+    },
+    {
+      "service_code": "PORTER_SPECIMEN",
+      "display_name": "Specimen and sample transport",
+      "aliases": [
+        "sample transport",
+        "send sample to lab",
+        "specimen pickup",
+        "specimen transport",
+        "take sample to laboratory",
+        "urine sample to lab",
+        "biopsy sample transport",
+        "sample to pathology",
+        "sample delivery to lab"
+      ]
+    },
+    {
+      "service_code": "PORTER_MEDICINE",
+      "display_name": "Medicine and pharmacy delivery",
+      "aliases": [
+        "medicine delivery",
+        "bring medicine from pharmacy",
+        "send medicine to room",
+        "pharmacy delivery",
+        "collect medicine",
+        "medicine from pharmacy",
+        "tablet delivery",
+        "injection from pharmacy",
+        "pharmacy pickup",
+        "medicine pickup"
+      ]
+    },
+    {
+      "service_code": "PORTER_DOCUMENTS",
+      "display_name": "Medical records and document transport",
+      "aliases": [
+        "file transport",
+        "send file to doctor",
+        "documents to ward",
+        "medical record transport",
+        "case file delivery",
+        "discharge papers delivery",
+        "reports to doctor",
+        "send reports to ward",
+        "document pickup",
+        "patient file transport"
+      ]
+    },
+    {
+      "service_code": "PORTER_MEAL",
+      "display_name": "Meal and diet tray delivery",
+      "aliases": [
+        "meal delivery",
+        "food tray delivery",
+        "bring breakfast",
+        "lunch tray",
+        "dinner tray",
+        "diet tray",
+        "collect food tray",
+        "patient food delivery",
+        "meal tray pickup",
+        "food delivery",
+        "breakfast tray",
+        "send food to room",
+        "bring dinner",
+        "bring lunch",
+        "bring breakfast to room",
+        "bring food to room"
+      ]
+    },
+    {
+      "service_code": "PORTER_GAS_CYLINDER",
+      "display_name": "Oxygen cylinder transport",
+      "aliases": [
+        "oxygen cylinder transport",
+        "bring oxygen cylinder",
+        "oxygen cylinder change",
+        "oxygen cylinder delivery",
+        "empty cylinder collection",
+        "gas cylinder delivery",
+        "oxygen cylinder pickup",
+        "oxygen cylinder request"
+      ]
+    },
+    {
+      "service_code": "PORTER_BELONGINGS",
+      "display_name": "Patient belongings transport",
+      "aliases": [
+        "patient belongings",
+        "belongings transport",
+        "luggage transport",
+        "shift patient luggage",
+        "bring luggage from home",
+        "attendant luggage",
+        "patient bag transport",
+        "belongings to ward",
+        "luggage pickup"
+      ]
+    },
+    {
+      "service_code": "CLINICAL_VITALS_CHECK",
+      "display_name": "Vitals check request",
+      "aliases": [
+        "check vitals",
+        "vitals check",
+        "vital signs check",
+        "bp check",
+        "check bp",
+        "temperature check",
+        "pulse check",
+        "spo2 check",
+        "oxygen level check",
+        "nurse to check patient"
+      ]
+    },
+    {
+      "service_code": "CLINICAL_NURSE_ASSIST",
+      "display_name": "Nurse assistance",
+      "aliases": [
+        "nurse help",
+        "need nurse help",
+        "assist patient",
+        "help patient to toilet",
+        "patient needs nurse",
+        "nurse to attend patient",
+        "patient care assistance",
+        "nurse support"
+      ]
+    },
+    {
+      "service_code": "CLINICAL_URGENT_REVIEW",
+      "display_name": "Urgent clinical escalation",
+      "aliases": [
+        "patient condition changed",
+        "patient is unwell",
+        "urgent nurse",
+        "doctor review needed",
+        "urgent clinical review",
+        "patient getting worse",
+        "immediate clinical review",
+        "emergency nurse"
+      ]
+    },
+    {
+      "service_code": "CLINICAL_DISCHARGE_ASSIST",
+      "display_name": "Discharge assistance",
+      "aliases": [
+        "discharge assistance",
+        "patient ready for discharge",
+        "discharge process",
+        "discharge summary request",
+        "help with discharge",
+        "discharge clearance",
+        "discharge formalities"
+      ]
+    },
+    {
+      "service_code": "BIO_SHARPS",
+      "display_name": "Sharps and needle disposal",
+      "aliases": [
+        "needle disposal",
+        "sharps container",
+        "sharps box full",
+        "throw used needle",
+        "syringe disposal",
+        "used syringe pickup",
+        "needle prick",
+        "needle injury",
+        "sharps disposal",
+        "used needle box"
+      ]
+    },
+    {
+      "service_code": "BIO_INFECTIOUS_WASTE",
+      "display_name": "Infectious waste collection",
+      "aliases": [
+        "infectious waste",
+        "medical waste removal",
+        "biohazard waste",
+        "red bag waste",
+        "yellow bag waste",
+        "infected waste pickup",
+        "used gloves disposal",
+        "ppe disposal",
+        "infectious waste pickup",
+        "medical waste collection"
+      ]
+    },
+    {
+      "service_code": "BIO_HAZMAT_SPILL",
+      "display_name": "Chemical or hazardous spill cleanup",
+      "aliases": [
+        "chemical spill",
+        "hazardous spill",
+        "mercury spill",
+        "chemical leak",
+        "hazmat cleanup",
+        "acid spill",
+        "disinfectant spill",
+        "solvent spill"
       ]
     }
   ]

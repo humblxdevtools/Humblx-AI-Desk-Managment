@@ -400,7 +400,7 @@ var (
 
 	urgencyWords = []string{"urgent", "urgency", "immediately", "right now", "asap", "emergency", "critical"}
 
-	hazardWords = []string{"blood", "hazard", "hazardous", "chemical", "infectious", "needle", "biohazard", "vomit"}
+	hazardWords = []string{"blood", "hazard", "hazardous", "chemical", "infectious", "needle", "biohazard", "vomit", "fire", "sparking", "spark", "short circuit", "smoke", "mercury", "acid"}
 )
 
 // Normalize lowercases text, drops punctuation and collapses whitespace. Offsets returned by the
@@ -528,10 +528,18 @@ func InferAttributes(normalized string) map[string]string {
 		words []string
 	}{
 		{"AC", []string{"ac", "air conditioner", "air conditioning", "aircon", "cooling", "cool"}},
-		{"Plumbing", []string{"plumbing", "tap", "washbasin", "wash basin", "toilet", "drain", "flush", "pipe", "sink", "shower"}},
-		{"Electrical", []string{"electrical", "light", "lighting", "fan", "switch", "socket", "power", "wiring", "outlet", "bulb"}},
+		{"Fire safety", []string{"fire alarm", "smoke detector", "fire extinguisher", "fire panel", "fire safety"}},
+		{"Biomedical", []string{"monitor", "bedside monitor", "infusion pump", "syringe pump", "ventilator", "ecg", "bp machine", "pulse oximeter", "oxygen concentrator", "suction machine", "nebulizer", "nebuliser", "defibrillator", "medical equipment"}},
+		{"Medical gas", []string{"oxygen outlet", "oxygen leak", "oxygen pressure", "medical gas", "wall suction", "suction outlet", "vacuum outlet", "medical air"}},
+		{"Power backup", []string{"generator", "ups", "inverter", "battery backup"}},
+		{"TV", []string{"tv", "television", "remote", "set top box"}},
+		{"Telephone", []string{"telephone", "phone", "intercom", "handset"}},
+		{"Nurse call", []string{"nurse call", "call bell", "call button"}},
 		{"Lift", []string{"lift", "elevator"}},
-		{"IT", []string{"wifi", "wi fi", "internet", "portal", "computer", "login", "printer", "network", "password"}},
+		{"IT", []string{"wifi", "wi fi", "internet", "portal", "computer", "login", "printer", "scanner", "photocopier", "email", "network", "password"}},
+		{"Furniture", []string{"furniture", "bed rail", "bed", "door", "cupboard", "chair", "table", "window", "lock", "curtain rod"}},
+		{"Plumbing", []string{"plumbing", "tap", "washbasin", "wash basin", "toilet", "drain", "flush", "pipe", "sink", "shower", "water cooler", "purifier", "geyser", "water heater", "hot water", "cold water"}},
+		{"Electrical", []string{"electrical", "light", "lighting", "fan", "switch", "socket", "power", "wiring", "outlet", "bulb", "mcb", "sparking", "short circuit"}},
 	}
 	for _, entry := range equipment {
 		for _, word := range entry.words {
@@ -575,7 +583,7 @@ func InferAttributes(normalized string) map[string]string {
 		{"BATHROOM", []string{"bathroom", "washroom", "toilet", "restroom"}},
 		{"WARD", []string{"ward", "hall", "corridor"}},
 		{"FLOOR", []string{"floor", "staircase", "lobby"}},
-		{"ROOM", []string{"room", "bed area"}},
+		{"ROOM", []string{"room", "bed area", "dustbin", "bin", "garbage", "trash", "waste bin", "cockroach", "ants", "rat", "rats", "lizard", "insect problem", "bed bugs", "pest control", "terminal cleaning", "discharge cleaning", "fumigation", "room disinfection", "dusting", "mop", "sweep"}},
 	}
 	for _, entry := range areas {
 		matched := false
@@ -598,15 +606,11 @@ func InferAttributes(normalized string) map[string]string {
 }
 
 func containsWord(normalized, word string) bool {
-	if strings.Contains(normalized, " "+word+" ") {
-		return true
+	if word == "" {
+		return false
 	}
-	for _, token := range strings.Fields(normalized) {
-		if token == word {
-			return true
-		}
-	}
-	return false
+	// Pad both ends so a word or multi-word phrase at the very start or end of the text also matches.
+	return strings.Contains(" "+normalized+" ", " "+word+" ")
 }
 
 // originalSlice returns the caller's own wording for a matched alias when it can be located.

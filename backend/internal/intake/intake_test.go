@@ -462,3 +462,90 @@ func TestNormalizeKeepsCombiningMarks(t *testing.T) {
 		t.Fatalf("Hindi sentence was mangled: %q", got)
 	}
 }
+
+// The enriched catalog adds repair, cleaning and logistics domains; InferAttributes must read their
+// equipment and area words even when the phrase is at the very start of the caller sentence.
+func TestEnrichedServiceAttributes(t *testing.T) {
+	cases := []struct {
+		text      string
+		equipment string
+		area      string
+	}{
+		{"Fire alarm is beeping near room 204", "Fire safety", "ROOM"},
+		{"TV remote not working in room 204.", "TV", "ROOM"},
+		{"Ventilator alarm is beeping in room 204", "Biomedical", "ROOM"},
+		{"Water cooler leaking in the bathroom", "Plumbing", "BATHROOM"},
+		{"Door lock not working", "Furniture", ""},
+		{"Ups not working in room 203", "Power backup", "ROOM"},
+		{"Cockroach problem", "", "ROOM"},
+		{"Remove garbage", "", "ROOM"},
+	}
+	for _, tc := range cases {
+		attrs := InferAttributes(Normalize(tc.text))
+		if attrs == nil {
+			attrs = map[string]string{}
+		}
+		if attrs["equipment"] != tc.equipment {
+			t.Errorf("%q equipment: want %q, got %q", tc.text, tc.equipment, attrs["equipment"])
+		}
+		if attrs["area"] != tc.area {
+			t.Errorf("%q area: want %q, got %q", tc.text, tc.area, attrs["area"])
+		}
+	}
+}
+
+// Rule extraction routes representative requests from the enriched catalog to their own services without
+// asking for facts the caller already supplied.
+func TestEnrichedCatalogRulesRouteNewServices(t *testing.T) {
+	catalog := testCatalog()
+	catalog.Services = append(catalog.Services,
+		domain.CatalogService{
+			ServiceID: "svc-pest", ServiceCode: "HK_PEST_CONTROL", DisplayName: "Pest control request",
+			Aliases: []string{"pest control", "cockroach problem"}, RequiredFields: []string{"location", "area"},
+		},
+		domain.CatalogService{
+			ServiceID: "svc-lift", ServiceCode: "ENG_LIFT_FAULT", DisplayName: "Lift and elevator fault",
+			Aliases: []string{"lift not working", "elevator not working"}, RequiredFields: []string{"location", "equipment"},
+		},
+		domain.CatalogService{
+			ServiceID: "svc-fire", ServiceCode: "ENG_FIRE_SAFETY", DisplayName: "Fire safety device fault",
+			Aliases: []string{"fire alarm beeping", "smoke detector beeping"}, RequiredFields: []string{"location", "equipment"},
+		},
+	)
+	cases := []struct {
+		text, service, attribute, value string
+	}{
+		{"Cockroach problem in room 203", "HK_PEST_CONTROL", "area", "ROOM"},
+		{"The lift is not working in room 203", "ENG_LIFT_FAULT", "equipment", "Lift"},
+		{"Fire alarm is beeping in room 203", "ENG_FIRE_SAFETY", "equipment", "Fire safety"},
+	}
+	for _, tc := range cases {
+		draft := newDraft(tc.text, domain.ChannelQRText, trustedRoom(), catalog)
+		if len(draft.Tasks) != 1 || draft.Tasks[0].ServiceCode != tc.service {
+			t.Fatalf("%q: want %s, got %+v", tc.text, tc.service, draft.Tasks)
+		}
+		if got := draft.Tasks[0].Attributes[tc.attribute]; got != tc.value {
+			t.Fatalf("%q %s: want %q, got %q", tc.text, tc.attribute, tc.value, got)
+		}
+		if draft.Readiness != domain.ReadinessReadyToCommit {
+			t.Fatalf("%q: want READY_TO_COMMIT, got %s (next %+v)", tc.text, draft.Readiness, draft.NextQuestion)
+		}
+	}
+}
+
+// Fire, sparking and chemical evidence is hazard evidence; a plain delivery stays routine.
+func TestEnrichedHazardUrgency(t *testing.T) {
+	cases := map[string]string{
+		"fire alarm is beeping":       "POSSIBLE_HAZARD",
+		"socket sparking in room 204": "POSSIBLE_HAZARD",
+		"chemical spill in bathroom":  "POSSIBLE_HAZARD",
+		"used syringe near the bed":   "ROUTINE",
+		"bring dinner to room 203":    "ROUTINE",
+		"urgent nurse for room 203":   "URGENT",
+	}
+	for text, want := range cases {
+		if got := ClassifyUrgency(Normalize(text)); got != want {
+			t.Errorf("urgency for %q: want %s, got %s", text, want, got)
+		}
+	}
+}

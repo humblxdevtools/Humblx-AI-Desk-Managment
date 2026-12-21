@@ -27,14 +27,50 @@ const providerName = "sarvam"
 // Hindi and Hinglish. They are printed beside the item in the prompt so a romanized message such as
 // "enakku thanneerum thundum vendum" maps "thanneer" to WATER_BOTTLE and "thundu" to TOWEL without guessing.
 var romanizedItemWords = map[string][]string{
-	"TOWEL":        {"thundu", "thundum", "thundam", "tundu", "towel", "towels"},
-	"WATER_BOTTLE": {"thanneer", "thanneerum", "thanni", "thannir", "paani", "pani", "jal", "vellam", "botal", "bottil", "bottle"},
-	"GAMCHHA":      {"gamchha", "gamcha", "towel cloth"},
-	"BEDSHEET":     {"bedsheet", "bed sheet", "chadar", "chaddar", "sheet"},
-	"BLANKET":      {"blanket", "kambal", "kambalam", "rajai"},
-	"PILLOW":       {"pillow", "thalayanai", "takiya"},
-	"SOAP":         {"soap", "sabun", "soap bar"},
-	"WHEELCHAIR":   {"wheelchair", "wheel chair"},
+	// linen
+	"TOWEL":          {"thundu", "thundum", "thundam", "tundu", "towel", "towels", "hand towel", "face towel"},
+	"GAMCHHA":        {"gamchha", "gamcha", "towel cloth"},
+	"BEDSHEET":       {"bedsheet", "bed sheet", "chadar", "chaddar", "sheet"},
+	"BLANKET":        {"blanket", "kambal", "kambalam", "rajai", "baby blanket"},
+	"PILLOW":         {"pillow", "thalayanai", "takiya"},
+	"MATTRESS_COVER": {"mattress cover", "mattress", "gadda"},
+	"PATIENT_GOWN":   {"gown", "hospital gown", "patient dress", "kapde"},
+	"BATH_MAT":       {"bath mat", "floor mat"},
+	"CURTAIN":        {"curtain", "parda", "thirai"},
+	"PRIVACY_SCREEN": {"privacy screen", "bed screen"},
+	"EXTRA_BLANKET":  {"extra blanket", "kambal", "rajai", "blanket"},
+	"EXTRA_PILLOW":   {"extra pillow", "takiya", "thalayanai", "pillow"},
+	// porter equipment
+	"WHEELCHAIR":      {"wheelchair", "wheel chair", "wheel chair"},
+	"WALKER":          {"walker", "walking frame"},
+	"CRUTCHES":        {"crutches", "crutch"},
+	"COMMODE_CHAIR":   {"commode chair", "commode", "bedside commode"},
+	"STRETCHER":       {"stretcher", "trolley", "patient trolley"},
+	"NEBULIZER":       {"nebulizer", "nebuliser", "nebulizer machine"},
+	"WEIGHING_SCALE":  {"weighing scale", "weight machine"},
+	"OXYGEN_CYLINDER": {"oxygen cylinder", "gas cylinder"},
+	// room supplies
+	"WATER_BOTTLE":       {"thanneer", "thanneerum", "thanni", "thannir", "paani", "pani", "jal", "vellam", "botal", "bottil", "bottle"},
+	"SOAP":               {"soap", "sabun", "soap bar"},
+	"TOILET_PAPER":       {"toilet paper", "toilet roll", "tissue", "tissue roll"},
+	"TISSUE_BOX":         {"tissue box", "facial tissue", "tissue paper", "paper napkin"},
+	"DENTAL_KIT":         {"dental kit", "toothbrush", "toothpaste", "tooth brush", "brush", "paste"},
+	"COMB":               {"comb", "kanghi", "kangi"},
+	"SHAVING_KIT":        {"shaving kit", "razor", "ustara"},
+	"SLIPPERS":           {"slippers", "slipper", "chappal", "chappals", "footwear"},
+	"SANITARY_PAD":       {"sanitary pad", "sanitary napkin", "pad"},
+	"ADULT_DIAPER":       {"adult diaper", "diaper", "nappy", "incontinence pad"},
+	"BEDPAN":             {"bedpan", "bed pan", "urinal", "urine pot"},
+	"HAND_SANITIZER":     {"hand sanitizer", "hand sanitiser", "sanitizer", "hand rub"},
+	"WET_WIPES":          {"wet wipes", "wet tissue", "wipes"},
+	"PAPER_CUP":          {"paper cup", "disposable cup", "tumbler", "cup"},
+	"SPOON":              {"spoon", "fork", "cutlery", "chammach"},
+	"STRAW":              {"straw", "drinking straw"},
+	"ICE_PACK":           {"ice pack", "ice bag", "cold pack"},
+	"HOT_WATER_BAG":      {"hot water bag", "heating pad", "hot pack"},
+	"NEWSPAPER":          {"newspaper", "news paper", "akhbar"},
+	"MOSQUITO_REPELLANT": {"mosquito coil", "mosquito repellent", "odomos", "machhar"},
+	"ROOM_FRESHENER":     {"room freshener", "air freshener", "room spray"},
 }
 
 // ChatFunc sends one system+user prompt to the chat model and returns its content (expected to be JSON).
@@ -132,7 +168,8 @@ Rules:
 - Every item the caller names belongs to the service that lists that item in the catalog. When the caller names items from different services (for example a towel and drinking water), emit one task for EACH of those services, each with only that service's items. Never move an item under a different service and never drop an item. Before answering, re-read the message and check that every distinct item the caller named appears exactly once under the service that lists it; add any task that is missing.
 - quantity is a number ONLY when the caller stated an explicit count, including number words in any language (for example "दो"=2, "இரண்டு"=2, "ரெண்டு"=2, "രണ്ട്"=2, "do"=2, "rendu"=2, "2"=2). If no count was stated, or the caller only said "some"/"a few", set quantity to null. Never guess a quantity.
 - For a delivery service include one item entry for every item the caller mentioned, with the item_code that service lists. reported_as keeps the caller's own word for that item.
-- For a fault, repair, cleaning or review service, items may be empty.
+- For a fault, repair, cleaning or review service, items may be empty. A leaking or faulty wall outlet, pipe, wire or device is a repair service, never a delivery task just because one word matches an item or transport service (for example an oxygen outlet leak is ENG_MEDICAL_GAS, not a cylinder delivery).
+- Prefer the specific service that matches the caller's need over a generic one: "TV remote not working" is IT_ROOM_ELECTRONICS, "extra blanket" is LINEN_EXTRA_BEDDING, "dinner tray" is PORTER_MEAL, "lift not working" is ENG_LIFT_FAULT.
 - urgency: POSSIBLE_HAZARD only for blood, body-fluid, chemical or hazard evidence; URGENT only when the caller says it is urgent, an emergency or immediate; otherwise ROUTINE.
 - summary: a short English summary for hospital staff, at most 12 words.
 - evidence_quote: the caller's own words for this task, copied as written; do not translate.
@@ -145,6 +182,10 @@ Catalog services:
 		builder.WriteString(svc.ServiceCode)
 		builder.WriteString(" | label: ")
 		builder.WriteString(svc.DisplayName)
+		if len(svc.Aliases) > 0 {
+			builder.WriteString(" | caller phrases: ")
+			builder.WriteString(strings.Join(limitStrings(svc.Aliases, 12), ", "))
+		}
 		if len(svc.Items) > 0 {
 			builder.WriteString(" | items: ")
 			for index, item := range svc.Items {
@@ -170,6 +211,14 @@ Catalog services:
 
 func userPrompt(text string) string {
 	return "Caller message:\n\"\"\"\n" + text + "\n\"\"\"\nReturn the JSON object."
+}
+
+// limitStrings bounds how many catalog aliases are printed per service so the prompt stays compact.
+func limitStrings(values []string, max int) []string {
+	if len(values) <= max {
+		return values
+	}
+	return values[:max]
 }
 
 // flexQuantity accepts a JSON number, a numeric string or null. An unusable value is treated as "no

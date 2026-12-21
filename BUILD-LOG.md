@@ -1291,3 +1291,44 @@ panel said "14 unread" while the Unread tab was empty.
 - Verified locally: build OK (Geist woff2 assets emitted), `visual-check.mjs` 13/13, `interaction-check.mjs`
   9/9, plus headless screenshots of demo entry, login, admin, requests cards, Kanban, detail, dashboard,
   runner and caller desktop/mobile. This theme pass is intentionally NOT pushed to GitHub or Vercel.
+
+## Catalog enrichment pass (local only, NOT pushed) - deep hospital room request catalog
+
+- Expanded the synthetic service catalog from 12 to 42 request types across the existing eight teams and
+  41 countable/equipment items (from 8):
+  - LINEN: LINEN_DELIVERY (9 items incl. mattress cover, patient gown, bath mat), LINEN_EXCHANGE (soiled
+    linen pickup), LINEN_EXTRA_BEDDING (extra blanket/pillow), LINEN_CURTAIN_CHANGE (curtain, privacy screen).
+  - HOUSEKEEPING: HK_CLEAN, HK_ROOM_SUPPLY_DELIVERY (21 items: toilet paper, tissues, dental kit, comb,
+    shaving kit, slippers, sanitary pad, adult diaper, bedpan/urinal, sanitizer, wet wipes, paper cup,
+    cutlery, straw, ice pack, hot water bag, newspaper, mosquito repellent, room freshener), HK_TERMINAL_CLEAN,
+    HK_WASTE_REMOVAL, HK_PEST_CONTROL, HK_ODOUR_CONTROL, HK_ROOM_SETUP, HK_SPILL_NON_HAZARDOUS.
+  - ENGINEERING: ENG_AC_REPAIR, ENG_PLUMBING, ENG_LIFT_FAULT (LIFT_MAINTENANCE), ENG_FURNITURE_REPAIR
+    (CARPENTRY), ENG_WATER_SUPPLY, ENG_MEDICAL_GAS (MEDICAL_GAS, hazard review), ENG_BIOMEDICAL (BIOMEDICAL).
+  - ELECTRICAL: ENG_ELECTRICAL, ENG_FIRE_SAFETY, ENG_POWER_BACKUP.
+  - IT_SUPPORT: IT_SUPPORT, IT_ROOM_ELECTRONICS (TV/telephone/nurse call), IT_WIFI_GUEST.
+  - PORTER: PORTER_TRANSFER, PORTER_EQUIPMENT (7 items: wheelchair, walker, crutches, commode chair,
+    stretcher, nebulizer, weighing scale), PORTER_SPECIMEN, PORTER_MEDICINE, PORTER_DOCUMENTS, PORTER_MEAL,
+    PORTER_GAS_CYLINDER (oxygen cylinder), PORTER_BELONGINGS.
+  - CLINICAL_SUPPORT (human review): CLINICAL_REVIEW, CLINICAL_VITALS_CHECK, CLINICAL_NURSE_ASSIST,
+    CLINICAL_URGENT_REVIEW, CLINICAL_DISCHARGE_ASSIST.
+  - BIOHAZARD (human review): HK_SPILL_BIO, BIO_SHARPS, BIO_INFECTIOUS_WASTE, BIO_HAZMAT_SPILL.
+- Fixtures updated: `fixtures/assignment-baseline.json` (services, routes/skills, team service lists;
+  engineers gained CARPENTRY/LIFT_MAINTENANCE/MEDICAL_GAS/BIOMEDICAL, Demo Electrical Annex A gained
+  MAIN-LOWER coverage), `fixtures/catalog-request-words.json` (display names + caller phrases for all 42
+  services), `fixtures/seed-overlay.json` (41 items with aliases). Re-ran `go run ./cmd/seed -fixtures ../fixtures`
+  against the local demo DB (42 services, 41 items, 42 routes, 54 skills) and removed the leftover VISUAL_QA
+  test service/item from the demo catalog.
+- AI extraction: `extraction.systemPrompt` now prints each service's caller phrases (bounded to 12) and a
+  rule that leaks/faults at outlets are repair services, not delivery tasks; `romanizedItemWords` glossary
+  extended to all new items. Intent parser: expanded InferAttributes equipment domains (Fire safety,
+  Biomedical, Medical gas, Power backup, TV, Telephone, Nurse call, Furniture, plumbing/IT/electrical words),
+  area words for waste/pest/terminal cleaning, and hazard urgency words (fire, sparking, short circuit,
+  smoke, mercury, acid); fixed `containsWord` so a word or multi-word phrase at the start/end of a sentence
+  matches too.
+- Verified end-to-end with the live Sarvam extraction on the local demo: 42 admin catalog cards / 41 item rows
+  rendered; probes for oxygen outlet leak, specimen transport, TV remote, ventilator alarm, fire alarm,
+  lift fault, pest control, power backup, gas cylinder, dinner tray, razor+slippers, extra blanket, nurse
+  assist, discharge help, PPE disposal all classified to the intended service with items/attributes; lift
+  probe ticket assigned to Demo Engineer A via the AUTO retry; probe ticket cancelled after check.
+- Tests: new intake unit tests (enriched attributes, rule routing for pest/lift/fire, hazard urgency) and
+  extraction prompt phrase assertion; `go test ./...` all green, `interaction-check.mjs` 9/9. Not pushed.

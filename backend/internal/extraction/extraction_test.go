@@ -18,6 +18,7 @@ func extractionCatalog() domain.Catalog {
 		Services: []domain.CatalogService{
 			{
 				ServiceID: "svc-linen", ServiceCode: "LINEN_DELIVERY", DisplayName: "Linen delivery",
+				Aliases:        []string{"linen delivery", "fresh linen", "bedsheet change"},
 				RequiredFields: []string{"location", "item", "quantity"},
 				Items: []domain.CatalogItem{
 					{ItemID: "item-towel", ItemCode: "TOWEL", DisplayName: "Towel", AllowedUnits: []string{"piece"}, ServiceCode: "LINEN_DELIVERY"},
@@ -98,7 +99,7 @@ func TestExtractValidatesModelProposal(t *testing.T) {
 		t.Fatalf("reported_as: %q", item.ReportedAs)
 	}
 	// The prompt lists the catalog and the caller's message, and never asks the model to pick a worker.
-	for _, want := range []string{"HK_ROOM_SUPPLY_DELIVERY", "WATER_BOTTLE", "Never guess a quantity", "Never invent a code"} {
+	for _, want := range []string{"HK_ROOM_SUPPLY_DELIVERY", "WATER_BOTTLE", "Never guess a quantity", "Never invent a code", "caller phrases: linen delivery, fresh linen, bedsheet change"} {
 		if !strings.Contains(gotSystem, want) {
 			t.Errorf("system prompt must contain %q", want)
 		}
