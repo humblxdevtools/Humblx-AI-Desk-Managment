@@ -769,12 +769,24 @@ func (s *Store) StaffNotifications(ctx context.Context, siteID string, staffID i
 	if limit <= 0 || limit > 50 {
 		limit = 50
 	}
+	// Every unread notice is returned, however old, so the unread tab always lists as many rows as the header
+	// counts; only read notices are capped at the limit (the most recent ones). The merged list is newest first.
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT id, event_type, aggregate_id, payload, created_at, read_at
-		FROM staff_notifications
-		WHERE site_id = $1 AND staff_id = $2
-		ORDER BY created_at DESC
-		LIMIT $3`, siteID, staffID, limit)
+		FROM (
+			SELECT id, event_type, aggregate_id, payload, created_at, read_at
+			FROM staff_notifications
+			WHERE site_id = $1 AND staff_id = $2 AND read_at IS NULL
+			UNION ALL
+			(
+				SELECT id, event_type, aggregate_id, payload, created_at, read_at
+				FROM staff_notifications
+				WHERE site_id = $1 AND staff_id = $2 AND read_at IS NOT NULL
+				ORDER BY created_at DESC
+				LIMIT $3
+			)
+		) notices
+		ORDER BY created_at DESC`, siteID, staffID, limit)
 	if err != nil {
 		return nil, err
 	}

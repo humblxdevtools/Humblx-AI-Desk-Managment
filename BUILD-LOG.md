@@ -1183,3 +1183,31 @@ The owner asked for every dropdown in the product to become a shadcn-style searc
   list URL; dashboard range is a combobox; caller language popover fits 390px and selects Tamil; manual intake
   popover fits 390px); visual-check 13/13; interaction-check 9/9; language-check 10/10. The test-created tickets
   were closed again with `scripts/ai-route-and-close.mjs --skip-ai` (172 COMPLETED, 0 open).
+
+### Kanban columns in one row and unread notices never truncated (2026-12-21)
+
+The owner reported that the Kanban view showed completed tickets under the Unassigned column and that the bell
+panel said "14 unread" while the Unread tab was empty.
+
+- **Kanban wrap.** `.board` used `grid-template-columns: repeat(auto-fit, minmax(190px, 1fr))`. At 1440 the
+  content width fits only five of the six columns, so the sixth column (Completed) wrapped into a second grid
+  row starting at the left edge — directly beneath the Unassigned column — and its 25 cards made it look like
+  completed tickets sat in Unassigned. The board is now a single horizontal row
+  (`grid-auto-flow: column; grid-auto-columns: minmax(176px, 1fr)`) with `overflow-x: auto` for narrow screens;
+  each column keeps its own bounded height (`calc(100dvh - 300px)` with a `100vh` fallback) and scrolls its own
+  cards with a sticky heading. Verified: Unassigned (0) at x=279 and Completed (23) at x=1237 on the same row
+  (top 327 when tested), 25 cards split across the six status columns, no page overflow at 1440 or 390, and the
+  board scrolls horizontally on mobile.
+- **Unread count against a capped list.** `StaffNotifications` returned the newest 50 rows regardless of read
+  state while `UnreadCount` counted every unread row, so on an account with 64 notices (14 unread, 50 read) the
+  newest 50 rows were all read and the Unread tab showed the empty state beside "14 unread". The query now
+  returns every unread notice (however old) plus the most recent read notices up to the limit, newest first, so
+  the Unread tab always lists exactly as many rows as the header counts. The empty-state and badge behaviour
+  stay unchanged when the count really is zero.
+- New integration test `TestNotificationsKeepUnreadVisibleBeyondTheLimit` (M11): two unread notices older than
+  55 read ones are both listed beside the 50 most recent read notices (52 rows) with unread = 2.
+- Checks: `go test ./... -count=1` all packages ok; browser probe 8/8 (six columns one row, completed column
+  last, cards-per-column sums to the page total, bounded column scroll, mobile board scrolls without page
+  overflow; operator bell header "64 unread" with 64 unread rows listed).
+- Deployment packaging: `Dockerfile.vercel` (hosted demo, PostgreSQL media, migrations + seed on first start)
+  remains the Vercel deliverable; source pushed to `origin/main`.

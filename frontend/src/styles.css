@@ -272,19 +272,35 @@
     @apply flex items-center justify-between gap-3 border-b border-border pb-2;
   }
 
+  /* Kanban: the six status columns always sit side by side in ONE row (each scrolls its own cards); on narrow
+     screens the board scrolls horizontally. They must never wrap into a second row under the first column. */
   .board {
     display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(176px, 1fr);
     gap: 0.75rem;
+    align-items: start;
     overflow-x: auto;
-    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    padding-bottom: 0.25rem;
   }
 
   .board-column {
-    @apply flex min-w-[180px] flex-col gap-2 rounded-lg border border-border bg-secondary p-3;
+    @apply flex min-w-0 flex-col gap-2 rounded-lg border border-border bg-secondary p-3;
+    max-height: calc(100vh - 300px);
+    max-height: calc(100dvh - 300px);
+    min-height: 120px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
   }
 
   .board-column h3 {
     @apply m-0 text-caption uppercase tracking-[0.06em] text-muted-foreground;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding-bottom: 0.25rem;
+    background: hsl(var(--secondary));
   }
 
   .board-card {
