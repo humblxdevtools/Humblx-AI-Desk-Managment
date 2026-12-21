@@ -1246,3 +1246,15 @@ panel said "14 unread" while the Unread tab was empty.
   tab; it replaces the previous neutral "Open caller page" button. Copy link and Done are unchanged.
 - Checked in headless Chromium against 127.0.0.1:18080: Room 203 card button background rgb(8, 127, 104),
   modal button present, green and opens exactly the issued caller URL (7/7 checks passed).
+
+## Demo entry - Room 203 QR dialog on the workflow page
+
+- The `/demo` workflow step "Open Admin -> Locations -> Room 203 -> QR -> Issue QR" now carries a green
+  **Issue Room 203 QR** button right beside the instruction. It uses a temporary admin demo session to
+  issue a fresh QR for Room 203 and opens the same QR dialog as Admin -> Locations: QR code, one-time raw
+  link, **Copy link**, green **Open Patient / Bystander** (opens `/request?qr=...` in a new tab) and **Done**.
+- `api.locations` and `api.issueQR` accept an optional explicit token so the demo page can issue the QR
+  without replacing the saved staff session; the dialog closes back to the demo entry.
+- Checked in headless Chromium at 1440 and 390 px: 10/10 checks passed (green trigger, dialog title Room 203,
+  QR rendered, link shown, green Open Patient / Bystander opens exactly the issued caller URL, Done closes,
+  no horizontal overflow at 390 px).

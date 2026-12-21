@@ -144,14 +144,14 @@ export const api = {
   logout: () => request('/api/v1/staff/sessions/current', { method: 'DELETE' }),
   currentStaff: () => request('/api/v1/staff/sessions/current'),
 
-  locations: () => request('/api/v1/admin/locations'),
+  locations: (token) => request('/api/v1/admin/locations', { token }),
   updateLocation: (locationId, body) =>
     request(`/api/v1/admin/locations/${locationId}`, { method: 'PATCH', body }),
   saveLocation: (locationId, body) => request(`/api/v1/admin/locations${locationId ? `/${locationId}` : ''}`, { method: locationId ? 'PATCH' : 'POST', body }),
   catalog: () => request('/api/v1/admin/catalog'),
   qrBindings: () => request('/api/v1/admin/qr-bindings'),
-  issueQR: (locationId, label) =>
-    request('/api/v1/admin/qr-bindings', { method: 'POST', body: { location_id: locationId, label } }),
+  issueQR: (locationId, label, token) =>
+    request('/api/v1/admin/qr-bindings', { method: 'POST', body: { location_id: locationId, label }, token }),
   refreshPresence: () => request('/api/v1/admin/synthetic/presence', { method: 'POST', body: {} }),
   revokeQR: (bindingId, reason) =>
     request(`/api/v1/admin/qr-bindings/${bindingId}/revoke`, { method: 'POST', body: { reason } }),

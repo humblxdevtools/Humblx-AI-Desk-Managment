@@ -1610,6 +1610,10 @@
     @apply m-0 flex list-none flex-col gap-2 pl-5 text-body text-muted-foreground;
   }
 
+  .workflow-step {
+    @apply flex flex-wrap items-center justify-between gap-2;
+  }
+
   .workflow-section p {
     @apply m-0 text-body text-muted-foreground;
   }

@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { ArrowUpRight, ClipboardCheck, ShieldCheck, UsersRound } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
+import { ArrowUpRight, ClipboardCheck, QrCode, ShieldCheck, UsersRound } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { BuildFooter } from '../App.jsx';
 import { api, setStaffSession } from '../lib/api.js';
 import { Button, Select } from '../components/ui/index.js';
+import { Modal, ModalActions } from '../components/ui/Modal.jsx';
 
 const ROLE_META = [
   { role: 'ADMIN', title: 'Admin', icon: ShieldCheck, description: 'Create a location QR and open its caller page.' },
@@ -21,6 +23,8 @@ export default function DemoEntry() {
   const [runner, setRunner] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [qrDialog, setQrDialog] = useState(null);
+  const [qrBusy, setQrBusy] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -52,6 +56,25 @@ export default function DemoEntry() {
       setError(err.message);
     } finally {
       setBusy(false);
+    }
+  };
+
+  // The demo entry can show the Room 203 caller QR without leaving the page: the QR dialog is the same one
+  // Admin -> Locations exposes, using a temporary admin demo session rather than replacing the saved one.
+  const openRoomQr = async () => {
+    setQrBusy(true);
+    setError('');
+    try {
+      const session = await api.demoSession('ADMIN', 0);
+      const locations = await api.locations(session.token);
+      const room = (locations.locations || []).find((entry) => entry.code === 'ROOM-203' || entry.label === 'Room 203');
+      if (!room) throw new Error('Room 203 is not in the synthetic location registry.');
+      const issued = await api.issueQR(room.location_id, 'demo entry QR', session.token);
+      setQrDialog({ ...issued, location_label: room.label });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setQrBusy(false);
     }
   };
 
@@ -124,7 +147,21 @@ export default function DemoEntry() {
       <section className="workflow-section">
         <h2>Try the complete workflow</h2>
         <ol>
-          <li>Open Admin → Locations → Room 203 → QR → Issue QR.</li>
+          <li className="workflow-step">
+            <span>Open Admin → Locations → Room 203 → QR → Issue QR.</span>
+            <Button
+              variant="caller"
+              size="sm"
+              type="button"
+              className="shrink-0"
+              disabled={qrBusy}
+              title="Issue a fresh QR for Room 203 and show the caller link here"
+              onClick={openRoomQr}
+            >
+              <QrCode size={15} />
+              {qrBusy ? 'Issuing QR…' : 'Issue Room 203 QR'}
+            </Button>
+          </li>
           <li>Open the caller link in a new tab. Type, record a message, or call the assistant.</li>
           <li>Answer any missing details. A complete caller request is saved automatically.</li>
           <li>Return here and open the assigned runner below. Acknowledge → Start → add a completion note → Resolve.</li>
@@ -177,6 +214,28 @@ export default function DemoEntry() {
         <Link to="/login">Use normal staff sign-in</Link>
         <span>Local synthetic data · browser voice requires microphone support</span>
       </div>
+
+      {qrDialog ? (
+        <Modal
+          title={qrDialog.location_label}
+          description="A fresh token was issued for this location. The raw link is shown once here; only its hash is stored, and revoking the binding ends access."
+          onClose={() => setQrDialog(null)}
+          className="qr-modal"
+        >
+          <div className="modal-body items-center text-center">
+            <div className="qr-canvas">
+              <QRCodeSVG value={`${qrDialog.browser_base}${qrDialog.caller_path}`} size={188} />
+            </div>
+            <p className="mono wrap m-0 text-caption">{qrDialog.browser_base}{qrDialog.caller_path}</p>
+          </div>
+          <ModalActions>
+            <Button variant="secondary" type="button" onClick={() => navigator.clipboard?.writeText(`${qrDialog.browser_base}${qrDialog.caller_path}`)}>Copy link</Button>
+            <Button variant="caller" type="button" onClick={() => window.open(`${qrDialog.browser_base}${qrDialog.caller_path}`, '_blank', 'noopener')}>Open Patient / Bystander</Button>
+            <Button type="button" onClick={() => setQrDialog(null)}>Done</Button>
+          </ModalActions>
+        </Modal>
+      ) : null}
+
       <BuildFooter build={build} />
     </main>
   );
