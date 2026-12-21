@@ -37,6 +37,63 @@ const HINGLISH_MARKERS = [
   'raha', 'kitna', 'kitne', 'kahan', 'kaise', 'aap', 'mera', 'meri', 'ek', 'do', 'teen', 'chaar', 'paanch', 'saat'
 ];
 
+// Romanized Tamil and Malayalam words, read in Latin letters ("enakku thanneerum thundum vendum"): two distinct
+// markers in one language switch the interface to that language's approved copy. The server model makes the
+// authoritative language decision for the saved request; this keeps the visible page in step while typing.
+const ROMANIZED_MARKERS = {
+  Tamil: [
+    'enakku', 'enakke', 'vendum', 'thanneer', 'thanneerum', 'thanni', 'thannir', 'thundu', 'thundum', 'tundu',
+    'irukku', 'iruku', 'romba', 'konjam', 'kudunga', 'kodunga', 'anuppunga', 'pannunga', 'illai', 'illa', 'aama',
+    'seri', 'enna', 'epdi', 'enga', 'yaaru', 'evlo', 'evalo', 'vandhu', 'poganum', 'vaanga', 'mudiyala', 'rendu'
+  ],
+  Malayalam: [
+    'enikku', 'enik', 'venam', 'venum', 'vellam', 'thorthu', 'thorth', 'onnu', 'randu', 'moonnu', 'naalu', 'njan',
+    'ente', 'evide', 'enthu', 'aano', 'undu', 'kurachu', 'kodukkuka', 'ayakkuka', 'ayakku', 'cheyyanam', 'pattilla'
+  ],
+  Hindi: HINGLISH_MARKERS
+};
+
+const LANGUAGE_NAMES = {
+  'hi-IN': 'Hindi',
+  'hi-Latn': 'Hinglish',
+  'ta-IN': 'Tamil',
+  'ta-Latn': 'Tamil',
+  'ml-IN': 'Malayalam',
+  'ml-Latn': 'Malayalam',
+  'en-IN': 'English'
+};
+
+// detectRomanized picks the Indian language whose romanized markers appear at least twice in Latin-script text.
+function detectRomanized(words) {
+  let best = '';
+  let bestCount = 0;
+  for (const [language, markers] of Object.entries(ROMANIZED_MARKERS)) {
+    const found = new Set(words.filter((word) => markers.includes(word)));
+    if (found.size > bestCount) {
+      best = language;
+      bestCount = found.size;
+    }
+  }
+  return bestCount >= 2 ? best : '';
+}
+
+// translateItemName translates a catalog item name with the approved corpus. A longer catalog name falls back
+// to its approved suffix ("Drinking water bottle" -> "Water bottle" -> "bottle") and then to the English name.
+function translateItemName(t, name) {
+  if (!name) return '';
+  const direct = t(name);
+  if (direct !== name) return direct;
+  const words = String(name).trim().split(/\s+/);
+  for (let start = 1; start < words.length; start += 1) {
+    const suffix = words.slice(start).join(' ');
+    for (const candidate of [suffix, suffix.charAt(0).toUpperCase() + suffix.slice(1)]) {
+      const translated = t(candidate);
+      if (translated !== candidate) return translated;
+    }
+  }
+  return name;
+}
+
 // Caller presentation language. The approved corpus keys copy by its English source text, so t() looks a
 // string up verbatim and falls back to that English source when a key is missing. Canonical values (counts,
 // room codes, references, service codes) are never translated, and switching language must not change the
@@ -87,72 +144,91 @@ export function useCopy() {
     };
   }, [locale]);
 
-  // Automatic follows what the caller typed or said when a clear script is recognised; without a detection
-  // provider the honest outcome is English plus a note, never a guess.
-  const followInput = useCallback((text) => {
-    if (!text) return;
-    const devanagari = /[\u0900-\u097F]/.test(text);
-    const tamil = /[\u0B80-\u0BFF]/.test(text);
-    const malayalam = /[\u0D00-\u0D7F]/.test(text);
-    let tag = '';
-    let name = '';
-    if (devanagari) {
-      tag = 'hi-IN';
-      name = 'Hindi';
-    } else if (tamil) {
-      tag = 'ta-IN';
-      name = 'Tamil';
-    } else if (malayalam) {
-      tag = 'ml-IN';
-      name = 'Malayalam';
-    } else if (!/[\u0080-\uFFFF]/.test(text)) {
-      // Latin script only: two distinct Hinglish markers mean code-mixed Hindi-English, not plain English.
-      const words = text.toLowerCase().split(/[^a-z]+/).filter(Boolean);
-      const markers = new Set(words.filter((word) => HINGLISH_MARKERS.includes(word)));
-      if (markers.size >= 2) {
-        tag = 'hi-Latn';
-        name = 'Hinglish';
-      }
-    }
-    setDetected(name);
-    setDetectedTag(tag);
-    if (locale !== 'auto') return;
-    // Automatic only switches the interface when a script is unmistakable; it never rewrites the words.
-    if (tag === 'hi-IN' && locales.includes('Hindi')) setEntriesFor('Hindi');
-    else if (tag === 'ta-IN' && locales.includes('Tamil')) setEntriesFor('Tamil');
-    else if (tag === 'ml-IN' && locales.includes('Malayalam')) setEntriesFor('Malayalam');
-    else if (tag === 'hi-Latn' || tag === 'en-IN') setEntries(null);
-  }, [locale, locales]);
-
-  // followLanguage records the language tag a server transcription detected (Saaras v4 language_code) and
-  // switches the interface when the caller left the language on Automatic.
-  const followLanguage = useCallback((code) => {
-    const raw = String(code || '').trim();
-    if (!raw) return;
-    const lower = raw.toLowerCase();
-    let tag = '';
-    if (lower.startsWith('hi-latn') || lower === 'hinglish') tag = 'hi-Latn';
-    else if (lower.startsWith('hi')) tag = 'hi-IN';
-    else if (lower.startsWith('ta')) tag = 'ta-IN';
-    else if (lower.startsWith('ml')) tag = 'ml-IN';
-    else if (lower.startsWith('en')) tag = 'en-IN';
-    else tag = raw;
-    const name = TAG_NAMES[tag] || '';
-    setDetected(name);
-    setDetectedTag(tag);
-    if (locale !== 'auto') return;
-    if (tag === 'hi-IN' && locales.includes('Hindi')) setEntriesFor('Hindi');
-    else if (tag === 'ta-IN' && locales.includes('Tamil')) setEntriesFor('Tamil');
-    else if (tag === 'ml-IN' && locales.includes('Malayalam')) setEntriesFor('Malayalam');
-    else if (tag === 'hi-Latn' || tag === 'en-IN') setEntries(null);
-  }, [locale, locales]);
-
   const setEntriesFor = useCallback((name) => {
     api
       .copyDictionary(name)
       .then((result) => setEntries(result.entries || {}))
       .catch(() => {});
   }, []);
+
+  // applyTag records the detected tag and, on Automatic, switches the approved interface copy. Native-script
+  // and romanized Tamil/Malayalam both use that language's approved copy; Hinglish keeps the English copy
+  // because the corpus has no Hinglish dictionary; everything else stays on the English source.
+  const applyTag = useCallback((tag, name) => {
+    setDetected(name);
+    setDetectedTag(tag);
+    if (locale !== 'auto') return;
+    const base = tag.split('-')[0].toLowerCase();
+    const latin = /-latn/i.test(tag);
+    if (base === 'hi') {
+      if (latin) setEntries(null);
+      else if (locales.includes('Hindi')) setEntriesFor('Hindi');
+      return;
+    }
+    if (base === 'ta' && locales.includes('Tamil')) {
+      setEntriesFor('Tamil');
+      return;
+    }
+    if (base === 'ml' && locales.includes('Malayalam')) {
+      setEntriesFor('Malayalam');
+      return;
+    }
+    if (base === 'en') setEntries(null);
+  }, [locale, locales, setEntriesFor]);
+
+  // Automatic follows what the caller typed: a clear script (Devanagari, Tamil, Malayalam) or romanized
+  // Tamil/Malayalam/Hinglish words. The saved request's language comes from the server model, which is
+  // authoritative; this keeps the visible copy in step while typing.
+  const followInput = useCallback((text) => {
+    if (!text) return;
+    if (/[\u0900-\u097F]/.test(text)) {
+      applyTag('hi-IN', 'Hindi');
+      return;
+    }
+    if (/[\u0B80-\u0BFF]/.test(text)) {
+      applyTag('ta-IN', 'Tamil');
+      return;
+    }
+    if (/[\u0D00-\u0D7F]/.test(text)) {
+      applyTag('ml-IN', 'Malayalam');
+      return;
+    }
+    if (!/[\u0080-\uFFFF]/.test(text)) {
+      const words = text.toLowerCase().split(/[^a-z]+/).filter(Boolean);
+      const romanized = detectRomanized(words);
+      if (romanized === 'Tamil') {
+        applyTag('ta-Latn', 'Tamil');
+        return;
+      }
+      if (romanized === 'Malayalam') {
+        applyTag('ml-Latn', 'Malayalam');
+        return;
+      }
+      if (romanized === 'Hindi') {
+        applyTag('hi-Latn', 'Hinglish');
+        return;
+      }
+    }
+    applyTag('', '');
+  }, [applyTag]);
+
+  // followLanguage records the language tag the server detected (Saaras v4 speech language_code or the draft
+  // provenance language from sarvam-105b extraction) and switches the interface on Automatic.
+  const followLanguage = useCallback((code) => {
+    const raw = String(code || '').trim();
+    if (!raw) return;
+    const lower = raw.toLowerCase();
+    let tag = '';
+    if (lower === 'hinglish' || lower.startsWith('hi-latn')) tag = 'hi-Latn';
+    else if (lower.startsWith('hi')) tag = 'hi-IN';
+    else if (lower.startsWith('ta-latn')) tag = 'ta-Latn';
+    else if (lower.startsWith('ta')) tag = 'ta-IN';
+    else if (lower.startsWith('ml-latn')) tag = 'ml-Latn';
+    else if (lower.startsWith('ml')) tag = 'ml-IN';
+    else if (lower.startsWith('en')) tag = 'en-IN';
+    else tag = raw;
+    applyTag(tag, LANGUAGE_NAMES[tag] || TAG_NAMES[tag] || '');
+  }, [applyTag]);
 
   const setLocale = useCallback((next) => {
     setLocaleState(next);
@@ -175,12 +251,13 @@ export function useCopy() {
   );
 
   // questionCopy picks the approved template for the server's question key, keeping canonical values intact.
+  // The catalog item name is translated when the corpus has it: "Towel" directly, and a longer name such as
+  // "Drinking water bottle" finds its approved suffix ("Water bottle") instead of staying English.
   const questionCopy = useCallback(
     (question) => {
       if (!question) return '';
       if (question.copy_key === 'ask.quantity') {
-        const item = question.item_name ? t(question.item_name) : 'item';
-        return t('How many {item}?', { item });
+        return t('How many {item}?', { item: translateItemName(t, question.item_name) || 'item' });
       }
       if (question.copy_key === 'ask.room') return t('Which room or ward?');
       return t(question.fallback);

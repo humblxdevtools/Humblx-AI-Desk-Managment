@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
+  Box,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
@@ -27,6 +28,7 @@ import CallPanel from '../shell/CallPanel.jsx';
 import PhotoDialog from '../components/PhotoDialog.jsx';
 import RequestLibrary from '../components/RequestLibrary.jsx';
 import RequestReviewDialog from '../components/RequestReviewDialog.jsx';
+import { itemsLine } from '../lib/formatItems.js';
 import { useCopy } from '../lib/useCopy.js';
 
 const SITE_NAME = 'P4 Synthetic Demo Hospital';
@@ -128,7 +130,14 @@ export default function CallerRequest() {
     ['UNASSIGNED', 'ASSIGNED', 'IN_PROGRESS', 'ON_HOLD', 'NEEDS_REVIEW'].includes(ticket.status)
   ).length;
 
-  // The caller's Submit intent saves as soon as the last required fact is valid.
+  // The server's detected language (sarvam-105b extraction or Saaras v4) follows the interface on Automatic.
+  const followDraftLanguage = (current) => {
+    const language = current?.provenance?.language;
+    if (language) copy.followLanguage(language);
+  };
+
+  // The caller's Submit intent saves as soon as the last required fact is valid. A message the desk cannot
+  // act on clears the empty draft, so the next message starts cleanly instead of being trapped behind it.
   const maybeSend = useCallback(async (current) => {
     if (!current) return;
     if (current.readiness === 'READY_TO_COMMIT' && current.commit_allowed) {
@@ -139,14 +148,15 @@ export default function CallerRequest() {
     }
     if (current.readiness === 'NO_ACTION') {
       setError('That message did not contain a hospital request I can act on. Try naming the item or the fault.');
+      setDraft(null);
     }
   }, []);
 
   const sendText = async () => {
     if (busy) return;
     const outgoing = text.trim();
-    // Automatic language follows what the caller writes: a clear script (Devanagari, Tamil, Malayalam) or
-    // Latin-script Hinglish switches the interface copy; the server still detects the language itself.
+    // Automatic language follows what the caller writes: a clear script or romanized Tamil/Malayalam/Hinglish
+    // switches the interface copy; the server model still detects the language itself.
     if (outgoing) copy.followInput(outgoing);
 
     // A recording waiting in the review card is sent together with whatever words are in the input.
@@ -157,6 +167,7 @@ export default function CallerRequest() {
         const updated = await recorderRef.current.submit(outgoing);
         setText('');
         if (updated) {
+          followDraftLanguage(updated);
           setDraft(updated);
           setTurns((items) => [
             ...items,
@@ -178,11 +189,13 @@ export default function CallerRequest() {
     setText('');
     try {
       let current = draft;
-      if (!current) {
+      if (!current || !question) {
+        // A new conversation, or a draft with no open question (an earlier message was not understood, or a
+        // save attempt failed): start a fresh server-owned draft for this message so the chat never gets stuck.
         const created = await api.createDraft({ channel: 'QR_TEXT', transcript: outgoing });
         current = created.draft;
         setTurns((items) => [...items, { role: 'CALLER', at: stamp(), text: outgoing }]);
-      } else if (question) {
+      } else {
         const answered = await api.answer(current.draft_id, {
           expected_revision: current.revision,
           task_key: question.task_key,
@@ -192,12 +205,8 @@ export default function CallerRequest() {
         });
         current = answered.draft;
         setTurns((items) => [...items, { role: 'CALLER', at: stamp(), text: outgoing }]);
-      } else {
-        setError('This request is complete. Start a new conversation for another request.');
-        setText(outgoing);
-        setBusy(false);
-        return;
       }
+      followDraftLanguage(current);
       setDraft(current);
       await maybeSend(current);
     } catch (err) {
@@ -216,9 +225,10 @@ export default function CallerRequest() {
       transcript: transcriptText,
       ...(copy.languageCode ? { language_hint: copy.languageCode } : {})
     });
+    followDraftLanguage(created.draft);
     setDraft(created.draft);
     return created.draft.draft_id;
-  }, [copy.languageCode]);
+  }, [copy.languageCode, copy.followLanguage]);
 
   const attachPhoto = async (file) => {
     setBusy(true);
@@ -285,6 +295,12 @@ export default function CallerRequest() {
 
   const task = draft?.tasks?.[0];
   const item = task?.items?.[0];
+  const draftTasks = draft?.tasks || [];
+  const draftItems = draftTasks.flatMap((entry) => entry.items || []);
+  const draftServiceText = draftTasks
+    .map((entry) => entry.service_label || entry.service_code)
+    .filter(Boolean)
+    .join(', ');
   const headline = useMemo(() => {
     if (!draft) return '';
     if (!task) return draft.summary || 'Request summary';
@@ -296,6 +312,8 @@ export default function CallerRequest() {
   }, [draft, item, task]);
 
   const savedTicket = receipt?.tickets?.[0];
+  // A compound save returns one receipt per service task: the receipt card lists every captured item across them.
+  const receiptItems = (receipt?.tickets || []).flatMap((ticket) => ticket.items || []);
 
   const composerStatus = question
     ? copy.questionCopy(question)
@@ -446,17 +464,17 @@ export default function CallerRequest() {
 
                   <dl className="recap-rows">
                     <dt>{copy.t('Service')}</dt>
-                    <dd>{task?.service_label || task?.service_code || 'Not identified yet'}</dd>
+                    <dd>{draftServiceText || 'Not identified yet'}</dd>
                     <dt>{copy.t('Location')}</dt>
                     <dd>{draft.location?.label || (session?.session?.requires_room_selection ? 'Not chosen yet' : locationLabel)}</dd>
-                    {item ? (
-                      <>
-                        <dt>Item1</dt>
+                    {draftItems.map((entry, index) => (
+                      <Fragment key={`${entry.item_code || entry.name}-${index}`}>
+                        <dt>Item{index + 1}</dt>
                         <dd>
-                          {item.name} · {item.quantity != null ? `${item.quantity} ${item.unit || ''}`.trim() : `quantity unknown${item.unit ? ` ${item.unit}` : ''}`}
+                          {entry.name} · {entry.quantity != null ? `${entry.quantity} ${entry.unit || ''}`.trim() : `quantity unknown${entry.unit ? ` ${entry.unit}` : ''}`}
                         </dd>
-                      </>
-                    ) : null}
+                      </Fragment>
+                    ))}
                   </dl>
 
                   {(draft.attachments || []).length ? (
@@ -530,6 +548,13 @@ export default function CallerRequest() {
                       <span className="receipt-label">{copy.t('Request')}:</span>
                       <span className="receipt-value">{savedTicket.summary}</span>
                     </li>
+                    {receiptItems.length ? (
+                      <li>
+                        <Box size={14} className="receipt-icon" aria-hidden="true" />
+                        <span className="receipt-label">Items:</span>
+                        <span className="receipt-value">{itemsLine(receiptItems)}</span>
+                      </li>
+                    ) : null}
                     <li>
                       <MapPin size={14} className="receipt-icon" aria-hidden="true" />
                       <span className="receipt-label">{copy.t('Location')}:</span>

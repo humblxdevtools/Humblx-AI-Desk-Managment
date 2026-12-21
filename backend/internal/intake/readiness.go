@@ -154,6 +154,9 @@ var quantityWords = map[string]float64{
 	// Hinglish (Latin-script Hindi-English): "do bottle" answers a quantity question as 2.
 	"ek": 1, "do": 2, "teen": 3, "char": 4, "chaar": 4, "panch": 5, "paanch": 5,
 	"chhe": 6, "che": 6, "chhah": 6, "saat": 7, "aath": 8, "nau": 9, "das": 10,
+	// Romanized Tamil/Malayalam answers ("rendu", "onnu", "randu", "moonu", ...): the same count in Latin script.
+	"onnu": 1, "onru": 1, "rendu": 2, "irandu": 2, "randu": 2, "moonu": 3, "moonnu": 3, "naalu": 4, "anju": 5,
+	"anchu": 5, "aaru": 6, "ezhu": 7, "ettu": 8, "onbadhu": 9, "ombadu": 9, "patthu": 10,
 	// Hindi.
 	"एक": 1, "दो": 2, "तीन": 3, "चार": 4, "पांच": 5, "पाँच": 5, "छह": 6, "छः": 6, "सात": 7, "आठ": 8, "नौ": 9, "दस": 10,
 	// Tamil.

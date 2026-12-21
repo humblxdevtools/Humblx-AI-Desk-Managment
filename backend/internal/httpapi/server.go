@@ -135,6 +135,7 @@ func New(cfg config.Config, st *store.Store, buildID string) *Server {
 	mux.HandleFunc("GET /api/v1/assignment/tasks/{id}/candidates", s.staff(s.handleAssignmentOptions, store.CapTicketsWrite))
 	mux.HandleFunc("POST /api/v1/assignment/tasks/{id}/owner", s.staff(s.handleAssignOwner, store.CapTicketsWrite))
 	mux.HandleFunc("POST /api/v1/assignment/tasks/{id}/route", s.staff(s.handleRetryAssignment, store.CapTicketsWrite))
+	mux.HandleFunc("POST /api/v1/assignment/tickets/{ref}/ai-route", s.staff(s.handleAIRouteTicket, store.CapTicketsWrite))
 	mux.HandleFunc("GET /api/v1/admin/assignment/teams", s.staff(s.handleTeamOptions, store.CapAdminRead))
 	mux.HandleFunc("POST /api/v1/admin/assignment/teams", s.staff(s.handleUpsertTeam, store.CapAdminWrite))
 	mux.HandleFunc("PATCH /api/v1/admin/assignment/teams/{id}", s.staff(s.handleUpsertTeam, store.CapAdminWrite))

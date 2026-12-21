@@ -100,12 +100,17 @@ func NormalizeLanguageTag(raw string) string {
 }
 
 // languageNames maps a canonical tag to the language name stored on the ticket (tickets.original_language).
+// The bare language subtags are listed too, so romanized tags such as ta-Latn resolve to Tamil and ml-Latn to
+// Malayalam while hi-Latn keeps its own name (Hinglish).
 var languageNames = map[string]string{
 	"en-IN": "English", "en": "English",
 	"hi-IN": "Hindi", "hi-Latn": "Hinglish",
 	"ta-IN": "Tamil", "ml-IN": "Malayalam", "te-IN": "Telugu", "kn-IN": "Kannada",
 	"bn-IN": "Bengali", "mr-IN": "Marathi", "gu-IN": "Gujarati", "pa-IN": "Punjabi",
 	"od-IN": "Odia", "as-IN": "Assamese", "ur-IN": "Urdu",
+	"ta": "Tamil", "ml": "Malayalam", "te": "Telugu", "kn": "Kannada",
+	"bn": "Bengali", "mr": "Marathi", "gu": "Gujarati", "pa": "Punjabi",
+	"od": "Odia", "as": "Assamese", "ur": "Urdu",
 }
 
 // LanguageDisplayName maps a language tag to the ticket's original_language value. Blank input is English,

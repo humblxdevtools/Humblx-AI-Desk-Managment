@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, RefreshCw, X } from 'lucide-react';
 import { Badge, Button, Input } from './ui/index.js';
 import { statusBadgeVariant } from '../lib/ui.js';
+import { itemsLine, ticketItems } from '../lib/formatItems.js';
 
 const ACTIVE_STATES = ['UNASSIGNED', 'ASSIGNED', 'IN_PROGRESS', 'ON_HOLD', 'NEEDS_REVIEW'];
 
@@ -157,6 +158,7 @@ export default function RequestLibrary({ tickets, busy, onClose, onRefresh, onUr
                     </div>
 
                     <h3 className="library-title">{ticket.summary}</h3>
+                    {itemsLine(ticketItems(ticket)) ? <p className="library-items">{itemsLine(ticketItems(ticket))}</p> : null}
 
                     <div className="library-actions">
                       <Button

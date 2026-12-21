@@ -392,6 +392,7 @@ func TestParseQuantityTextLocalized(t *testing.T) {
 		{"இரண்டு", 2}, {"ரெண்டு", 2}, {"௨", 2},
 		{"രണ്ട്", 2}, {"൨", 2}, {"മൂന്ന്", 3},
 		{"do", 2}, {"ek", 1}, {"chaar", 4}, {"paanch", 5},
+		{"rendu", 2}, {"onnu", 1}, {"randu", 2}, {"moonu", 3},
 		{"two", 2}, {"2", 2},
 	}
 	for _, tc := range cases {

@@ -198,6 +198,7 @@ export const api = {
     request(`/api/v1/assignment/tasks/${taskId}/candidates${teamId ? `?team_id=${teamId}` : ''}`),
   assignOwner: (taskId, body) => request(`/api/v1/assignment/tasks/${taskId}/owner`, { method: 'POST', body }),
   retryAssignment: (taskId) => request(`/api/v1/assignment/tasks/${taskId}/route`, { method: 'POST', body: {} }),
+  aiRouteTicket: (ref) => request(`/api/v1/assignment/tickets/${ref}/ai-route`, { method: 'POST', body: {} }),
   addNote: (ref, bodyText) =>
     request(`/api/v1/operator/tickets/${ref}/notes`, { method: 'POST', body: { body: bodyText } }),
   correctTask: (ref, taskId, body) =>

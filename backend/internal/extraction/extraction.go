@@ -23,6 +23,20 @@ import (
 // providerName is recorded on the draft provenance alongside the model.
 const providerName = "sarvam"
 
+// romanizedItemWords lists the Latin-script words callers use for common catalog items in Tamil, Malayalam,
+// Hindi and Hinglish. They are printed beside the item in the prompt so a romanized message such as
+// "enakku thanneerum thundum vendum" maps "thanneer" to WATER_BOTTLE and "thundu" to TOWEL without guessing.
+var romanizedItemWords = map[string][]string{
+	"TOWEL":        {"thundu", "thundum", "thundam", "tundu", "towel", "towels"},
+	"WATER_BOTTLE": {"thanneer", "thanneerum", "thanni", "thannir", "paani", "pani", "jal", "vellam", "botal", "bottil", "bottle"},
+	"GAMCHHA":      {"gamchha", "gamcha", "towel cloth"},
+	"BEDSHEET":     {"bedsheet", "bed sheet", "chadar", "chaddar", "sheet"},
+	"BLANKET":      {"blanket", "kambal", "kambalam", "rajai"},
+	"PILLOW":       {"pillow", "thalayanai", "takiya"},
+	"SOAP":         {"soap", "sabun", "soap bar"},
+	"WHEELCHAIR":   {"wheelchair", "wheel chair"},
+}
+
 // ChatFunc sends one system+user prompt to the chat model and returns its content (expected to be JSON).
 type ChatFunc func(ctx context.Context, system, user string) (content, requestID string, err error)
 
@@ -105,21 +119,23 @@ func scriptLanguage(text string) string {
 // real caller: the shape is the only instruction.
 func (e *Extractor) systemPrompt(catalog domain.Catalog) string {
 	var builder strings.Builder
-	builder.WriteString(`You extract structured hospital desk requests from one caller message. The caller may write in English, Hindi, Tamil, Malayalam or Hinglish (Hindi-English code-mixed in Latin script), or another Indian language. Reply with ONE JSON object and nothing else.
+	builder.WriteString(`You extract structured hospital desk requests from one caller message. The caller may write in English, Hindi, Tamil, Malayalam, Hinglish (Hindi-English code-mixed) or another Indian language, either in its own script or in Latin letters (romanized: "enakku thanneerum thundum vendum" means "I need water and a towel"). Reply with ONE JSON object and nothing else.
 
 JSON shape:
 {"language_code":"<BCP-47 tag>","tasks":[{"service_code":"...","summary":"...","evidence_quote":"...","urgency":"ROUTINE|URGENT|POSSIBLE_HAZARD","items":[{"item_code":"...","quantity":<number or null>,"reported_as":"..."}]}]}
 
 Rules:
 - Only use service_code and item_code values listed in the catalog below. Never invent a code.
-- language_code: hi-Latn for Latin-script Hinglish, hi-IN for Hindi in Devanagari, ta-IN for Tamil, ml-IN for Malayalam, en-IN for English, or the matching tag for another language.
+- language_code: native scripts use hi-IN (Devanagari), ta-IN (Tamil), ml-IN (Malayalam), en-IN (English). Romanized Indian languages use the same language with the Latin script tag: ta-Latn for Tamil in Latin letters, ml-Latn for Malayalam in Latin letters, hi-Latn for Hindi or Hindi-English Hinglish in Latin letters. Latin-script Hinglish such as "mujhe do paani ki bottle chahiye" is hi-Latn, not en-IN.
+- Romanized reading: read Latin-script Indian words by their sound in the matching language. Tamil: enakku/enakku, vendum/venum, thanneer/thanni (water), thundu/thundam/tundu (towel), irukku, romba, konjam, kudunga/kodunga. Malayalam: enikku, venam, vellam (water), thorthu (towel), onnu, randu, aayakkuka. Hindi/Hinglish: mujhe, chahiye/chahiye, paani/pani (water), botal (bottle), kapda, sabun, bhej do, kitna/kitne, ek, do, teen.
 - One task per distinct service the caller asked for, in the order mentioned.
-- quantity is a number ONLY when the caller stated an explicit count, including number words in any language (for example "दो"=2, "இரண்டு"=2, "രണ്ട്"=2, "do"=2, "2"=2). If no count was stated, or the caller only said "some"/"a few", set quantity to null. Never guess a quantity.
-- For a delivery service include one item entry for every item the caller mentioned, with an item_code from that service.
+- Every item the caller names belongs to the service that lists that item in the catalog. When the caller names items from different services (for example a towel and drinking water), emit one task for EACH of those services, each with only that service's items. Never move an item under a different service and never drop an item. Before answering, re-read the message and check that every distinct item the caller named appears exactly once under the service that lists it; add any task that is missing.
+- quantity is a number ONLY when the caller stated an explicit count, including number words in any language (for example "दो"=2, "இரண்டு"=2, "ரெண்டு"=2, "രണ്ട്"=2, "do"=2, "rendu"=2, "2"=2). If no count was stated, or the caller only said "some"/"a few", set quantity to null. Never guess a quantity.
+- For a delivery service include one item entry for every item the caller mentioned, with the item_code that service lists. reported_as keeps the caller's own word for that item.
 - For a fault, repair, cleaning or review service, items may be empty.
 - urgency: POSSIBLE_HAZARD only for blood, body-fluid, chemical or hazard evidence; URGENT only when the caller says it is urgent, an emergency or immediate; otherwise ROUTINE.
-- summary: a short English summary of this task for hospital staff, at most 12 words.
-- evidence_quote and reported_as: the caller's own words, copied as written; do not translate them.
+- summary: a short English summary for hospital staff, at most 12 words.
+- evidence_quote: the caller's own words for this task, copied as written; do not translate.
 - If the message asks for no catalog service, return {"language_code":"...","tasks":[]}.
 
 Catalog services:
@@ -138,6 +154,10 @@ Catalog services:
 				builder.WriteString(item.ItemCode)
 				builder.WriteString(" (")
 				builder.WriteString(item.DisplayName)
+				if words := romanizedItemWords[strings.ToUpper(item.ItemCode)]; len(words) > 0 {
+					builder.WriteString("; romanized: ")
+					builder.WriteString(strings.Join(words, ", "))
+				}
 				builder.WriteString(")")
 			}
 		} else {
@@ -209,45 +229,48 @@ func parseModelOutput(content string) (modelOutput, error) {
 	return parsed, nil
 }
 
-// validateTasks keeps only catalog-backed tasks. Anything the model proposed that is not in the catalog is
-// dropped; a task whose facts the caller did not state keeps its missing field so the caller is asked.
+// validateTasks keeps only catalog-backed facts. Every item is placed under the service that actually lists
+// it in the catalog: when the model puts an item (for example a towel) under the wrong service (room supply),
+// the server moves it to its owning service and creates that service's task, so "Enakku thanneerum thundum
+// vendum" becomes one water task and one towel task that route to their own teams. Unknown services and
+// unknown items are dropped; a count the caller never stated stays missing so the caller is asked.
 func validateTasks(parsed modelOutput, original string, catalog domain.Catalog) []domain.DraftTask {
 	normalized := intake.Normalize(original)
-	tasks := []domain.DraftTask{}
-	seen := map[string]bool{}
+	type proposal struct {
+		svc      *domain.CatalogService
+		summary  string
+		evidence string
+		urgency  string
+		items    []domain.DraftItem
+		seen     map[string]bool
+	}
+	byService := map[string]*proposal{}
+	var order []string
+	ensure := func(svc *domain.CatalogService, summary, evidence, urgency string) *proposal {
+		if existing, ok := byService[svc.ServiceCode]; ok {
+			return existing
+		}
+		entry := &proposal{svc: svc, summary: summary, evidence: evidence, urgency: urgency, seen: map[string]bool{}}
+		byService[svc.ServiceCode] = entry
+		order = append(order, svc.ServiceCode)
+		return entry
+	}
 	for _, candidate := range parsed.Tasks {
 		svc := findService(catalog, candidate.ServiceCode)
-		if svc == nil || seen[svc.ServiceCode] {
+		if svc == nil {
 			continue
 		}
-		seen[svc.ServiceCode] = true
-		task := domain.DraftTask{
-			TaskKey:                fmt.Sprintf("t%d", len(tasks)+1),
-			ServiceID:              svc.ServiceID,
-			ServiceCode:            svc.ServiceCode,
-			ServiceLabel:           svc.DisplayName,
-			RequiredFields:         svc.RequiredFields,
-			DestinationRequired:    svc.DestinationReq,
-			HumanAttentionRequired: svc.HumanReviewReq,
-			Items:                  []domain.DraftItem{},
-			Uncertainties:          []domain.Uncertainty{},
-			MissingFields:          []domain.MissingField{},
-			Instructions:           []string{},
-			EvidenceQuotes:         []string{},
-			Attributes:             map[string]string{},
-		}
-		if quote := cleanText(candidate.EvidenceQuote, 280); quote != "" {
-			task.EvidenceQuotes = []string{quote}
-		}
-		task.RequestSummary = requestSummary(candidate.Summary, original, svc.DisplayName)
-
-		itemSeen := map[string]bool{}
+		ensure(svc, candidate.Summary, candidate.EvidenceQuote, candidate.Urgency)
 		for _, candidateItem := range candidate.Items {
-			item := findItem(*svc, candidateItem.ItemCode)
-			if item == nil || itemSeen[item.ItemCode] {
+			owner, item := ownerServiceForItem(catalog, svc, candidateItem.ItemCode)
+			if owner == nil || item == nil {
 				continue
 			}
-			itemSeen[item.ItemCode] = true
+			target := ensure(owner, candidate.Summary, candidate.EvidenceQuote, candidate.Urgency)
+			if target.seen[item.ItemCode] {
+				continue
+			}
+			target.seen[item.ItemCode] = true
 			unit := catalog.CountUnit
 			if unit == "" && len(item.AllowedUnits) > 0 {
 				unit = item.AllowedUnits[0]
@@ -271,10 +294,33 @@ func validateTasks(parsed modelOutput, original string, catalog domain.Catalog) 
 				draftItem.Quantity = &value
 				draftItem.Source = domain.FactUserConfirmed
 			}
-			task.Items = append(task.Items, draftItem)
+			target.items = append(target.items, draftItem)
 		}
-
-		task.Urgency = validateUrgency(candidate.Urgency)
+	}
+	tasks := make([]domain.DraftTask, 0, len(order))
+	for _, code := range order {
+		entry := byService[code]
+		svc := entry.svc
+		task := domain.DraftTask{
+			TaskKey:                fmt.Sprintf("t%d", len(tasks)+1),
+			ServiceID:              svc.ServiceID,
+			ServiceCode:            svc.ServiceCode,
+			ServiceLabel:           svc.DisplayName,
+			RequiredFields:         svc.RequiredFields,
+			DestinationRequired:    svc.DestinationReq,
+			HumanAttentionRequired: svc.HumanReviewReq,
+			Items:                  append([]domain.DraftItem{}, entry.items...),
+			Uncertainties:          []domain.Uncertainty{},
+			MissingFields:          []domain.MissingField{},
+			Instructions:           []string{},
+			EvidenceQuotes:         []string{},
+			Attributes:             map[string]string{},
+		}
+		if quote := cleanText(entry.evidence, 280); quote != "" {
+			task.EvidenceQuotes = []string{quote}
+		}
+		task.RequestSummary = requestSummary(entry.summary, original, svc.DisplayName)
+		task.Urgency = validateUrgency(entry.urgency)
 		if task.Urgency == "" {
 			task.Urgency = intake.ClassifyUrgency(normalized)
 		}
@@ -287,6 +333,23 @@ func validateTasks(parsed modelOutput, original string, catalog domain.Catalog) 
 		tasks = append(tasks, task)
 	}
 	return tasks
+}
+
+// ownerServiceForItem finds the service that lists the item: the proposed service when it lists it, otherwise
+// the catalog service that owns the item code (or display name). Unknown items return nil.
+func ownerServiceForItem(catalog domain.Catalog, proposed *domain.CatalogService, code string) (*domain.CatalogService, *domain.CatalogItem) {
+	if proposed != nil {
+		if item := findItem(*proposed, code); item != nil {
+			return proposed, item
+		}
+	}
+	for index := range catalog.Services {
+		svc := &catalog.Services[index]
+		if item := findItem(*svc, code); item != nil {
+			return svc, item
+		}
+	}
+	return nil, nil
 }
 
 func findService(catalog domain.Catalog, code string) *domain.CatalogService {

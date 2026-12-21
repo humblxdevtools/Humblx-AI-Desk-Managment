@@ -57,6 +57,15 @@ type TicketView struct {
 	Compound      *dispatch.GroupProgress `json:"compound,omitempty"`
 	Tasks         []TaskView              `json:"tasks"`
 	Events        []EventView             `json:"events,omitempty"`
+	Notes         []NoteView              `json:"notes,omitempty"`
+}
+
+// NoteView is one staff-only note on a request, as the desk detail page lists it.
+type NoteView struct {
+	NoteID     string    `json:"note_id"`
+	AuthorName string    `json:"author_name"`
+	Body       string    `json:"body"`
+	CreatedAt  time.Time `json:"created_at"`
 }
 
 // EventView is one append-only history entry.
@@ -344,11 +353,41 @@ func (s *Store) ticketViewByID(ctx context.Context, siteID, ticketID string, cal
 		return view, err
 	}
 	view.Tasks = tasks
+	if !callerView {
+		// Staff-only notes never travel to the caller view; the desk detail page lists them with author and time.
+		notes, err := s.ticketNotes(ctx, siteID, ticketID)
+		if err != nil {
+			return view, err
+		}
+		view.Notes = notes
+	}
 	s.attachCompound(ctx, siteID, &view)
 	if len(tasks) > 0 && view.Summary == "" {
 		view.Summary = tasks[0].Summary
 	}
 	return view, nil
+}
+
+func (s *Store) ticketNotes(ctx context.Context, siteID, ticketID string) ([]NoteView, error) {
+	rows, err := s.db.QueryContext(ctx, `
+		SELECT n.id, COALESCE(st.name, 'Desk staff'), n.body, n.created_at
+		FROM ticket_staff_notes n
+		LEFT JOIN staff st ON st.id = n.staff_id
+		WHERE n.ticket_id = $1 AND n.site_id = $2
+		ORDER BY n.created_at, n.id`, ticketID, siteID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	notes := []NoteView{}
+	for rows.Next() {
+		var note NoteView
+		if err := rows.Scan(&note.NoteID, &note.AuthorName, &note.Body, &note.CreatedAt); err != nil {
+			return nil, err
+		}
+		notes = append(notes, note)
+	}
+	return notes, rows.Err()
 }
 
 func (s *Store) taskViews(ctx context.Context, siteID, ticketID string, callerView bool) ([]TaskView, error) {
@@ -360,10 +399,20 @@ func (s *Store) taskViews(ctx context.Context, siteID, ticketID string, callerVi
 		       n.created_at
 		FROM ticket_tasks t
 		LEFT JOIN service_catalog c ON c.id = t.service_id
-		LEFT JOIN ticket_task_assignments a ON a.task_id = t.id AND a.ended_at IS NULL
+		-- The active owner while the request is open; once the request is completed, closed or cancelled the last
+		-- assignment stays visible with the person and team that did the work (the reference cards keep both).
+		LEFT JOIN LATERAL (
+			SELECT ta.*
+			FROM ticket_task_assignments ta
+			JOIN tickets kk ON kk.id = t.ticket_id
+			WHERE ta.task_id = t.id
+			  AND (ta.ended_at IS NULL OR kk.status::text IN ('COMPLETED', 'CLOSED', 'CANCELLED'))
+			ORDER BY (ta.ended_at IS NULL) DESC, ta.assignment_version DESC, ta.assigned_at DESC
+			LIMIT 1
+		) a ON TRUE
 		LEFT JOIN staff st ON st.id = a.staff_id
 		LEFT JOIN hospital_site_teams team ON team.site_id = a.site_id AND team.team_id = a.team_id
-		LEFT JOIN assignment_work_queue q ON q.task_id = t.id AND q.staff_id = a.staff_id
+		LEFT JOIN assignment_work_queue q ON q.task_id = t.id AND q.staff_id = a.staff_id AND a.ended_at IS NULL
 		LEFT JOIN LATERAL (
 			SELECT created_at FROM staff_notifications sn
 			WHERE sn.aggregate_id = t.id ORDER BY created_at DESC LIMIT 1

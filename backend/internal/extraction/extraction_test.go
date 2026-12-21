@@ -168,6 +168,37 @@ func TestExtractDropsUnsupportedFactsAndKeepsUnstatedQuantities(t *testing.T) {
 	}
 }
 
+func TestServerRehomesItemsToTheirOwningService(t *testing.T) {
+	catalog := extractionCatalog()
+	// The model folded the towel into the room-supply task (as it does for "Enakku thanneerum thundum vendum");
+	// the server moves the towel to the service that actually lists it and creates that service's task.
+	content := `{"language_code":"ta-Latn","tasks":[{"service_code":"HK_ROOM_SUPPLY_DELIVERY","summary":"Caller requests water and towel","evidence_quote":"Enakku thanneerum thundum vendum","urgency":"ROUTINE","items":[{"item_code":"WATER_BOTTLE","quantity":null,"reported_as":"thanneerum"},{"item_code":"TOWEL","quantity":null,"reported_as":"thundum"}]}]}`
+	proposal, err := New(func(context.Context, string, string) (string, string, error) {
+		return content, "req-rehome", nil
+	}, "sarvam-105b").Extract(context.Background(), "Enakku thanneerum thundum vendum", catalog)
+	if err != nil {
+		t.Fatalf("extract: %v", err)
+	}
+	if len(proposal.Tasks) != 2 {
+		t.Fatalf("water and towel must become two service tasks, got %d: %+v", len(proposal.Tasks), proposal.Tasks)
+	}
+	byService := map[string]domain.DraftTask{}
+	for _, task := range proposal.Tasks {
+		byService[task.ServiceCode] = task
+	}
+	towel, ok := byService["LINEN_DELIVERY"]
+	if !ok || len(towel.Items) != 1 || towel.Items[0].ItemCode != "TOWEL" || towel.Items[0].Quantity != nil {
+		t.Fatalf("towel must move to LINEN_DELIVERY without an invented quantity: %+v", towel)
+	}
+	water, ok := byService["HK_ROOM_SUPPLY_DELIVERY"]
+	if !ok || len(water.Items) != 1 || water.Items[0].ItemCode != "WATER_BOTTLE" {
+		t.Fatalf("water stays under room supply: %+v", water)
+	}
+	if proposal.Language != "ta-Latn" {
+		t.Fatalf("romanized Tamil must keep ta-Latn, got %q", proposal.Language)
+	}
+}
+
 func TestExtractRejectsNonJsonAndPropagatesProviderErrors(t *testing.T) {
 	catalog := extractionCatalog()
 	prose := New(func(context.Context, string, string) (string, string, error) {

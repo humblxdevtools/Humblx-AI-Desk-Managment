@@ -111,6 +111,15 @@ func (s *Sarvam) voiceFor(languageCode string) (string, string) {
 	if tag == "hi-Latn" {
 		return "en-IN", hinglishSpeaker
 	}
+	// Romanized Tamil/Malayalam text gets the same answer copy as the native language (the approved dictionary
+	// strings are written in the native script), so the voice is the native one for that language.
+	if strings.HasSuffix(tag, "-Latn") {
+		native := strings.TrimSuffix(tag, "-Latn") + "-IN"
+		if persona, ok := ttsPersonaByLanguage[native]; ok {
+			return native, persona
+		}
+		return s.ttsLanguage, s.ttsSpeaker
+	}
 	if !strings.HasPrefix(s.ttsModel, "bulbul:v4") {
 		// Named v3 speakers are shared across languages; keep the configured voice and set the language.
 		return tag, s.ttsSpeaker

@@ -19,6 +19,7 @@ import {
   RotateCw,
   Search,
   SlidersHorizontal,
+  Sparkles,
   SquareKanban,
   StickyNote,
   User,
@@ -29,7 +30,9 @@ import {
 import AppShell from '../shell/AppShell.jsx';
 import { api } from '../lib/api.js';
 import { Badge, Button, Input, Select } from '../components/ui/index.js';
+import { Modal, ModalActions } from '../components/ui/Modal.jsx';
 import { cn, statusBadgeVariant } from '../lib/ui.js';
+import { itemsLine, ticketItems } from '../lib/formatItems.js';
 import { CallArchivePanel, DeskMediaPanel } from '../shell/MediaPanel.jsx';
 
 const PAGE_SIZE = 25;
@@ -104,6 +107,8 @@ export default function OperatorTickets() {
   const [chosenCandidate, setChosenCandidate] = useState('');
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [actionDialog, setActionDialog] = useState('');
   const [correction, setCorrection] = useState({ taskId: '', summary: '', quantity: '' });
   const [correctionReason, setCorrectionReason] = useState('');
   const [message, setMessage] = useState('');
@@ -180,6 +185,9 @@ export default function OperatorTickets() {
           setOptions(null);
           setMessage('');
           setError('');
+          setNoteOpen(false);
+          setActionDialog('');
+          setReason('');
         }
       })
       .catch((err) => {
@@ -222,6 +230,7 @@ export default function OperatorTickets() {
       await api.operatorAction(detail.public_ref, action, { reason, expected_version: 0 });
       await refreshDetail(detail.public_ref);
       setReason('');
+      setActionDialog('');
       await load();
       setMessage(`The request was ${action === 'approve' ? 'approved and dispatched' : `${action}d`}.`);
     } catch (err) {
@@ -254,6 +263,35 @@ export default function OperatorTickets() {
     }
   };
 
+  const aiRoute = async () => {
+    if (!detail) return;
+    setBusy(true);
+    setError('');
+    setMessage('');
+    try {
+      const result = await api.aiRouteTicket(detail.public_ref);
+      await refreshDetail(detail.public_ref);
+      await load();
+      const ai = result.ai || {};
+      const parts = [];
+      if ((ai.added_services || []).length) parts.push(`added ${ai.added_services.join(', ')}`);
+      if ((ai.filled_services || []).length) parts.push(`completed ${ai.filled_services.join(', ')}`);
+      if ((ai.assigned_services || []).length) parts.push(`routed ${ai.assigned_services.join(', ')}`);
+      if ((ai.left_unassigned_services || []).length) {
+        parts.push(`still waiting for an eligible runner: ${ai.left_unassigned_services.join(', ')}`);
+      }
+      setMessage(
+        parts.length
+          ? `AI routing (${ai.model || 'model'}): ${parts.join('; ')}.`
+          : `AI routing (${ai.model || 'model'}) confirmed the current tasks and owners.`
+      );
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const retry = async (taskId) => {
     setBusy(true);
     setError('');
@@ -277,6 +315,7 @@ export default function OperatorTickets() {
       const result = await api.addNote(detail.public_ref, note);
       setDetail(result.ticket);
       setNote('');
+      setNoteOpen(false);
       setMessage('Note saved to the request history.');
     } catch (err) {
       setError(err.message);
@@ -329,6 +368,10 @@ export default function OperatorTickets() {
           setReason={setReason}
           note={note}
           setNote={setNote}
+          noteOpen={noteOpen}
+          setNoteOpen={setNoteOpen}
+          actionDialog={actionDialog}
+          setActionDialog={setActionDialog}
           options={options}
           setOptions={setOptions}
           chosenCandidate={chosenCandidate}
@@ -342,6 +385,7 @@ export default function OperatorTickets() {
           onAct={act}
           onAssign={assign}
           onRetry={retry}
+          onAIRoute={aiRoute}
           onLoadOptions={loadOptions}
           onSaveNote={saveNote}
           onSaveCorrection={saveCorrection}
@@ -600,7 +644,12 @@ export default function OperatorTickets() {
 
       {view === 'cards' && tickets.length > 0 ? (
         <section className="request-grid">
-          {tickets.map((ticket) => (
+          {tickets.map((ticket) => {
+            const tasks = ticket.tasks || [];
+            const items = itemsLine(ticketItems(ticket));
+            const teams = [...new Set(tasks.map((task) => task.team_label || 'not routed'))];
+            const owners = [...new Set(tasks.map((task) => task.owner_name || 'no accountable owner'))];
+            return (
             <article key={ticket.ticket_id} className="request-card">
               <div className="request-card-head">
                 <span className="text-body text-muted-foreground">Request #{ticket.request_number}</span>
@@ -609,24 +658,21 @@ export default function OperatorTickets() {
                 </Badge>
               </div>
               <h3 className="request-card-title">{ticket.summary}</h3>
+              {items ? <p className="request-card-items">{items}</p> : null}
               <div className="stack">
                 <span className="meta-row">
                   <MapPin size={14} />
                   Location: <strong className="text-foreground">{ticket.location || 'not recorded'}</strong>
                 </span>
-                {(ticket.tasks || []).slice(0, 1).map((task) => (
-                  <span key={task.task_id} className="meta-row">
-                    <Users size={14} />
-                    Team: <strong className="text-foreground">{task.team_label || 'not routed'}</strong>
-                  </span>
-                ))}
-                {(ticket.tasks || []).slice(0, 1).map((task) => (
-                  <span key={`${task.task_id}-owner`} className="meta-row">
-                    <UserRound size={14} />
-                    Assigned to:{' '}
-                    <strong className="text-foreground">{task.owner_name || 'no accountable owner'}</strong>
-                  </span>
-                ))}
+                <span className="meta-row">
+                  <Users size={14} />
+                  Team: <strong className="text-foreground">{teams.length ? teams.join(' · ') : 'not routed'}</strong>
+                </span>
+                <span className="meta-row">
+                  <UserRound size={14} />
+                  Assigned to:{' '}
+                  <strong className="text-foreground">{owners.length ? owners.join(' · ') : 'no accountable owner'}</strong>
+                </span>
               </div>
               <div className="card-divider">
                 <p className="muted m-0">{channelLabel(ticket.intake_channel)}</p>
@@ -643,7 +689,8 @@ export default function OperatorTickets() {
                 <ArrowRight size={16} />
               </Button>
             </article>
-          ))}
+            );
+          })}
         </section>
       ) : null}
 
@@ -665,6 +712,9 @@ export default function OperatorTickets() {
                   <td>
                     <span className="text-body text-muted-foreground">Request #{ticket.request_number}</span>
                     <strong className="block text-body">{ticket.summary}</strong>
+                    {itemsLine(ticketItems(ticket)) ? (
+                      <strong className="request-list-items block">{itemsLine(ticketItems(ticket))}</strong>
+                    ) : null}
                     <span className="muted">{channelLabel(ticket.intake_channel)}</span>
                     <span className="muted block">Created: {new Date(ticket.created_at).toLocaleString()}</span>
                   </td>
@@ -676,13 +726,13 @@ export default function OperatorTickets() {
                     <span className="meta-row">
                       <Users size={14} /> Team:{' '}
                       <strong className="text-foreground">
-                        {(ticket.tasks || [])[0]?.team_label || 'not routed'}
+                        {[...new Set((ticket.tasks || []).map((task) => task.team_label || 'not routed'))].join(' · ') || 'not routed'}
                       </strong>
                     </span>
                     <span className="meta-row">
                       <UserRound size={14} /> Assigned to:{' '}
                       <strong className="text-foreground">
-                        {(ticket.tasks || [])[0]?.owner_name || 'no accountable owner'}
+                        {[...new Set((ticket.tasks || []).map((task) => task.owner_name || 'no accountable owner'))].join(' · ') || 'no accountable owner'}
                       </strong>
                     </span>
                   </td>
@@ -765,6 +815,10 @@ function RequestDetail({
   setReason,
   note,
   setNote,
+  noteOpen,
+  setNoteOpen,
+  actionDialog,
+  setActionDialog,
   options,
   setOptions,
   chosenCandidate,
@@ -778,10 +832,12 @@ function RequestDetail({
   onAct,
   onAssign,
   onRetry,
+  onAIRoute,
   onLoadOptions,
   onSaveNote,
   onSaveCorrection
 }) {
+  const [activeTaskId, setActiveTaskId] = useState('');
   if (!detail) {
     return (
       <p className="muted" role="status">
@@ -790,7 +846,8 @@ function RequestDetail({
     );
   }
 
-  const task = (detail.tasks || [])[0];
+  const tasks = detail.tasks || [];
+  const task = tasks.find((entry) => entry.task_id === activeTaskId) || tasks[0];
   const events = detail.events || [];
 
   return (
@@ -820,13 +877,24 @@ function RequestDetail({
             ) : null}
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="detail-actions">
           <Button variant="ghost" size="icon" aria-label="Refresh this request" onClick={onRefresh}>
             <RotateCw size={17} />
           </Button>
-          <Button variant="secondary" disabled={busy} onClick={() => onAct('cancel')}>
-            Cancel request
-          </Button>
+          {detail.status === 'PENDING_APPROVAL' ? (
+            <Button disabled={busy} onClick={() => setActionDialog('approve')}>
+              Approve and dispatch
+            </Button>
+          ) : null}
+          {['COMPLETED', 'CLOSED', 'CANCELLED'].includes(detail.status) ? (
+            <Button variant="secondary" disabled={busy} onClick={() => setActionDialog('reopen')}>
+              Reopen request
+            </Button>
+          ) : (
+            <Button variant="secondary" disabled={busy} onClick={() => setActionDialog('cancel')}>
+              Cancel request
+            </Button>
+          )}
         </div>
       </div>
 
@@ -862,12 +930,37 @@ function RequestDetail({
             Assignment
           </h3>
           <section className="section">
+            {tasks.length > 1 ? (
+              <div className="task-switch" role="tablist" aria-label="Service tasks">
+                {tasks.map((entry, index) => (
+                  <button
+                    key={entry.task_id}
+                    type="button"
+                    role="tab"
+                    aria-selected={entry.task_id === task?.task_id}
+                    className={cn('task-switch-pill', entry.task_id === task?.task_id ? 'task-switch-pill-active' : '')}
+                    onClick={() => {
+                      setActiveTaskId(entry.task_id);
+                      setOptions(null);
+                      setCorrection({ taskId: '', summary: '', quantity: '' });
+                    }}
+                  >
+                    Task {index + 1} · {entry.service_label || entry.service_code}
+                  </button>
+                ))}
+              </div>
+            ) : null}
             <dl className="detail-list">
               <dt>
                 <ClipboardList size={15} />
                 Service:
               </dt>
               <dd>{task?.service_label || task?.service_code || 'not routed'}</dd>
+              <dt>
+                <Box size={15} />
+                Items:
+              </dt>
+              <dd>{itemsLine(task?.items) || 'No item was recorded for this task.'}</dd>
               <dt>
                 <UsersRound size={15} />
                 Team:
@@ -894,6 +987,10 @@ function RequestDetail({
                   Retry automatic assignment
                 </Button>
               ) : null}
+              <Button variant="secondary" disabled={busy} onClick={onAIRoute}>
+                <Sparkles size={15} />
+                AI route
+              </Button>
               {task ? (
                 <Button
                   variant="secondary"
@@ -1012,11 +1109,11 @@ function RequestDetail({
             ) : null}
           </section>
 
-          <h3 className="detail-section-head">
-            <Paperclip size={16} />
-            Media &amp; context
-          </h3>
-          <section className="section">
+          <section className="section detail-media-section">
+            <h3 className="detail-card-title">
+              <Paperclip size={16} />
+              Media &amp; context
+            </h3>
             <DeskMediaPanel reference={detail.public_ref} hideHeading />
             <CallArchivePanel reference={detail.public_ref} hideHeading />
             <details className="detail-row-disclosure">
@@ -1052,58 +1149,56 @@ function RequestDetail({
               Staff notes
               <span className="notes-count">{(detail.notes || []).length}</span>
             </h3>
-            <Button variant="secondary" type="button" disabled={!note.trim() || busy} onClick={onSaveNote}>
+            <Button variant="secondary" type="button" disabled={busy} onClick={() => setNoteOpen(true)}>
               <StickyNote size={15} />
               Add note
             </Button>
           </div>
-          <div className="toolbar-row">
-            <Input
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-              placeholder="Add a desk note"
-              aria-label="Add a desk note"
-            />
-          </div>
-          {(detail.notes || []).length === 0 ? (
-            <p className="muted m-0">No staff note has been added to this request.</p>
-          ) : (
-            (detail.notes || []).map((entry) => (
-              <div key={entry.note_id || entry.created_at} className="note">
-                <span className="note-head">
-                  {entry.author_name || 'Desk staff'}
-                  <span className="muted">{new Date(entry.created_at).toLocaleString()}</span>
-                </span>
-                <p className="m-0">{entry.body}</p>
-              </div>
-            ))
-          )}
-
-          <section className="section">
-            <div className="toolbar-row">
-              <Input
-                className="min-w-[240px] flex-1"
-                value={reason}
-                onChange={(event) => setReason(event.target.value)}
-                placeholder="Reason (required to close or cancel)"
+          {noteOpen ? (
+            <div className="note-composer">
+              <label className="note-composer-label" htmlFor="desk-note">
+                Add a staff-only note
+              </label>
+              <textarea
+                id="desk-note"
+                className="note-textarea"
+                rows={4}
+                value={note}
+                onChange={(event) => setNote(event.target.value)}
+                placeholder="What does the next staff member need to know?"
               />
-              {detail.status === 'PENDING_APPROVAL' ? (
-                <Button type="button" disabled={busy} onClick={() => onAct('approve')}>
-                  Approve and dispatch
+              <div className="note-composer-actions">
+                <button
+                  className="note-discard"
+                  type="button"
+                  onClick={() => {
+                    setNote('');
+                    setNoteOpen(false);
+                  }}
+                >
+                  Discard note
+                </button>
+                <Button type="button" disabled={!note.trim() || busy} onClick={onSaveNote}>
+                  Save note
                 </Button>
-              ) : null}
-              <Button variant="secondary" type="button" disabled={busy} onClick={() => onAct('reopen')}>
-                Reopen
-              </Button>
-              <Button variant="secondary" type="button" disabled={busy} onClick={() => onAct('close')}>
-                Close
-              </Button>
+              </div>
             </div>
-            <p className="muted m-0">
-              Closing or cancelling records the reason on the request history. Nothing about the caller's original
-              words or audio changes.
-            </p>
-          </section>
+          ) : null}
+          {(detail.notes || []).length === 0 ? (
+            noteOpen ? null : <p className="muted m-0">No staff note has been added to this request.</p>
+          ) : (
+            <div className="notes-list">
+              {(detail.notes || []).map((entry) => (
+                <div key={entry.note_id || entry.created_at} className="note">
+                  <span className="note-head">
+                    {entry.author_name || 'Desk staff'}
+                    <span className="note-time">{new Date(entry.created_at).toLocaleString()}</span>
+                  </span>
+                  <p className="m-0">{entry.body}</p>
+                </div>
+              ))}
+            </div>
+          )}
         </>
       ) : (
         <section className="section">
@@ -1124,8 +1219,82 @@ function RequestDetail({
           </p>
         </section>
       )}
+
+      {actionDialog ? (
+        <Modal
+          title={actionTitle(actionDialog)}
+          description="This action is saved with your staff identity and the current request version."
+          onClose={() => setActionDialog('')}
+        >
+          <div className="modal-body action-dialog-body">
+            {actionDialog === 'cancel' || actionDialog === 'close' ? (
+              <label className="field">
+                <span>Reason (required)</span>
+                <textarea
+                  className="action-reason"
+                  rows={4}
+                  value={reason}
+                  onChange={(event) => setReason(event.target.value)}
+                  autoFocus
+                />
+              </label>
+            ) : (
+              <p className="muted m-0">
+                {actionDialog === 'reopen'
+                  ? 'Reopening returns the request to the open workspace; its history and original words stay unchanged.'
+                  : 'Approving dispatches the request with the current roster and routing policy.'}
+              </p>
+            )}
+            {actionDialog === 'cancel' || actionDialog === 'close' ? (
+              <p className="muted m-0">
+                {actionDialog === 'close'
+                  ? 'Closing records the reason on the request history. Nothing about the caller\u2019s original words or audio changes.'
+                  : 'Cancelling records the reason on the request history. Nothing about the caller\u2019s original words or audio changes.'}
+              </p>
+            ) : null}
+          </div>
+          <ModalActions>
+            {actionDialog === 'cancel' ? (
+              <button className="action-dialog-link" type="button" onClick={() => setActionDialog('close')}>
+                Close instead
+              </button>
+            ) : null}
+            <Button variant="secondary" type="button" onClick={() => setActionDialog('')}>
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              disabled={busy || ((actionDialog === 'cancel' || actionDialog === 'close') && !reason.trim())}
+              onClick={() => onAct(actionDialog)}
+            >
+              {actionTitle(actionDialog) === 'Cancel request'
+                ? 'Confirm cancel'
+                : actionDialog === 'close'
+                  ? 'Confirm close'
+                  : actionDialog === 'reopen'
+                    ? 'Confirm reopen'
+                    : 'Approve and dispatch'}
+            </Button>
+          </ModalActions>
+        </Modal>
+      ) : null}
     </>
   );
+}
+
+function actionTitle(action) {
+  switch (action) {
+    case 'cancel':
+      return 'Cancel request';
+    case 'close':
+      return 'Close request';
+    case 'reopen':
+      return 'Reopen request';
+    case 'approve':
+      return 'Approve and dispatch';
+    default:
+      return 'Request action';
+  }
 }
 
 // The assign action uses the same glyph as the reference button; kept local so the icon set stays explicit.

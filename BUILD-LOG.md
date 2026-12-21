@@ -1071,3 +1071,85 @@ setup. Both had concrete causes.
 - Languages outside the 11 Bulbul/TTS and 105b chat coverage fall back to the rules and default voice honestly.
 - Browser speech recognition (continuous Call) still depends on Chrome's own language packs; typed text and
   Saaras v4 recordings auto-detect the four languages. Native-speaker review of wording stays PENDING.
+
+### Romanized multi-service requests, chat recovery, card/detail layout and AI routing (2026-12-21)
+
+The owner reported that "Enakku thanneerum thundum vendum" (romanized Tamil for water and a towel) no longer
+worked, that the chat got stuck after an error until a page refresh, that the request cards and the request
+detail page did not show a quantity the caller had stated, and asked to AI-route every open request and close
+them one by one with the right team and an available runner.
+
+**What was wrong and what changed**
+
+- **Romanized text and multiple services.** The chat model was folding "water and towel" into one room-supply
+  task and dropping the towel, and labelling romanized Tamil as Malayalam. The extraction prompt now describes
+  romanized Indian languages with a per-item romanized glossary (thanneer/thanni/paani/vellam -> WATER_BOTTLE,
+  thundu/thundum/tundu -> TOWEL, ...), requires a task for every service items belong to, and the server
+  re-homes each proposed item to the catalog service that actually lists it (so a TOWEL item proposed under
+  room supply becomes its own LINEN_DELIVERY task) instead of dropping it. An unmistakable script still
+  outranks the model's label (Devanagari -> hi-IN, Tamil -> ta-IN, Malayalam -> ml-IN; Latin Hinglish keeps
+  hi-Latn; romanized tags such as ta-Latn / ml-Latn are preserved and map to their native voice for TTS).
+  Live check: "Enakku thanneerum thundum vendum" -> ta-Latn, two tasks (HK_ROOM_SUPPLY_DELIVERY water bottle
+  and LINEN_DELIVERY towel, both quantities asked), and the follow-up questions render in Tamil
+  ("எத்தனை தண்ணீர் பாட்டில் வேண்டும்?" / "எத்தனை துண்டு வேண்டும்?") using the approved corpus, including a
+  suffix fallback for catalog names like "Drinking water bottle" -> "Water bottle".
+- **Chat stuck after an error.** A draft whose message could not be understood (NO_ACTION) stayed in state with
+  no open question, so every later message was rejected with "This request is complete..." until a refresh.
+  `maybeSend` now clears a NO_ACTION draft, and `sendText` starts a fresh server-owned draft whenever the
+  current draft has no open question; a failed answer still keeps the draft and restores the typed text.
+- **Quantity on cards and receipts.** Cards, the list view and the receipt were built from the summary only,
+  so a stated quantity never appeared. New `lib/formatItems.js` renders "2 × Towel" (and just "Towel" when the
+  caller never stated a count): the caller library card (`li.library-card`), the operator request card
+  (`article.request-card`) and list view, the caller receipt (aggregated across compound service tickets), and
+  the request detail's Assignment rows all show it. Multi-task tickets join their teams and owners instead of
+  showing only the first task.
+- **Request card and detail layout (reference: 03-operator requests-cards, requests-list, request-on-hold).**
+  Cards follow the reference hierarchy: Request number + status badge -> bold summary -> bold item × quantity
+  line -> Location / Team / Assigned to rows -> typed/created meta -> full-width Open request button; the grid
+  is 1 column on mobile, 2 on tablet and 3 on desktop. The detail page now keeps the Media & context title
+  inside its card, adds a Task 1 / Task 2 switcher for multi-task requests, an Items row, a reference-style
+  Staff notes composer (Add note opens a bordered "Add a staff-only note" panel with Discard note / Save note;
+  notes list with author, time and the left accent line), and replaces the always-visible bottom
+  reason/Reopen/Close form with a "Cancel request" dialog that requires a reason ("Confirm cancel"), a
+  "Close instead" option and "Reopen request"/"Approve and dispatch" dialogs. The mobile/tablet media queries
+  stack the title actions, narrow the label column to 108px and keep the 0px overflow at 390 and 768.
+- **Two backend projection fixes the reference layout exposed.** A completed ticket lost its team and owner
+  because the task view only joined active assignments: the lateral join now shows the active owner while the
+  request is open and the last resolved owner/team once it is COMPLETED/CLOSED/CANCELLED. Staff notes were
+  written but never read back: `TicketView.notes` now returns `ticket_staff_notes` with author and time for
+  the staff view only (never the caller view).
+- **AI routing.** `POST /api/v1/assignment/tickets/{ref}/ai-route` (`Store.AIRouteTicket`) asks `sarvam-105b`
+  to re-read the ticket's original words, validates the proposal, adds any service task the stored
+  classification is missing, fills items/quantities the caller stated that are empty, and routes every task
+  without an owner through the unchanged team/skill/zone/duty/presence policy. Existing tasks and owners are
+  never removed; a quantity the caller never stated is never invented (the task is added and a note says the
+  count needs confirming); a service already covered by a sibling ticket of a compound request is not added
+  again. The operator request detail has an "AI route" button that reports what the model decided in a notice.
+- **Router-and-close run.** New `scripts/ai-route-and-close.mjs` (demo sessions) AI-routed every open ticket
+  one at a time and then closed every open task one by one through the runner workflow (Start -> Resolve in
+  queue order, note "AI-assisted closure: category confirmed and routed to <runner> for #<number>"). The first
+  run covered 121 open tickets; #1149 ("Enakku thanneerum thundum vendum") gained the missing LINEN_DELIVERY
+  towel task and was routed to Demo Linen B beside the existing Housekeeping task. A follow-up run with
+  `--skip-ai` closed the 8 tickets created by the probe checks. The demo database now has 164 COMPLETED tickets,
+  0 open tickets and 0 active assignments.
+
+**Checks**
+
+- `gofmt -l .` clean, `go vet ./...` clean, `go test ./... -count=1` all packages ok, including new
+  `TestGateM10AIRouteAddsMissingCategoryAndAssigns` (adds the missing water category, assigns it to an
+  eligible runner, keeps the existing owner, idempotent repeat, compound sibling not duplicated, provider
+  outage 409, missing chat model 503), `TestServerRehomesItemsToTheirOwningService`, the script-outranks-label
+  and romanized quantity tests (`rendu`, `onnu`, `randu`, `moonu`, ...).
+- `npm run build` green; visual-check 13/13; interaction-check 9/9; language-check 10/10; caller flow probe
+  8/8 (romanized Tamil two-task request with two quantity answers, Tamil auto-detect, receipt with both items,
+  library quantity line, recovery after an unrecognised message without refresh); detail actions probe 6/6
+  (cancel dialog with required reason, reopen dialog, AI route notice, staff note composer and list).
+- Screenshots captured at 1440 / 768 / 390 for the operator cards and the AI-routed two-task detail; overflow
+  delta 0px at 768 and 390.
+
+**Limits**
+
+- AI routing is additive: it adds missing service tasks and fills empty facts; it never deletes or rewrites an
+  existing task, owner or quantity, and it needs `SARVAM_API_KEY` plus `SARVAM_CHAT_MODEL`.
+- Hinglish still keeps the English interface copy (no Hinglish dictionary); romanized Tamil/Malayalam switch
+  to the native approved copy and voice. Native-speaker review of the corpus remains PENDING.

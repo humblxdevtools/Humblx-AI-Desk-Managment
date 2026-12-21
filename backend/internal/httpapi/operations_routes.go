@@ -58,6 +58,24 @@ func (s *Server) handleRetryAssignment(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"ticket": ticket})
 }
 
+// handleAIRouteTicket asks the configured Sarvam chat model to decide the right catalog tasks for one saved
+// request, adds or completes any missing category, and routes each task without an owner through the normal
+// team/skill/zone/duty/presence policy. It is honest when no chat model is configured.
+func (s *Server) handleAIRouteTicket(w http.ResponseWriter, r *http.Request) {
+	scope := principalFrom(r.Context())
+	if !s.speech.Configured() || s.speech.ChatModel() == "" {
+		writeError(w, http.StatusServiceUnavailable, "provider_unavailable",
+			"AI routing needs a configured chat model; set SARVAM_API_KEY and SARVAM_CHAT_MODEL on the server")
+		return
+	}
+	ticket, decision, err := s.store.AIRouteTicket(r.Context(), scope.principal.SiteID, r.PathValue("ref"))
+	if err != nil {
+		writeStoreError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ticket": ticket, "ai": decision})
+}
+
 // ---- notes and corrections -------------------------------------------------------------------
 
 func (s *Server) handleAddNote(w http.ResponseWriter, r *http.Request) {
