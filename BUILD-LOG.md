@@ -1210,4 +1210,11 @@ panel said "14 unread" while the Unread tab was empty.
   last, cards-per-column sums to the page total, bounded column scroll, mobile board scrolls without page
   overflow; operator bell header "64 unread" with 64 unread rows listed).
 - Deployment packaging: `Dockerfile.vercel` (hosted demo, PostgreSQL media, migrations + seed on first start)
-  remains the Vercel deliverable; source pushed to `origin/main`.
+  remains the Vercel deliverable.
+- Ship: commit `82436f4` pushed to `origin/main`
+  (https://github.com/humblxdevtools/Humblx-AI-Desk-Managment); the connected Vercel project built and deployed
+  it automatically (GitHub commit status "Vercel: Deployment has completed"). Production health at
+  https://humblx-ai-desk-managment.vercel.app/healthz reports ready=true, database connected, migrations 9,
+  demo mode. The hosted environment has no `SARVAM_API_KEY` set, so `/healthz` honestly reports speech and
+  request extraction as unavailable there and the catalog rules are used; adding the Sarvam variables in the
+  Vercel project settings enables the same listener as local.
