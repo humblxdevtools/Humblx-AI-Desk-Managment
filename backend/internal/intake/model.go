@@ -65,6 +65,32 @@ func NormalizeLanguageTag(raw string) string {
 		return "as-IN"
 	case "urdu", "ur":
 		return "ur-IN"
+	case "bhojpuri", "bho":
+		return "bho-IN"
+	case "maithili", "mai":
+		return "mai-IN"
+	case "nepali", "ne":
+		return "ne-IN"
+	case "kashmiri", "ks":
+		return "ks-IN"
+	case "sindhi", "sd":
+		return "sd-IN"
+	case "konkani", "kok":
+		return "kok-IN"
+	case "dogri", "doi":
+		return "doi-IN"
+	case "manipuri", "mni":
+		return "mni-IN"
+	case "bodo", "brx":
+		return "brx-IN"
+	case "sanskrit", "sa":
+		return "sa-IN"
+	case "santali", "sat":
+		return "sat-IN"
+	case "spanish", "es":
+		return "es"
+	case "arabic", "ar":
+		return "ar"
 	}
 	parts := strings.Split(trimmed, "-")
 	if len(parts) == 0 || len(parts[0]) < 2 || len(parts[0]) > 3 {
@@ -108,9 +134,15 @@ var languageNames = map[string]string{
 	"ta-IN": "Tamil", "ml-IN": "Malayalam", "te-IN": "Telugu", "kn-IN": "Kannada",
 	"bn-IN": "Bengali", "mr-IN": "Marathi", "gu-IN": "Gujarati", "pa-IN": "Punjabi",
 	"od-IN": "Odia", "as-IN": "Assamese", "ur-IN": "Urdu",
+	"bho-IN": "Bhojpuri", "bho-Latn": "Bhojpuri",
+	"mai-IN": "Maithili", "mai-Latn": "Maithili",
+	"ne-IN": "Nepali", "ks-IN": "Kashmiri", "sd-IN": "Sindhi", "kok-IN": "Konkani",
+	"doi-IN": "Dogri", "mni-IN": "Manipuri", "brx-IN": "Bodo", "sa-IN": "Sanskrit",
+	"sat-IN": "Santali", "es": "Spanish", "ar": "Arabic",
 	"ta": "Tamil", "ml": "Malayalam", "te": "Telugu", "kn": "Kannada",
 	"bn": "Bengali", "mr": "Marathi", "gu": "Gujarati", "pa": "Punjabi",
 	"od": "Odia", "as": "Assamese", "ur": "Urdu",
+	"bho": "Bhojpuri", "mai": "Maithili",
 }
 
 // LanguageDisplayName maps a language tag to the ticket's original_language value. Blank input is English,

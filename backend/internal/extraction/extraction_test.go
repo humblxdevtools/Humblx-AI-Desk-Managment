@@ -261,3 +261,128 @@ func TestRequestSummaryUsesCallerWordsWithoutModelSummary(t *testing.T) {
 		t.Fatalf("language: %q", proposal.Language)
 	}
 }
+
+// "pani chaiye" and "enikku vellam venam" ask for drinking water: when the model still names the water-cooler
+// fault service while attaching WATER_BOTTLE, the server drops the phantom fault service and keeps the
+// delivery task. A real fault report keeps the fault service and drops the stray item.
+func TestWaterRequestDoesNotBecomeFaultOrPhantomTask(t *testing.T) {
+	catalog := extractionCatalog()
+	catalog.Services = append(catalog.Services, domain.CatalogService{
+		ServiceID: "svc-water-fault", ServiceCode: "ENG_WATER_SUPPLY", DisplayName: "Hot water and water cooler fault",
+		RequiredFields: []string{"location", "equipment"},
+	})
+	cases := []struct {
+		name        string
+		text        string
+		content     string
+		wantService string
+		wantItems   []string
+	}{
+		{
+			name:        "hinglish water request under fault service",
+			text:        "pani chaiye",
+			content:     `{"language_code":"hi-Latn","tasks":[{"service_code":"ENG_WATER_SUPPLY","summary":"Caller requested drinking water","evidence_quote":"pani chaiye","urgency":"ROUTINE","items":[{"item_code":"WATER_BOTTLE","quantity":null,"reported_as":"pani"}]}]}`,
+			wantService: "HK_ROOM_SUPPLY_DELIVERY",
+			wantItems:   []string{"WATER_BOTTLE"},
+		},
+		{
+			name:        "manglish water request under fault service",
+			text:        "enikku vellam venam",
+			content:     `{"language_code":"ml-Latn","tasks":[{"service_code":"ENG_WATER_SUPPLY","summary":"Caller requested drinking water","evidence_quote":"enikku vellam venam","urgency":"ROUTINE","items":[{"item_code":"WATER_BOTTLE","quantity":null,"reported_as":"vellam"}]}]}`,
+			wantService: "HK_ROOM_SUPPLY_DELIVERY",
+			wantItems:   []string{"WATER_BOTTLE"},
+		},
+		{
+			name:        "bhojpuri water request under wrong delivery service",
+			text:        "hamaar paani chahiye",
+			content:     `{"language_code":"hi-Latn","tasks":[{"service_code":"LINEN_DELIVERY","summary":"Caller requested water","items":[{"item_code":"WATER_BOTTLE","quantity":null,"reported_as":"paani"}]}]}`,
+			wantService: "HK_ROOM_SUPPLY_DELIVERY",
+			wantItems:   []string{"WATER_BOTTLE"},
+		},
+		{
+			name:        "water cooler fault keeps fault service and drops stray item",
+			text:        "water cooler not working",
+			content:     `{"language_code":"en-IN","tasks":[{"service_code":"ENG_WATER_SUPPLY","summary":"Water cooler is not working","items":[{"item_code":"WATER_BOTTLE","quantity":null,"reported_as":"water cooler"}]}]}`,
+			wantService: "ENG_WATER_SUPPLY",
+			wantItems:   nil,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			proposal, err := New(func(context.Context, string, string) (string, string, error) {
+				return tc.content, "req-water", nil
+			}, "sarvam-105b").Extract(context.Background(), tc.text, catalog)
+			if err != nil {
+				t.Fatalf("extract: %v", err)
+			}
+			if len(proposal.Tasks) != 1 {
+				t.Fatalf("want exactly one task, got %d: %+v", len(proposal.Tasks), proposal.Tasks)
+			}
+			task := proposal.Tasks[0]
+			if task.ServiceCode != tc.wantService {
+				t.Fatalf("want service %s, got %s (%+v)", tc.wantService, task.ServiceCode, task)
+			}
+			if len(task.Items) != len(tc.wantItems) {
+				t.Fatalf("want %d items, got %d: %+v", len(tc.wantItems), len(task.Items), task.Items)
+			}
+			for i, code := range tc.wantItems {
+				if task.Items[i].ItemCode != code {
+					t.Fatalf("item %d: want %s, got %s", i, code, task.Items[i].ItemCode)
+				}
+			}
+		})
+	}
+}
+
+func TestPromptCarriesMultilingualDeliveryRules(t *testing.T) {
+	catalog := extractionCatalog()
+	var system string
+	_, err := New(func(_ context.Context, s, _ string) (string, string, error) {
+		system = s
+		return `{"language_code":"hi-Latn","tasks":[]}`, "req", nil
+	}, "sarvam-105b").Extract(context.Background(), "pani chaiye", catalog)
+	if err != nil {
+		t.Fatalf("extract: %v", err)
+	}
+	for _, want := range []string{
+		"Bhojpuri", "Manglish", "translate the whole message into English",
+		"HK_ROOM_SUPPLY_DELIVERY with item WATER_BOTTLE", "NEVER choose ENG_WATER_SUPPLY",
+		`their items array MUST be [] (empty)`,
+	} {
+		if !strings.Contains(system, want) {
+			t.Errorf("system prompt must contain %q", want)
+		}
+	}
+}
+
+// The danda (U+0964) is shared with Bengali script, so it must not turn a Bengali message into Hindi. The
+// model's more specific label is kept when it belongs to the detected script (Marathi in Devanagari,
+// Assamese in Bengali script), and a Latin label is overridden by the native script.
+func TestScriptDetectionAndRegionalLabels(t *testing.T) {
+	catalog := extractionCatalog()
+	cases := []struct {
+		name        string
+		text        string
+		contentLang string
+		want        string
+	}{
+		{"bengali with danda keeps bn-IN", "আমার দুটি বোতল খাবার পানি দরকার।", "bn-IN", "bn-IN"},
+		{"assamese label kept for bengali script", "মোক দুটা পানীৰ বটল লাগে", "as-IN", "as-IN"},
+		{"marathi label kept for devanagari", "मला दोन पाण्याच्या बाटल्या पाहिजे", "mr-IN", "mr-IN"},
+		{"devanagari overrides latin label", "हमरा पानी चाही", "hi-Latn", "hi-IN"},
+		{"romanized stays latin", "hamaar paani chahiye", "hi-Latn", "hi-Latn"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			proposal, err := New(func(context.Context, string, string) (string, string, error) {
+				return `{"language_code":"` + tc.contentLang + `","tasks":[]}`, "req-script", nil
+			}, "sarvam-105b").Extract(context.Background(), tc.text, catalog)
+			if err != nil {
+				t.Fatalf("extract: %v", err)
+			}
+			if proposal.Language != tc.want {
+				t.Fatalf("want language %q, got %q", tc.want, proposal.Language)
+			}
+		})
+	}
+}

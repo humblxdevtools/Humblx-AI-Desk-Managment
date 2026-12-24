@@ -28,13 +28,44 @@ const TAG_NAMES = {
   'en-IN': 'English'
 };
 
-// Latin-script Hinglish words: two distinct markers mean the message is code-mixed Hindi-English rather than
-// plain English. This is a hint for the interface only; the request extraction and Saaras v4 detect the
-// language themselves on the server.
+// Language subtags the approved corpus has a dictionary for, keyed by base tag. Bhojpuri has no dictionary;
+// it keeps the English source but still shows its detected name beside Automatic.
+const TAG_LOCALES = {
+  hi: 'Hindi',
+  ta: 'Tamil',
+  ml: 'Malayalam',
+  bn: 'Bengali',
+  gu: 'Gujarati',
+  kn: 'Kannada',
+  mr: 'Marathi',
+  od: 'Odia',
+  or: 'Odia',
+  pa: 'Punjabi',
+  te: 'Telugu',
+  as: 'Assamese',
+  ur: 'Urdu',
+  brx: 'Bodo',
+  doi: 'Dogri',
+  ks: 'Kashmiri',
+  kok: 'Konkani',
+  mai: 'Maithili',
+  mni: 'Manipuri',
+  ne: 'Nepali',
+  sa: 'Sanskrit',
+  sat: 'Santali',
+  sd: 'Sindhi',
+  es: 'Spanish',
+  ar: 'Arabic'
+};
+
+// Latin-script Hinglish words: two distinct markers mean the message is code-mixed Hindi-English (or
+// Bhojpuri) rather than plain English. This is a hint for the interface only; the request extraction and
+// Saaras v4 detect the language themselves on the server.
 const HINGLISH_MARKERS = [
   'mujhe', 'mujhko', 'chahiye', 'chaiye', 'chahie', 'paani', 'pani', 'botal', 'bhej', 'bhejo', 'bhejiye', 'karo',
   'kardo', 'nahi', 'haan', 'mein', 'jaldi', 'khatam', 'sabun', 'kapda', 'tanki', 'khali', 'tuta', 'toota', 'raha',
-  'raha', 'kitna', 'kitne', 'kahan', 'kaise', 'aap', 'mera', 'meri', 'ek', 'do', 'teen', 'chaar', 'paanch', 'saat'
+  'raha', 'kitna', 'kitne', 'kahan', 'kaise', 'aap', 'mera', 'meri', 'ek', 'do', 'teen', 'chaar', 'paanch', 'saat',
+  'hamaar', 'hamar', 'hamke', 'chaahiye', 'chahin', 'chahi', 'dedo', 'bhejdo'
 ];
 
 // Romanized Tamil and Malayalam words, read in Latin letters ("enakku thanneerum thundum vendum"): two distinct
@@ -60,6 +91,30 @@ const LANGUAGE_NAMES = {
   'ta-Latn': 'Tamil',
   'ml-IN': 'Malayalam',
   'ml-Latn': 'Malayalam',
+  'bho-IN': 'Bhojpuri',
+  'bho-Latn': 'Bhojpuri',
+  'mai-IN': 'Maithili',
+  'mai-Latn': 'Maithili',
+  'bn-IN': 'Bengali',
+  'gu-IN': 'Gujarati',
+  'kn-IN': 'Kannada',
+  'mr-IN': 'Marathi',
+  'od-IN': 'Odia',
+  'pa-IN': 'Punjabi',
+  'te-IN': 'Telugu',
+  'as-IN': 'Assamese',
+  'ur-IN': 'Urdu',
+  'ne-IN': 'Nepali',
+  'brx-IN': 'Bodo',
+  'doi-IN': 'Dogri',
+  'ks-IN': 'Kashmiri',
+  'kok-IN': 'Konkani',
+  'mni-IN': 'Manipuri',
+  'sa-IN': 'Sanskrit',
+  'sat-IN': 'Santali',
+  'sd-IN': 'Sindhi',
+  'es': 'Spanish',
+  'ar': 'Arabic',
   'en-IN': 'English'
 };
 
@@ -152,44 +207,53 @@ export function useCopy() {
   }, []);
 
   // applyTag records the detected tag and, on Automatic, switches the approved interface copy. Native-script
-  // and romanized Tamil/Malayalam both use that language's approved copy; Hinglish keeps the English copy
-  // because the corpus has no Hinglish dictionary; everything else stays on the English source.
+  // and romanized Tamil/Malayalam both use that language's approved copy; every other language with a
+  // dictionary (Bengali, Marathi, Gujarati, Punjabi, ...) switches the same way. Hinglish, romanized
+  // Bhojpuri and languages without a dictionary keep the English source.
   const applyTag = useCallback((tag, name) => {
     setDetected(name);
     setDetectedTag(tag);
     if (locale !== 'auto') return;
+    if (!tag) {
+      setEntries(null);
+      return;
+    }
     const base = tag.split('-')[0].toLowerCase();
     const latin = /-latn/i.test(tag);
-    if (base === 'hi') {
-      if (latin) setEntries(null);
-      else if (locales.includes('Hindi')) setEntriesFor('Hindi');
+    if (base === 'en' || (base === 'hi' && latin)) {
+      setEntries(null);
       return;
     }
-    if (base === 'ta' && locales.includes('Tamil')) {
-      setEntriesFor('Tamil');
-      return;
-    }
-    if (base === 'ml' && locales.includes('Malayalam')) {
-      setEntriesFor('Malayalam');
-      return;
-    }
-    if (base === 'en') setEntries(null);
+    const localeName = TAG_LOCALES[base];
+    if (localeName && locales.includes(localeName)) setEntriesFor(localeName);
+    else setEntries(null);
   }, [locale, locales, setEntriesFor]);
 
-  // Automatic follows what the caller typed: a clear script (Devanagari, Tamil, Malayalam) or romanized
-  // Tamil/Malayalam/Hinglish words. The saved request's language comes from the server model, which is
-  // authoritative; this keeps the visible copy in step while typing.
+  // Automatic follows what the caller typed: a clear native script (Devanagari, Tamil, Malayalam) or
+  // romanized Tamil/Malayalam/Hinglish words. The danda (U+0964/U+0965) is shared with Bengali script, so it
+  // is ignored when counting letters; other scripts are left to the server model's language detection,
+  // which then switches the copy through followLanguage.
   const followInput = useCallback((text) => {
     if (!text) return;
-    if (/[\u0900-\u097F]/.test(text)) {
+    let devanagari = 0;
+    let tamil = 0;
+    let malayalam = 0;
+    for (const ch of text) {
+      const cp = ch.codePointAt(0);
+      if (cp === 0x0964 || cp === 0x0965) continue;
+      if (cp >= 0x0900 && cp <= 0x097f) devanagari += 1;
+      else if (cp >= 0x0b80 && cp <= 0x0bff) tamil += 1;
+      else if (cp >= 0x0d00 && cp <= 0x0d7f) malayalam += 1;
+    }
+    if (devanagari > 0 && devanagari >= tamil && devanagari >= malayalam) {
       applyTag('hi-IN', 'Hindi');
       return;
     }
-    if (/[\u0B80-\u0BFF]/.test(text)) {
+    if (tamil > 0 && tamil >= malayalam) {
       applyTag('ta-IN', 'Tamil');
       return;
     }
-    if (/[\u0D00-\u0D7F]/.test(text)) {
+    if (malayalam > 0) {
       applyTag('ml-IN', 'Malayalam');
       return;
     }
@@ -225,6 +289,10 @@ export function useCopy() {
     else if (lower.startsWith('ta')) tag = 'ta-IN';
     else if (lower.startsWith('ml-latn')) tag = 'ml-Latn';
     else if (lower.startsWith('ml')) tag = 'ml-IN';
+    else if (lower.startsWith('bho-latn')) tag = 'bho-Latn';
+    else if (lower.startsWith('bho')) tag = 'bho-IN';
+    else if (lower.startsWith('mai-latn')) tag = 'mai-Latn';
+    else if (lower.startsWith('mai')) tag = 'mai-IN';
     else if (lower.startsWith('en')) tag = 'en-IN';
     else tag = raw;
     applyTag(tag, LANGUAGE_NAMES[tag] || TAG_NAMES[tag] || '');

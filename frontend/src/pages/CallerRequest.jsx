@@ -372,7 +372,7 @@ export default function CallerRequest() {
   const composerStatus = question
     ? copy.questionCopy(question)
     : receipt
-      ? 'Your request was saved and added to the hospital queue.'
+      ? copy.t('Your request was saved and added to the hospital queue.')
       : '';
 
   if (!session) {

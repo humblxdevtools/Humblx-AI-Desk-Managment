@@ -109,9 +109,11 @@ func (e *Extractor) Extract(ctx context.Context, text string, catalog domain.Cat
 		return intake.ModelProposal{}, err
 	}
 	language := intake.NormalizeLanguageTag(parsed.LanguageCode)
-	// An unmistakable script outranks the model's label: Devanagari text is Hindi, Tamil script is Tamil and
-	// Malayalam script is Malayalam, even if the model answered hi-Latn or en-IN for the same message.
-	if scriptTag := scriptLanguage(trimmed); scriptTag != "" {
+	// An unmistakable script outranks the model's label: Devanagari text is a Devanagari language, Tamil
+	// script is Tamil and Malayalam script is Malayalam, even if the model answered hi-Latn or en-IN. When
+	// the model already named a language written in that script (Marathi in Devanagari, Assamese in Bengali
+	// script) its more specific label is kept.
+	if scriptTag := scriptLanguage(trimmed); scriptTag != "" && !languageFitsScript(language, scriptTag) {
 		language = scriptTag
 	}
 	return intake.ModelProposal{
@@ -123,52 +125,98 @@ func (e *Extractor) Extract(ctx context.Context, text string, catalog domain.Cat
 	}, nil
 }
 
-// scriptLanguage maps the first Indic script it recognises in the text to its language tag. Latin text
-// returns "", leaving the language to the model's detection (English or hi-Latn Hinglish).
+// scriptFamily lists the languages written in each Indic script block. The block alone cannot tell Marathi
+// from Hindi or Assamese from Bengali, so the model's label wins when it belongs to the same family.
+var scriptFamilies = map[string]map[string]bool{
+	"hi-IN": {"hi": true, "mr": true, "ne": true, "sa": true, "mai": true, "bho": true, "doi": true, "kok": true, "brx": true, "sat": true, "mni": true},
+	"bn-IN": {"bn": true, "as": true, "mni": true},
+	"pa-IN": {"pa": true},
+	"gu-IN": {"gu": true},
+	"od-IN": {"od": true, "or": true, "sat": true},
+	"ta-IN": {"ta": true},
+	"te-IN": {"te": true},
+	"kn-IN": {"kn": true},
+	"ml-IN": {"ml": true},
+}
+
+// languageFitsScript reports whether the model's language label belongs to the script that was detected.
+// Latin-script labels never fit a native script; English never fits an Indic script.
+func languageFitsScript(language, scriptTag string) bool {
+	if language == "" || strings.Contains(strings.ToLower(language), "latn") {
+		return false
+	}
+	base := strings.ToLower(strings.SplitN(language, "-", 2)[0])
+	if base == "en" {
+		return false
+	}
+	family := scriptFamilies[scriptTag]
+	return family != nil && family[base]
+}
+
+// scriptLanguage picks the Indic script with the most letters in the text and maps it to its language tag.
+// Latin text returns "", leaving the language to the model's detection (English, hi-Latn, ta-Latn, ...).
+// The danda (U+0964/U+0965) is shared by Devanagari and Bengali script, so it never picks a script.
 func scriptLanguage(text string) string {
+	scripts := []struct {
+		tag      string
+		from, to rune
+	}{
+		{"hi-IN", 0x0900, 0x097F}, // Devanagari
+		{"bn-IN", 0x0980, 0x09FF}, // Bengali / Assamese
+		{"pa-IN", 0x0A00, 0x0A7F}, // Gurmukhi
+		{"gu-IN", 0x0A80, 0x0AFF}, // Gujarati
+		{"od-IN", 0x0B00, 0x0B7F}, // Odia
+		{"ta-IN", 0x0B80, 0x0BFF}, // Tamil
+		{"te-IN", 0x0C00, 0x0C7F}, // Telugu
+		{"kn-IN", 0x0C80, 0x0CFF}, // Kannada
+		{"ml-IN", 0x0D00, 0x0D7F}, // Malayalam
+	}
+	counts := map[string]int{}
+	best := ""
 	for _, r := range text {
-		switch {
-		case r >= 0x0900 && r <= 0x097F:
-			return "hi-IN" // Devanagari
-		case r >= 0x0980 && r <= 0x09FF:
-			return "bn-IN" // Bengali
-		case r >= 0x0A00 && r <= 0x0A7F:
-			return "pa-IN" // Gurmukhi
-		case r >= 0x0A80 && r <= 0x0AFF:
-			return "gu-IN" // Gujarati
-		case r >= 0x0B00 && r <= 0x0B7F:
-			return "od-IN" // Odia
-		case r >= 0x0B80 && r <= 0x0BFF:
-			return "ta-IN" // Tamil
-		case r >= 0x0C00 && r <= 0x0C7F:
-			return "te-IN" // Telugu
-		case r >= 0x0C80 && r <= 0x0CFF:
-			return "kn-IN" // Kannada
-		case r >= 0x0D00 && r <= 0x0D7F:
-			return "ml-IN" // Malayalam
+		if r == 0x0964 || r == 0x0965 {
+			continue
+		}
+		for _, script := range scripts {
+			if r >= script.from && r <= script.to {
+				counts[script.tag]++
+				if best == "" || counts[script.tag] > counts[best] {
+					best = script.tag
+				}
+				break
+			}
 		}
 	}
-	return ""
+	return best
 }
 
 // systemPrompt describes the JSON contract and the catalog the model may use. No example is taken from any
 // real caller: the shape is the only instruction.
 func (e *Extractor) systemPrompt(catalog domain.Catalog) string {
 	var builder strings.Builder
-	builder.WriteString(`You extract structured hospital desk requests from one caller message. The caller may write in English, Hindi, Tamil, Malayalam, Hinglish (Hindi-English code-mixed) or another Indian language, either in its own script or in Latin letters (romanized: "enakku thanneerum thundum vendum" means "I need water and a towel"). Reply with ONE JSON object and nothing else.
+	builder.WriteString(`You extract structured hospital desk requests from one caller message. The caller may write in English, Hindi, Tamil, Malayalam, Bhojpuri, Maithili, Bengali, Marathi, Telugu, Kannada, Gujarati, Punjabi, Odia, Hinglish (Hindi-English code-mixed), Manglish (Malayalam-English), Tanglish (Tamil-English) or another Indian language, either in its own script or in Latin letters ("pani chaiye", "hamaar paani chahiye" and "enikku vellam venam" all mean "I want water"; "enakku thanneerum thundum vendum" means "I need water and a towel"). Reply with ONE JSON object and nothing else.
+
+Read the message in three steps before answering:
+1. Recognise the caller's language and translate the whole message into English.
+2. Match that English meaning to the catalog below: choose the service whose label or caller phrases describe it.
+3. Fill item codes, quantities and an English summary from that meaning. Never match on a single shared word; match the meaning.
 
 JSON shape:
 {"language_code":"<BCP-47 tag>","tasks":[{"service_code":"...","summary":"...","evidence_quote":"...","urgency":"ROUTINE|URGENT|POSSIBLE_HAZARD","items":[{"item_code":"...","quantity":<number or null>,"reported_as":"..."}]}]}
 
 Rules:
 - Only use service_code and item_code values listed in the catalog below. Never invent a code.
-- language_code: native scripts use hi-IN (Devanagari), ta-IN (Tamil), ml-IN (Malayalam), en-IN (English). Romanized Indian languages use the same language with the Latin script tag: ta-Latn for Tamil in Latin letters, ml-Latn for Malayalam in Latin letters, hi-Latn for Hindi or Hindi-English Hinglish in Latin letters. Latin-script Hinglish such as "mujhe do paani ki bottle chahiye" is hi-Latn, not en-IN.
-- Romanized reading: read Latin-script Indian words by their sound in the matching language. Tamil: enakku/enakku, vendum/venum, thanneer/thanni (water), thundu/thundam/tundu (towel), irukku, romba, konjam, kudunga/kodunga. Malayalam: enikku, venam, vellam (water), thorthu (towel), onnu, randu, aayakkuka. Hindi/Hinglish: mujhe, chahiye/chahiye, paani/pani (water), botal (bottle), kapda, sabun, bhej do, kitna/kitne, ek, do, teen.
+- language_code: native scripts use hi-IN (Devanagari), ta-IN (Tamil), ml-IN (Malayalam), bn-IN (Bengali), mr-IN (Marathi), te-IN (Telugu), kn-IN (Kannada), gu-IN (Gujarati), pa-IN (Punjabi), od-IN (Odia), en-IN (English). Romanized Indian languages use the same language with the Latin script tag: ta-Latn for Tamil in Latin letters, ml-Latn for Malayalam in Latin letters, hi-Latn for Hindi, Bhojpuri or Hindi-English Hinglish in Latin letters, bho-Latn for Bhojpuri in Latin letters. Latin-script Hinglish such as "mujhe do paani ki bottle chahiye" is hi-Latn, not en-IN; Manglish such as "enikku vellam venam" is ml-Latn; Tanglish such as "enakku thanni venum" is ta-Latn.
+- Romanized reading: read Latin-script Indian words by their sound in the matching language. Tamil/Tanglish: enakku/enaku, vendum/venum, thanneer/thanni/thannir (water), thundu/thundam/tundu (towel), irukku, romba, konjam, kudunga/kodunga, anuppunga, onnu (one), rendu/irandu (two). Malayalam/Manglish: enikku/eniku, venam/vennum/vendam (want), vellam (water), thorthu/thorth (towel), onnu (one), randu (two), kurachu, ayakkuka/ayakku, cheyyanam. Hindi/Hinglish/Bhojpuri: mujhe/hamke/hamaar (me/my), chahiye/chaiye/chahie/chahi (want), paani/pani/jal (water), botal/bottil (bottle), kapda, sabun, bhej do/de do/la do (send/give), kitna/kitne, ek (one), do (two), teen (three), kharab (broken), nahi (not), gir gaya (spilled), safai (cleaning). Bengali: chai (want), pani/jol (water), botal (bottle), ek/dui (one/two). Marathi: pahije (want), pani (water). Telugu: kavali (want), neellu (water). Kannada: beku (want), neeru (water). Gujarati: joiye (want), pani (water). Punjabi: chahida (want), pani (water).
+- Bringing or supplying an item is a DELIVERY task, never a fault: words such as chahiye, chaiye, chahie, chahi, venum, vendum, venam, kavali, beku, pahije, joiye, chahida, kudunga, kodunga, anuppunga, ayakkuka, bhej do, de do, la do, dijiye, need, want, bring, send, give, require, please give mark a request to bring that item.
+- Drinking water: paani, pani, jal, thanni, thanneer, thannir, vellam, neellu, neeru or water together with a request word - including just "pani chaiye" or "enikku vellam venam" - is service HK_ROOM_SUPPLY_DELIVERY with item WATER_BOTTLE. NEVER choose ENG_WATER_SUPPLY for drinking water.
+- ENG_WATER_SUPPLY (hot water and water cooler fault) ONLY when the message says hot water or cold water, geyser, water cooler, water heater or water purifier is not working, leaking or faulty, or there is no hot or cold water supply.
+- Services whose catalog line says "items: none" are fault, repair, cleaning, spill, transport or review services: their items array MUST be [] (empty). Never put an item under a service that lists no items, even when the message names the object: "water cooler not working" is ENG_WATER_SUPPLY with "items": []; "tv remote not working" is IT_ROOM_ELECTRONICS with "items": [].
 - One task per distinct service the caller asked for, in the order mentioned.
 - Every item the caller names belongs to the service that lists that item in the catalog. When the caller names items from different services (for example a towel and drinking water), emit one task for EACH of those services, each with only that service's items. Never move an item under a different service and never drop an item. Before answering, re-read the message and check that every distinct item the caller named appears exactly once under the service that lists it; add any task that is missing.
-- quantity is a number ONLY when the caller stated an explicit count, including number words in any language (for example "दो"=2, "இரண்டு"=2, "ரெண்டு"=2, "രണ്ട്"=2, "do"=2, "rendu"=2, "2"=2). If no count was stated, or the caller only said "some"/"a few", set quantity to null. Never guess a quantity.
+- quantity is a number ONLY when the caller stated an explicit count, including number words in any language (for example "दो"=2, "இரண்டு"=2, "ரெண்டு"=2, "രണ്ട്"=2, "do"=2, "dui"=2, "rendu"=2, "2"=2). If no count was stated, or the caller only said "some"/"a few", set quantity to null. Never guess a quantity.
 - For a delivery service include one item entry for every item the caller mentioned, with the item_code that service lists. reported_as keeps the caller's own word for that item.
-- For a fault, repair, cleaning or review service, items may be empty. A leaking or faulty wall outlet, pipe, wire or device is a repair service, never a delivery task just because one word matches an item or transport service (for example an oxygen outlet leak is ENG_MEDICAL_GAS, not a cylinder delivery).
+- A leaking or faulty wall outlet, pipe, wire or device is a repair service, never a delivery task just because one word matches an item or transport service (for example an oxygen outlet leak is ENG_MEDICAL_GAS, not a cylinder delivery).
 - Prefer the specific service that matches the caller's need over a generic one: "TV remote not working" is IT_ROOM_ELECTRONICS, "extra blanket" is LINEN_EXTRA_BEDDING, "dinner tray" is PORTER_MEAL, "lift not working" is ENG_LIFT_FAULT.
 - urgency: POSSIBLE_HAZARD only for blood, body-fluid, chemical or hazard evidence; URGENT only when the caller says it is urgent, an emergency or immediate; otherwise ROUTINE.
 - summary: a short English summary for hospital staff, at most 12 words.
@@ -249,18 +297,21 @@ func (q *flexQuantity) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// modelItem is one item entry the model proposed for a task.
+type modelItem struct {
+	ItemCode   string       `json:"item_code"`
+	Quantity   flexQuantity `json:"quantity"`
+	ReportedAs string       `json:"reported_as"`
+}
+
 type modelOutput struct {
 	LanguageCode string `json:"language_code"`
 	Tasks        []struct {
-		ServiceCode   string `json:"service_code"`
-		Summary       string `json:"summary"`
-		EvidenceQuote string `json:"evidence_quote"`
-		Urgency       string `json:"urgency"`
-		Items         []struct {
-			ItemCode   string       `json:"item_code"`
-			Quantity   flexQuantity `json:"quantity"`
-			ReportedAs string       `json:"reported_as"`
-		} `json:"items"`
+		ServiceCode   string      `json:"service_code"`
+		Summary       string      `json:"summary"`
+		EvidenceQuote string      `json:"evidence_quote"`
+		Urgency       string      `json:"urgency"`
+		Items         []modelItem `json:"items"`
 	} `json:"tasks"`
 }
 
@@ -283,6 +334,12 @@ func parseModelOutput(content string) (modelOutput, error) {
 // the server moves it to its owning service and creates that service's task, so "Enakku thanneerum thundum
 // vendum" becomes one water task and one towel task that route to their own teams. Unknown services and
 // unknown items are dropped; a count the caller never stated stays missing so the caller is asked.
+//
+// A service whose catalog line lists no items is a fault, cleaning, spill, transport or review service. When
+// the model still attached item codes to one of them, the message either reports a problem ("water cooler
+// not working") or only asks for the item ("pani chaiye", "enikku vellam venam"). A fault report keeps the
+// service and drops the stray items; a plain request drops the phantom service and lets the item's own
+// delivery service carry the task.
 func validateTasks(parsed modelOutput, original string, catalog domain.Catalog) []domain.DraftTask {
 	normalized := intake.Normalize(original)
 	type proposal struct {
@@ -304,46 +361,99 @@ func validateTasks(parsed modelOutput, original string, catalog domain.Catalog) 
 		order = append(order, svc.ServiceCode)
 		return entry
 	}
+	addItem := func(target *proposal, item *domain.CatalogItem, raw modelItem) {
+		if target.seen[item.ItemCode] {
+			return
+		}
+		target.seen[item.ItemCode] = true
+		unit := catalog.CountUnit
+		if unit == "" && len(item.AllowedUnits) > 0 {
+			unit = item.AllowedUnits[0]
+		}
+		if unit == "" {
+			unit = "piece"
+		}
+		draftItem := domain.DraftItem{
+			ItemID:     item.ItemID,
+			ItemCode:   item.ItemCode,
+			Name:       item.DisplayName,
+			ReportedAs: cleanText(raw.ReportedAs, 120),
+			Unit:       unit,
+			Source:     domain.FactCatalogRule,
+		}
+		if draftItem.ReportedAs == "" {
+			draftItem.ReportedAs = item.DisplayName
+		}
+		if validQuantity(raw.Quantity.Value) {
+			value := *raw.Quantity.Value
+			draftItem.Quantity = &value
+			draftItem.Source = domain.FactUserConfirmed
+		}
+		target.items = append(target.items, draftItem)
+	}
+	fault := intake.HasFaultSignal(normalized)
+	requestsItem := intake.HasRequestVerb(normalized)
+	type relocation struct {
+		owner *domain.CatalogService
+		item  *domain.CatalogItem
+		raw   modelItem
+	}
 	for _, candidate := range parsed.Tasks {
 		svc := findService(catalog, candidate.ServiceCode)
 		if svc == nil {
 			continue
 		}
-		ensure(svc, candidate.Summary, candidate.EvidenceQuote, candidate.Urgency)
+		if len(candidate.Items) == 0 {
+			ensure(svc, candidate.Summary, candidate.EvidenceQuote, candidate.Urgency)
+			continue
+		}
+		var own []modelItem
+		var moved []relocation
+		seenRelocation := map[string]bool{}
 		for _, candidateItem := range candidate.Items {
 			owner, item := ownerServiceForItem(catalog, svc, candidateItem.ItemCode)
 			if owner == nil || item == nil {
 				continue
 			}
-			target := ensure(owner, candidate.Summary, candidate.EvidenceQuote, candidate.Urgency)
-			if target.seen[item.ItemCode] {
+			if owner == svc {
+				own = append(own, candidateItem)
 				continue
 			}
-			target.seen[item.ItemCode] = true
-			unit := catalog.CountUnit
-			if unit == "" && len(item.AllowedUnits) > 0 {
-				unit = item.AllowedUnits[0]
+			if seenRelocation[item.ItemCode] {
+				continue
 			}
-			if unit == "" {
-				unit = "piece"
+			seenRelocation[item.ItemCode] = true
+			moved = append(moved, relocation{owner: owner, item: item, raw: candidateItem})
+		}
+		// The proposed service stands when it owns at least one named item, or when no item could be
+		// relocated at all (the items were unknown and dropped, so the service itself is the model's read).
+		keepSelf := len(own) > 0 || len(moved) == 0
+		if !keepSelf && len(svc.Items) == 0 {
+			// Itemless fault/cleanup service carrying stray items: keep it only for a fault report.
+			keepSelf = fault || !requestsItem
+		}
+		if !keepSelf && len(svc.Items) > 0 {
+			// A delivery service that owns none of the proposed items: keep it only if the message also
+			// reports a fault (for example a delivery service alongside a damage report).
+			keepSelf = fault
+		}
+		if len(svc.Items) == 0 {
+			if keepSelf {
+				ensure(svc, candidate.Summary, candidate.EvidenceQuote, candidate.Urgency)
+				continue
 			}
-			draftItem := domain.DraftItem{
-				ItemID:     item.ItemID,
-				ItemCode:   item.ItemCode,
-				Name:       item.DisplayName,
-				ReportedAs: cleanText(candidateItem.ReportedAs, 120),
-				Unit:       unit,
-				Source:     domain.FactCatalogRule,
+			// Phantom itemless service dropped; the relocated items below carry the request.
+		} else if keepSelf {
+			target := ensure(svc, candidate.Summary, candidate.EvidenceQuote, candidate.Urgency)
+			for _, candidateItem := range own {
+				if item := findItem(*svc, candidateItem.ItemCode); item != nil {
+					addItem(target, item, candidateItem)
+				}
 			}
-			if draftItem.ReportedAs == "" {
-				draftItem.ReportedAs = item.DisplayName
-			}
-			if validQuantity(candidateItem.Quantity.Value) {
-				value := *candidateItem.Quantity.Value
-				draftItem.Quantity = &value
-				draftItem.Source = domain.FactUserConfirmed
-			}
-			target.items = append(target.items, draftItem)
+		}
+		for _, entry := range moved {
+			target := ensure(entry.owner, candidate.Summary, candidate.EvidenceQuote, candidate.Urgency)
+			addItem(target, entry.item, entry.raw)
 		}
 	}
 	tasks := make([]domain.DraftTask, 0, len(order))

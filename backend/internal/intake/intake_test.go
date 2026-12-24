@@ -549,3 +549,69 @@ func TestEnrichedHazardUrgency(t *testing.T) {
 		}
 	}
 }
+
+// A request to bring an item and a report of a fault both mention catalog words; the helpers separate them.
+func TestRequestVerbAndFaultSignal(t *testing.T) {
+	requests := []string{
+		"pani chaiye",
+		"hamaar paani chahiye",
+		"enikku vellam venam",
+		"enakku thanni venum",
+		"mujhe do bottle paani chahiye",
+		"bring two towels to room 203",
+		"mala udak pahije",
+		"naaku neellu kavali",
+		"hot water bag chahiye",
+	}
+	for _, text := range requests {
+		normalized := Normalize(text)
+		if !HasRequestVerb(normalized) {
+			t.Errorf("request verb not detected in %q", text)
+		}
+		if HasFaultSignal(normalized) {
+			t.Errorf("%q must not read as a fault", text)
+		}
+	}
+	faults := []string{
+		"water cooler not working",
+		"paani gir gaya hai",
+		"floor par paani gir gaya hai safai karwa do",
+		"ac kharab hai",
+		"tap leaking in room 203",
+		"room is dirty please clean",
+		"the ac is not cooling",
+	}
+	for _, text := range faults {
+		if !HasFaultSignal(Normalize(text)) {
+			t.Errorf("fault signal not detected in %q", text)
+		}
+	}
+}
+
+// Bhojpuri and the other regional languages canonicalise and keep a readable display name.
+func TestRegionalLanguageTags(t *testing.T) {
+	cases := map[string]string{
+		"bhojpuri": "bho-IN",
+		"bho":      "bho-IN",
+		"bho-latn": "bho-Latn",
+		"maithili": "mai-IN",
+		"bn-in":    "bn-IN",
+		"tamil":    "ta-IN",
+		"hinglish": "hi-Latn",
+		"manglish": "",
+	}
+	for raw, want := range cases {
+		if got := NormalizeLanguageTag(raw); got != want {
+			t.Errorf("tag for %q: want %q, got %q", raw, want, got)
+		}
+	}
+	if got := LanguageDisplayName("bho-Latn"); got != "Bhojpuri" {
+		t.Errorf("bho-Latn display name: %q", got)
+	}
+	if got := LanguageDisplayName("bho-IN"); got != "Bhojpuri" {
+		t.Errorf("bho-IN display name: %q", got)
+	}
+	if got := LanguageDisplayName("bn-IN"); got != "Bengali" {
+		t.Errorf("bn-IN display name: %q", got)
+	}
+}

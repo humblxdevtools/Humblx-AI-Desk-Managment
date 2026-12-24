@@ -33,6 +33,62 @@ var faultWords = []string{
 	"hot", "cold", "slow", "noisy", "noise", "flushing", "working", "cooling", "smell",
 }
 
+// requestVerbs mark a request to bring or supply something, in English and in romanized Indian languages
+// ("chahiye", "venum", "venam", "kavali", "bring", "need"). Paired with an item word it means a delivery
+// request, not a fault: "pani chaiye" asks for drinking water, "paani gir gaya" reports a spill.
+var requestVerbs = []string{
+	// Hindi, Hinglish, Bhojpuri
+	"chahiye", "chaiye", "chahie", "chahi", "chahin", "chahiya", "chahiyega", "chaahiye", "chahije",
+	"chaiyye", "chayie", "chahe", "mangta", "de do", "dedo", "de dijiye", "dijiye", "bhej do", "bhejo",
+	"bhejiye", "bhej", "la do", "lado", "lao", "laao",
+	// Tamil, Tanglish
+	"venum", "vendum", "vaendum", "kudunga", "kodunga", "thanga", "thaanga", "anuppunga", "anuppu",
+	"anuppanum", "kavali", "kavale", "kaavali", "pettali", "pettandi",
+	// Malayalam, Manglish
+	"venam", "vennam", "veno", "ayakkuka", "ayakku", "tharu", "tharamo", "kittan",
+	// Telugu, Kannada, Marathi, Gujarati, Bengali, Punjabi
+	"kavali", "kaavali", "beku", "bekku", "pahije", "pahijel", "joiye", "joye", "chahi", "chahida",
+	"chaida", "lagbe", "dorkar", "darakar",
+	// English
+	"need", "needs", "want", "wants", "bring", "brings", "send", "give", "require", "requires",
+	"provide", "arrange", "deliver", "order", "please", "give me", "i want", "i need", "we need",
+	"we want", "can i get",
+}
+
+// faultSignals separate a reported fault or cleanup ("water cooler not working", "paani gir gaya") from a
+// request to bring an item ("pani chaiye", "enikku vellam venam"). Unlike faultWords it leaves hot/cold out,
+// so "hot water bag chahiye" is not mistaken for a fault.
+var faultSignals = []string{
+	"not", "no", "broken", "blocked", "leak", "leaking", "leaked", "fault", "faulty", "spill",
+	"spilled", "spilt", "cleaning", "clean", "dirty", "failed", "failing", "stopped", "issue",
+	"problem", "repair", "fix", "damaged", "cracked", "torn", "overflow", "overflowing", "smell",
+	"noisy", "noise", "flushing", "cooling", "working", "slow",
+	// Romanized Hindi/Hinglish/Bhojpuri, Tamil and Malayalam fault words
+	"kharab", "kharaab", "nahi", "nai", "nhi", "illai", "illa", "aayilla", "pattilla", "mudiyala",
+	"band", "bandh", "toot", "toota", "tuta", "tut", "gir", "gira", "gaya", "gayi", "safai", "saaf",
+	"cheyyanam", "ozhukunnu", "ozhuki",
+}
+
+// HasRequestVerb reports whether the normalized text asks for something to be brought, sent or given.
+func HasRequestVerb(normalized string) bool {
+	for _, verb := range requestVerbs {
+		if containsWord(normalized, verb) {
+			return true
+		}
+	}
+	return false
+}
+
+// HasFaultSignal reports whether the normalized text reports a fault, leak, spill, cleaning or repair need.
+func HasFaultSignal(normalized string) bool {
+	for _, signal := range faultSignals {
+		if containsWord(normalized, signal) {
+			return true
+		}
+	}
+	return false
+}
+
 type aliasSpan struct {
 	serviceCode string
 	start       int

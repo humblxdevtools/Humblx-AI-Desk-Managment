@@ -1354,3 +1354,38 @@ panel said "14 unread" while the Unread tab was empty.
   ended card; otherwise the next question or review step is surfaced. General Desk still confirms in chat.
 - Verified: `npm run build`; Playwright probe (mobile 412x915 + desktop 1280x860) for call screen,
   bubbles, end-to-send (ticket #1195 saved) with 0 page errors and 0 overflow; `interaction-check.mjs` 9/9.
+
+## Multilingual extraction fixes: "pani chaiye" no longer a water fault, regional language switching
+
+- Root cause of "pani chaiye" becoming "Hot water and water cooler fault" (plus a phantom Room supply
+  task): sarvam-105b proposed ENG_WATER_SUPPLY with a WATER_BOTTLE item, and validateTasks moved the item
+  to its owning delivery service while keeping the empty fault task. "water cooler not working" had the
+  opposite stray-item bug (ENG_WATER_SUPPLY plus a water bottle delivery task).
+- Extraction prompt (systemPrompt) now reads in three explicit steps - detect the language, translate the
+  whole message to English, then match that English meaning to the catalog - and covers Bhojpuri,
+  Maithili, Bengali, Marathi, Telugu, Kannada, Gujarati, Punjabi, Odia, Hinglish, Manglish and Tanglish
+  with romanized vocabulary. New rules: request words (chahiye/chaiye/venum/venam/kavali/bring/need...)
+  mean a delivery, never a fault; drinking water words always map to HK_ROOM_SUPPLY_DELIVERY/WATER_BOTTLE
+  and NEVER to ENG_WATER_SUPPLY; ENG_WATER_SUPPLY only for hot/cold water, geyser, cooler, heater or
+  purifier faults; services whose catalog line says "items: none" must return an empty items array.
+- Server-side guard in validateTasks (intake.HasFaultSignal + intake.HasRequestVerb): a fault/cleanup
+  service that only carried stray items from another service is dropped as a phantom when the message is
+  a plain item request, and keeps no stray items when it is a real fault report; a delivery service that
+  owns none of the proposed items is dropped unless the message reports a fault.
+- Language tags: NormalizeLanguageTag / LanguageDisplayName cover Bhojpuri (bho-IN/bho-Latn), Maithili,
+  Nepali, Kashmiri, Sindhi, Konkani, Dogri, Manipuri, Bodo, Sanskrit, Santali, Spanish and Arabic; the
+  extraction prompt can label Bhojpuri as bho-Latn/hi-Latn.
+- Script detection bug: the danda (U+0964/U+0965) is shared by Devanagari and Bengali script, so Bengali
+  text was being forced to hi-IN. scriptLanguage now counts letters per script ignoring the danda, and
+  keeps the model's more specific label when it belongs to the same script family (Marathi in Devanagari,
+  Assamese in Bengali script); the caller chat's followInput has the same danda-safe script counting.
+- Caller copy now follows every language with an approved dictionary (Bengali, Gujarati, Kannada, Marathi,
+  Odia, Punjabi, Telugu, Assamese, Urdu, Maithili, ...) through TAG_LOCALES, not only Hindi/Tamil/Malayalam;
+  Bhojpuri/Latin-script languages stay on the English source but show their detected name beside
+  Automatic, and the composer's saved status is translated through copy.t.
+- Verified locally: go test ./... all packages ok; intake smoke: "pani chaiye" / "enikku vellam venam" /
+  "hamaar paani chahiye" / "हमरा पानी चाही" -> HK_ROOM_SUPPLY_DELIVERY WATER_BOTTLE (asks quantity, answer
+  2 commits, ticket assigned to Synthetic Housekeeping Team / Demo Housekeeping A); "water cooler not
+  working" -> ENG_WATER_SUPPLY only; "paani gir gaya hai" -> HK_SPILL_NON_HAZARDOUS; Bengali -> bn-IN;
+  "enakku rendu towel venum" -> LINEN_DELIVERY TOWEL x2. Browser probe: Hinglish/Hindi/Tamil/Bengali copy
+  switches with the detected language; language-check.mjs 10/10; interaction-check.mjs 9/9.
