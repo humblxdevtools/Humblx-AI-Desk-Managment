@@ -1389,3 +1389,8 @@ panel said "14 unread" while the Unread tab was empty.
   working" -> ENG_WATER_SUPPLY only; "paani gir gaya hai" -> HK_SPILL_NON_HAZARDOUS; Bengali -> bn-IN;
   "enakku rendu towel venum" -> LINEN_DELIVERY TOWEL x2. Browser probe: Hinglish/Hindi/Tamil/Bengali copy
   switches with the detected language; language-check.mjs 10/10; interaction-check.mjs 9/9.
+- Hosted database drift found while smoke-testing production: the Vercel/Neon demo database still held the
+  first-seed 12-service / 8-item catalog because hosted startup seeded only when the site row was missing,
+  so new services such as ENG_WATER_SUPPLY did not exist in production and the model path fell back to the
+  catalog rules for them. hosted.go now runs the idempotent fixture seed on every hosted start, so each
+  deploy brings an existing database up to the current catalog, items, teams and routes.

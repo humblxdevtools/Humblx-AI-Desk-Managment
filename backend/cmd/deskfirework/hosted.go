@@ -36,14 +36,14 @@ func configureHostedDemo(cfg *config.Config, st *store.Store) error {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
-	if err := prepareHostedDatabase(ctx, st.DB(), cfg.SyntheticSiteCode); err != nil {
+	if err := prepareHostedDatabase(ctx, st.DB()); err != nil {
 		return err
 	}
 	st.UsePostgresMedia()
 	return nil
 }
 
-func prepareHostedDatabase(ctx context.Context, db *sql.DB, siteCode string) error {
+func prepareHostedDatabase(ctx context.Context, db *sql.DB) error {
 	conn, err := db.Conn(ctx)
 	if err != nil {
 		return err
@@ -57,13 +57,9 @@ func prepareHostedDatabase(ctx context.Context, db *sql.DB, siteCode string) err
 	if err := applyHostedMigrations(ctx, conn); err != nil {
 		return err
 	}
-	var exists bool
-	if err := conn.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM hospital_sites WHERE site_code=$1)`, siteCode).Scan(&exists); err != nil {
-		return err
-	}
-	if exists {
-		return nil
-	}
+	// The fixture seed is idempotent upserts, so it runs on every hosted start: a deploy that carries new
+	// catalog services, items, teams or routes brings an existing database up to date instead of leaving
+	// the first-seed catalog behind.
 	privateDir, err := os.MkdirTemp("", "deskfirework-seed-")
 	if err != nil {
 		return err
