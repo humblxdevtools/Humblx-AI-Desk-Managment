@@ -4,8 +4,11 @@
 > Geist Variable / Geist Mono typography, Vercel/Geist-like geometry (10px card radius, 6px controls,
 > hairline borders, ring shadows, 232px sidebar, 60px header) and the ElevenLabs colour palette
 > (`#fdfcfc` background, black ink, warm stone neutrals `#f5f3f1`/`#ebe8e4`/`#e7e4e0`/`#d7d2cc`/`#777169`,
-> headings `#1c1917`, blue focus accent `#2b7fff`). The tokens below describe the committed design unless
-> this local pass is promoted. See `BUILD-LOG.md` for the exact token values of the local pass.
+> headings `#1c1917`, blue focus accent `#2b7fff`). The caller chat, recorder and voice call keep the
+> WhatsApp palette (header `#008069`, wallpaper `#efeae2`, caller bubble `#d9fdd3`, composer `#f0f2f5`,
+> accent `#008069`/`#00a884`, dark call gradient `#075e54` → `#0b141a`) per the caller components below.
+> The tokens below describe the committed design unless this local pass is promoted. See `BUILD-LOG.md`
+> for the exact token values of the local pass.
 
 | | |
 |---|---|
@@ -217,8 +220,9 @@ Popover 420 px (max `calc(100vw − 2rem)`): header "Notifications" with "N unre
 - **Recap card:** white card with green left accent, heading, rows (Service, Location, Item 1..n), attachments, primary action (Confirm and submit / Review and confirm) and helper text.
 - **Receipt card:** title with check icon, rows (Request, Items, Location, Request number), compound note, divider, "View request ↗" link.
 - **Recorder:** recording card with red-tinted mic disc, timer, activity wave, Stop and close; review card with play button, progress bar, duration, "Sarvam saaras:v4 · ta-IN" / "Transcribing…" status, replay and delete icons.
-- **Call surface:** dark gradient, eyebrow, avatar circle, title, lede, state line, timer with waveform, transcript box, controls (repeat, mute, use text instead), typed-turn input and Send turn, End call button, archive summary and two-speaker recap.
+- **Call surface (WhatsApp voice call):** dark WhatsApp teal-to-black gradient, top bar with minimise chevron and "Hospital assistance", peer avatar, name "Hospital desk" and pulsing status line with call timer, live two-sided conversation as WhatsApp bubbles (dark grey assistant / dark green caller with blue ticks, plus the listening caption bubble), WhatsApp-style composer with shadcn Input + green send button, round shadcn controls (Mute, Repeat, Chat) and a red circular PhoneOff hang-up button with label. Ending the call sends the caller's words through intake: the ended card shows archive coverage, transcript disclosure, the send outcome ("Request sent · #…", next question, or error) and a green "Back to chat" button.
 - **Call ended card:** phone icon title "Voice call ended", duration/reason/time, caller recording row with bar, replay note, transcript disclosure.
+- **Caller chat & recorder palette (WhatsApp):** teal header `#008069`, wallpaper `#efeae2`, caller bubble `#d9fdd3`, assistant bubble `#ffffff`, composer bar `#f0f2f5`, accent `#008069`/`#00a884`, blue ticks `#53bdeb`; staff pages keep the ElevenLabs palette.
 - **Photo dialog & request library:** as described in §4.
 
 ### 5.10 Feedback states

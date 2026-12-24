@@ -1332,3 +1332,25 @@ panel said "14 unread" while the Unread tab was empty.
   probe ticket assigned to Demo Engineer A via the AUTO retry; probe ticket cancelled after check.
 - Tests: new intake unit tests (enriched attributes, rule routing for pest/lift/fire, hazard urgency) and
   extraction prompt phrase assertion; `go test ./...` all green, `interaction-check.mjs` 9/9. Not pushed.
+
+## Caller side back to WhatsApp colours, WhatsApp voice call screen, end-call sends (24 Dec 2026)
+
+- Root cause of the Vercel-only "That message did not contain a hospital request I can act on" error: the
+  Vercel project has no `SARVAM_API_KEY`, so `/healthz` reports `speech_provider_key=false` and the
+  English catalog rule extractor runs instead of the sarvam-105b model extractor. Local `.env` supplies
+  the key. Commit `729e813` (catalog enrichment) was also still local-only and is now pushed.
+- Palette: staff pages keep the ElevenLabs tokens; the caller chat, recorder and call surfaces use WhatsApp
+  colours (`wa` / `caller` / `call` tokens in `tailwind.config.js`): teal header `#008069`,
+  wallpaper `#efeae2`, caller bubble `#d9fdd3`, assistant bubble white, composer bar `#f0f2f5`,
+  accent `#008069`/`#00a884`, blue ticks `#53bdeb`; chat bubbles get WhatsApp corner radii; the
+  recorder and call-ended cards switch from blue/stone to WhatsApp green.
+- Call screen rewritten as a WhatsApp voice call on `shadcn` Button/Input primitives: top bar + peer
+  avatar + pulsing status with timer, live conversation rendered as WhatsApp call bubbles (assistant and
+  caller, plus the live listening bubble), WhatsApp-style composer, round Mute/Repeat/Chat controls and a
+  68px red PhoneOff hang-up button (no wrapped text). Capability notes moved into the Details disclosure.
+- End call now sends: the final partial turn is archived without an assistant reply/TTS round-trip, any
+  in-flight turn is awaited, then the caller's words run through the same intake path as the composer
+  (`sendCallTranscript`) - `READY_TO_COMMIT` saves immediately with "Request sent #..." shown on the
+  ended card; otherwise the next question or review step is surfaced. General Desk still confirms in chat.
+- Verified: `npm run build`; Playwright probe (mobile 412x915 + desktop 1280x860) for call screen,
+  bubbles, end-to-send (ticket #1195 saved) with 0 page errors and 0 overflow; `interaction-check.mjs` 9/9.

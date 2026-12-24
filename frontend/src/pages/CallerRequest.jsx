@@ -34,6 +34,8 @@ import { useCopy } from '../lib/useCopy.js';
 
 const SITE_NAME = 'P4 Synthetic Demo Hospital';
 
+const NO_ACTION_ERROR = 'That message did not contain a hospital request I can act on. Try naming the item or the fault.';
+
 const STATUS_LABEL = {
   NEEDS_CLARIFICATION: 'Waiting for one answer',
   NEEDS_REVIEW: 'Waiting for desk review',
@@ -148,10 +150,61 @@ export default function CallerRequest() {
       return;
     }
     if (current.readiness === 'NO_ACTION') {
-      setError('That message did not contain a hospital request I can act on. Try naming the item or the fault.');
+      setError(NO_ACTION_ERROR);
       setDraft(null);
     }
   }, []);
+
+  // Hanging up sends the caller's own words through the same intake path the composer uses, so a complete
+  // request saves straight from the call and an incomplete one lands on its next question in the chat.
+  const sendCallTranscript = useCallback(
+    async (words) => {
+      const outgoing = (words || '').trim();
+      if (!outgoing) return { state: 'empty' };
+      try {
+        const current = draft;
+        let nextDraft;
+        if (!current || !question) {
+          const created = await api.createDraft({ channel: 'QR_TEXT', transcript: outgoing });
+          nextDraft = created.draft;
+        } else {
+          const answered = await api.answer(current.draft_id, {
+            expected_revision: current.revision,
+            task_key: question.task_key,
+            field: question.field,
+            path: question.path,
+            answer_text: outgoing
+          });
+          nextDraft = answered.draft;
+        }
+        followDraftLanguage(nextDraft);
+        setDraft(nextDraft);
+        setTurns((items) => [...items, { role: 'CALLER', at: stamp(), text: outgoing }]);
+        if (nextDraft.readiness === 'READY_TO_COMMIT' && nextDraft.commit_allowed) {
+          const result = await api.commit(nextDraft.draft_id, nextDraft.revision, newIdempotencyKey());
+          setReceipt(result);
+          setDraft(null);
+          return {
+            state: 'saved',
+            requestNumber: result.tickets?.[0]?.request_number || '',
+            more: (result.tickets || []).length > 1
+          };
+        }
+        if (nextDraft.readiness === 'NO_ACTION') {
+          setDraft(null);
+          return { state: 'no_action', message: NO_ACTION_ERROR };
+        }
+        if (nextDraft.readiness === 'READY_TO_CONFIRM') {
+          return { state: 'confirm', message: copy.t('Review the request and delivery room, then confirm.') };
+        }
+        return { state: 'question', message: copy.questionCopy(nextDraft.next_question) || '' };
+      } catch (err) {
+        return { state: 'error', message: err.message };
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [draft, question, copy]
+  );
 
   const sendText = async () => {
     if (busy) return;
@@ -683,7 +736,7 @@ export default function CallerRequest() {
           ) : null}
 
           <div className="composer">
-            {callEnded && !question && !receipt && !photoFile ? (
+            {callEnded && !callOpen && !question && !receipt && !photoFile ? (
               <p className="composer-status composer-status-center">{copy.t('Call ended')}</p>
             ) : null}
 
@@ -797,11 +850,10 @@ export default function CallerRequest() {
         {callOpen ? (
           <CallPanel
             draftId={draft?.draft_id}
-            receptionMode={Boolean(session?.session?.requires_room_selection)}
             t={copy.t}
             languageCode={copy.languageCode}
             onInput={(words) => copy.followInput(words)}
-            onRecap={(closed, recapped, meta) => {
+            onRecap={async (closed, recapped, meta, callerText) => {
               // The reference renders a dedicated "Voice call ended" card, not an assistant chat bubble.
               setCallEnded({
                 coverage: closed.coverage?.state || 'LIMITED',
@@ -810,6 +862,8 @@ export default function CallerRequest() {
                 startedAt: meta?.startedAt || new Date().toISOString(),
                 endedAt: meta?.endedAt || new Date().toISOString()
               });
+              // Ending the call is the send: the caller's words run through intake and save when complete.
+              return sendCallTranscript(callerText);
             }}
             onClosed={() => setCallOpen(false)}
           />

@@ -43,38 +43,67 @@ export default {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))'
         },
-        // ElevenLabs palette: off-white surfaces (#fdfcfc), black ink, warm stone neutrals, blue accent.
+        // WhatsApp palette for the caller chat, recorder and voice call surfaces. Staff pages keep the
+        // ElevenLabs palette above; these tokens restore WhatsApp colours only on the caller side.
+        wa: {
+          header: '#008069',
+          headerDark: '#075e54',
+          teal: '#128c7e',
+          accent: '#00a884',
+          accentHover: '#02907a',
+          green: '#25d366',
+          chat: '#efeae2',
+          chatPattern: '#ddd5ca',
+          bar: '#f0f2f5',
+          bubbleIn: '#ffffff',
+          bubbleOut: '#d9fdd3',
+          text: '#111b21',
+          muted: '#667781',
+          divider: '#e9edef',
+          tick: '#53bdeb',
+          callFrom: '#075e54',
+          callMid: '#0b3d36',
+          callTo: '#0b141a',
+          callBubbleIn: '#202c33',
+          callBubbleOut: '#005c4b',
+          callText: '#e9edef',
+          callMuted: '#a6b4bc',
+          end: '#e53935',
+          endHover: '#c62828'
+        },
+        // Caller chat surface tokens: WhatsApp colours (header teal, wallpaper beige, green outgoing
+        // bubble) with the shadcn geometry used across the product.
         caller: {
-          canvas: '#fdfcfc',
-          chrome: '#ffffff',
-          strip: '#f5f3f1',
-          surface: '#ebe8e4',
-          band: '#1c1917',
-          topbar: '#fdfcfc',
-          border: '#e7e4e0',
-          heading: '#1c1917',
-          secondary: '#777169',
-          avatar: '#ebe8e4',
-          accent: '#087f68',
-          accentHover: '#066b58',
-          callerBubble: '#1c1917',
+          canvas: '#efeae2',
+          chrome: '#f0f2f5',
+          strip: '#ffffff',
+          surface: '#e6ebe8',
+          band: '#008069',
+          topbar: '#f0f2f5',
+          border: '#e2ddd5',
+          heading: '#111b21',
+          secondary: '#667781',
+          avatar: '#d9f3ec',
+          accent: '#008069',
+          accentHover: '#006b59',
+          callerBubble: '#d9fdd3',
           assistantBubble: '#ffffff',
-          text: '#1c1917',
-          timestamp: '#777169',
-          focus: '#2b7fff',
-          dot: '#e7e4e0'
+          text: '#111b21',
+          timestamp: '#667781',
+          focus: '#00a884',
+          dot: '#ddd5ca'
         },
         call: {
-          from: '#1c1917',
-          to: '#0c0a09',
-          text: '#fafaf9',
-          muted: '#a8a29e',
-          wave: '#2b7fff',
-          ring: '#292524',
-          'ring-fill': '#1c1917',
-          panel: '#292524',
-          end: '#ef4444',
-          endHover: '#dc2626'
+          from: '#075e54',
+          to: '#0b141a',
+          text: '#e9edef',
+          muted: '#a6b4bc',
+          wave: '#25d366',
+          ring: 'rgba(255, 255, 255, 0.16)',
+          'ring-fill': 'rgba(255, 255, 255, 0.10)',
+          panel: '#111b21',
+          end: '#e53935',
+          endHover: '#c62828'
         }
       },
       borderRadius: {
@@ -111,10 +140,15 @@ export default {
         'dot-pulse': {
           '0%, 80%, 100%': { opacity: '0.25' },
           '40%': { opacity: '1' }
+        },
+        'wa-pulse': {
+          '0%, 100%': { opacity: '1' },
+          '50%': { opacity: '0.3' }
         }
       },
       animation: {
-        'dot-pulse': 'dot-pulse 1.2s infinite'
+        'dot-pulse': 'dot-pulse 1.2s infinite',
+        'wa-pulse': 'wa-pulse 1.1s ease-in-out infinite'
       }
     }
   },

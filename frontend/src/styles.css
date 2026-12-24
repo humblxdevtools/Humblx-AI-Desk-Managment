@@ -87,7 +87,7 @@
 
 .caller-bubble-caller {
   background-color: theme('colors.caller.callerBubble');
-  color: #fafaf9;
+  color: theme('colors.caller.text');
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -414,24 +414,29 @@
   .caller-chrome {
     @apply flex shrink-0 items-center gap-3 border-b px-5;
     height: 84px;
-    background-color: theme('colors.caller.chrome');
-    border-color: theme('colors.caller.border');
+    background-color: theme('colors.wa.header');
+    border-color: theme('colors.wa.headerDark');
+    color: #ffffff;
   }
 
   .caller-avatar {
-    @apply flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-caller-avatar text-caller-accent;
+    @apply flex h-10 w-10 shrink-0 items-center justify-center rounded-full;
+    background-color: rgb(255 255 255 / 18%);
+    color: #ffffff;
   }
 
   .caller-title {
-    @apply m-0 whitespace-nowrap text-[18px] font-semibold leading-tight tracking-[-0.018em] text-caller-heading;
+    @apply m-0 whitespace-nowrap text-[18px] font-semibold leading-tight tracking-[-0.018em] text-white;
   }
 
   .caller-subtitle {
-    @apply m-0 mt-1 flex items-center gap-1.5 text-[12.5px] leading-tight text-caller-secondary;
+    @apply m-0 mt-1 flex items-center gap-1.5 text-[12.5px] leading-tight;
+    color: rgb(255 255 255 / 82%);
   }
 
   .caller-site {
-    @apply m-0 mt-1 font-mono text-[11px] leading-tight text-caller-timestamp;
+    @apply m-0 mt-1 font-mono text-[11px] leading-tight;
+    color: rgb(255 255 255 / 68%);
   }
 
   .caller-tools {
@@ -443,7 +448,7 @@
   }
 
   .caller-lang {
-    @apply h-9 w-[112px] cursor-pointer appearance-none truncate border-0 bg-transparent pl-1 pr-5 text-[13px] font-medium text-caller-heading;
+    @apply h-9 w-[112px] cursor-pointer appearance-none truncate border-0 bg-transparent pl-1 pr-5 text-[13px] font-medium text-white;
     text-overflow: ellipsis;
   }
 
@@ -452,11 +457,11 @@
   }
 
   .caller-lang-chevron {
-    @apply pointer-events-none absolute right-1 text-caller-heading;
+    @apply pointer-events-none absolute right-1 text-white;
   }
 
   .caller-sound {
-    @apply inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-caller-heading transition-colors hover:bg-black/5;
+    @apply inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-white transition-colors hover:bg-white/10;
   }
 
   .caller-strip {
@@ -491,25 +496,26 @@
   }
 
   .bubble {
-    @apply max-w-[86%] rounded-xl px-3.5 py-2.5 text-body;
-    box-shadow: 0 1px 2px rgb(28 25 23 / 6%), 0 0 0 1px rgb(28 25 23 / 4%);
+    @apply relative max-w-[86%] rounded-xl px-3.5 py-2 text-body;
+    box-shadow: 0 1px 1px rgb(11 20 26 / 12%);
   }
 
   .bubble-assistant {
-    @apply caller-bubble-assistant self-start;
+    @apply caller-bubble-assistant self-start rounded-tl-[2px];
   }
 
   .bubble-caller {
-    @apply caller-bubble-caller self-end;
-    box-shadow: none;
+    @apply caller-bubble-caller self-end rounded-tr-[2px];
+    box-shadow: 0 1px 1px rgb(11 20 26 / 10%);
   }
 
   .bubble-tag {
-    @apply mb-1 block font-mono text-[10px] uppercase tracking-[0.04em] leading-none text-caller-secondary;
+    @apply mb-1 block font-mono text-[10px] uppercase tracking-[0.04em] leading-none;
+    color: theme('colors.caller.secondary');
   }
 
   .bubble-caller .bubble-tag {
-    color: #a8a29e;
+    color: theme('colors.caller.secondary');
   }
 
   .bubble-text {
@@ -517,15 +523,16 @@
   }
 
   .bubble-assistant .bubble-text {
-    font-weight: 500;
+    font-weight: 400;
   }
 
   .bubble-time {
-    @apply mt-1.5 block text-right font-mono text-[10px] leading-none text-caller-timestamp;
+    @apply mt-1 block text-right font-mono text-[10px] leading-none;
+    color: theme('colors.caller.timestamp');
   }
 
   .bubble-caller .bubble-time {
-    color: #a8a29e;
+    color: theme('colors.caller.timestamp');
   }
 
   .chat {
@@ -580,12 +587,12 @@
     @apply h-9 rounded-md bg-primary px-3.5 text-[13px] font-medium text-primary-foreground shadow-xs hover:bg-primary/90;
   }
 
-  /* Saved receipt card: warm neutral surface, check heading, icon rows, divider and a view link. */
+  /* Saved receipt card: white WhatsApp surface, green accent heading, icon rows, divider and a view link. */
   .receipt-card {
     @apply flex w-fit max-w-[330px] flex-col gap-2.5 self-start rounded-xl px-4 py-3.5;
-    background-color: #f5f3f1;
-    border: 1px solid #e7e4e0;
-    box-shadow: 0 1px 2px rgb(28 25 23 / 5%);
+    background-color: #ffffff;
+    border: 1px solid theme('colors.caller.border');
+    box-shadow: 0 1px 1px rgb(11 20 26 / 10%);
   }
 
   .receipt-title {
@@ -614,7 +621,7 @@
 
   .receipt-divider {
     @apply my-0.5 block h-px w-full;
-    background-color: #e7e4e0;
+    background-color: theme('colors.wa.divider');
   }
 
   .receipt-link {
@@ -637,19 +644,19 @@
   }
 
   .composer-input {
-    @apply h-11 w-full rounded-[10px] border bg-white px-4 text-[14.5px] text-caller-text shadow-xs;
-    border-color: #d7d2cc;
+    @apply h-11 w-full rounded-full border bg-white px-4 text-[14.5px] text-caller-text shadow-xs;
+    border-color: #d5d9dd;
   }
 
   .composer-input::placeholder {
-    color: #a59f97;
+    color: #7b8a93;
   }
 
   .composer-input:focus,
   .composer-input:focus-visible {
     @apply outline-none ring-0 ring-offset-0;
-    border-color: #2b7fff;
-    box-shadow: 0 0 0 3px rgb(43 127 255 / 16%);
+    border-color: #00a884;
+    box-shadow: 0 0 0 3px rgb(0 168 132 / 18%);
   }
 
   .composer-icon {
@@ -709,8 +716,8 @@
   }
 
   .composer-send:disabled {
-    background-color: #ebe8e4;
-    color: #a59f97;
+    background-color: #e9edef;
+    color: #a5b1b8;
   }
 
   .composer-mic {
@@ -730,12 +737,12 @@
     @apply flex w-full items-center gap-3 rounded-xl px-4 py-3;
     order: -1;
     flex: 0 0 100%;
-    background-color: #f5f3f1;
-    border: 1px solid #e7e4e0;
+    background-color: #ffffff;
+    border: 1px solid theme('colors.caller.border');
   }
 
   .record-mic {
-    @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#2b7fff] text-white;
+    @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#00a884] text-white;
   }
 
   .record-body {
@@ -756,11 +763,11 @@
   }
 
   .record-wave > span {
-    @apply block w-[3px] rounded-full bg-[#2b7fff];
+    @apply block w-[3px] rounded-full bg-[#00a884];
   }
 
   .record-stop {
-    @apply inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border-0 bg-[#2b7fff] px-3 text-[12px] font-semibold text-white;
+    @apply inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border-0 bg-[#00a884] px-3 text-[12px] font-semibold text-white;
   }
 
   .record-close {
@@ -768,15 +775,15 @@
   }
 
   .record-play {
-    @apply flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-[#2b7fff] text-white;
+    @apply flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-[#00a884] text-white;
   }
 
   .record-progress {
-    @apply h-1 w-full overflow-hidden rounded-full bg-[#dbe7ff];
+    @apply h-1 w-full overflow-hidden rounded-full bg-[#d7f2ea];
   }
 
   .record-progress > span {
-    @apply block h-full rounded-full bg-[#2b7fff];
+    @apply block h-full rounded-full bg-[#00a884];
   }
 
   .record-meta {
@@ -784,7 +791,7 @@
   }
 
   .record-icon {
-    @apply inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-[#2b7fff] hover:bg-black/5;
+    @apply inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-[#008069] hover:bg-black/5;
   }
 
   .record-icon-danger {
@@ -875,104 +882,305 @@
     }
   }
 
-  /* ---- full-screen voice call (reference: 06-caller voice-call-active) -------------------- */
+  /* ---- voice call: WhatsApp call screen with shadcn controls --------------------------------
+   * Full-screen dark WhatsApp call layout: avatar and status at the top, the live two-sided
+   * conversation as WhatsApp bubbles in the middle, round controls and the red hang-up button at
+   * the bottom. Ending the call sends the caller's words to the desk and shows the outcome here.
+   */
   .call-screen {
-    @apply fixed inset-0 z-50 flex flex-col items-center overflow-y-auto px-6 py-10 text-center;
-    background: linear-gradient(to bottom, theme('colors.call.from'), theme('colors.call.to'));
-    color: theme('colors.call.text');
+    @apply fixed inset-0 z-50 flex flex-col overflow-hidden;
+    background: radial-gradient(120% 70% at 50% 0%, theme('colors.wa.callFrom') 0%, theme('colors.wa.callMid') 46%, theme('colors.wa.callTo') 100%);
+    color: theme('colors.wa.callText');
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
   }
 
-  .call-eyebrow {
-    @apply m-0 text-caption font-semibold uppercase tracking-[0.16em];
-    color: theme('colors.call.muted');
+  .wa-call-head {
+    @apply flex shrink-0 items-center justify-between px-4 pt-3;
+    min-height: 44px;
   }
 
-  .call-avatar {
-    @apply my-6 flex h-[116px] w-[116px] items-center justify-center rounded-full border;
-    border-color: theme('colors.call.ring');
-    background-color: theme('colors.call.ring-fill');
-    color: theme('colors.call.text');
+  .wa-call-head-title {
+    @apply text-[12px] font-semibold uppercase tracking-[0.16em];
+    color: rgb(255 255 255 / 70%);
   }
 
-  .call-title {
-    @apply m-0 text-[34px] font-bold;
+  .wa-call-peer {
+    @apply flex shrink-0 flex-col items-center gap-2 px-6 pb-4 pt-2 text-center;
   }
 
-  .call-lede {
-    @apply m-0 mt-2 text-body;
-    color: theme('colors.call.muted');
+  .wa-call-avatar {
+    @apply flex h-[88px] w-[88px] items-center justify-center rounded-full;
+    background-color: rgb(255 255 255 / 16%);
+    color: #ffffff;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 12%), 0 12px 32px rgb(0 0 0 / 28%);
   }
 
-  .call-state {
-    @apply m-0 mt-6 text-h3 font-semibold;
+  .wa-call-name {
+    @apply m-0 text-[22px] font-semibold tracking-[-0.01em] text-white;
   }
 
-  .call-meter {
-    @apply mt-2 flex items-center justify-center gap-3 text-body;
+  .wa-call-status {
+    @apply m-0 flex items-center gap-1.5 text-[13px] tabular-nums;
+    color: rgb(255 255 255 / 78%);
   }
 
-  .call-wave {
-    @apply flex items-end gap-[3px];
-    height: 22px;
+  .wa-call-dot {
+    @apply inline-block h-1.5 w-1.5 rounded-full;
+    background-color: theme('colors.wa.green');
   }
 
-  .call-wave > span {
-    @apply block w-[3px] rounded-full;
-    background-color: theme('colors.call.wave');
+  .wa-call-stage {
+    @apply mx-auto flex w-full max-w-[560px] flex-1 flex-col overflow-y-auto px-4 pb-3;
+    min-height: 0;
+    scrollbar-width: thin;
   }
 
-  .call-transcript {
-    @apply mt-6 w-full max-w-[540px] rounded-xl border px-6 py-5 text-[17px];
-    border-color: theme('colors.call.ring');
-    background-color: theme('colors.call.panel');
+  .wa-call-thread {
+    @apply flex flex-1 flex-col gap-1.5;
   }
 
-  .call-controls {
-    @apply mt-5 flex flex-wrap items-center justify-center gap-3;
+  .wa-call-bubble {
+    @apply relative max-w-[82%] px-3 py-1.5 text-[14.5px] leading-snug;
+    border-radius: 10px;
+    box-shadow: 0 1px 1px rgb(0 0 0 / 24%);
   }
 
-  .call-pill {
-    @apply inline-flex h-[46px] cursor-pointer items-center gap-2 rounded-full border px-5 text-body font-medium transition-colors;
-    border-color: theme('colors.call.ring');
-    color: theme('colors.call.text');
+  .wa-call-bubble-in {
+    @apply self-start rounded-tl-[2px];
+    background-color: theme('colors.wa.callBubbleIn');
+    color: theme('colors.wa.callText');
   }
 
-  .call-pill:hover {
-    background-color: theme('colors.call.ring-fill');
+  .wa-call-bubble-out {
+    @apply self-end rounded-tr-[2px];
+    background-color: theme('colors.wa.callBubbleOut');
+    color: #ffffff;
   }
 
-  .call-pill-icon {
-    @apply w-[46px] justify-center px-0;
+  .wa-call-bubble.is-live {
+    opacity: 0.85;
+  }
+
+  .wa-call-bubble-text {
+    @apply block whitespace-pre-wrap break-words;
+  }
+
+  .wa-call-bubble-meta {
+    @apply mt-0.5 flex items-center justify-end gap-1 text-[10.5px] leading-none;
+    color: theme('colors.wa.callMuted');
+  }
+
+  .wa-call-ticks {
+    color: theme('colors.wa.tick');
+  }
+
+  .wa-call-notice {
+    @apply m-0 self-center rounded-full px-3 py-1 text-center text-[11.5px];
+    background-color: rgb(255 255 255 / 8%);
+    color: theme('colors.wa.callMuted');
+  }
+
+  .wa-call-error {
+    @apply self-center rounded-md px-3 py-1.5 text-center text-[12.5px] text-[#ffd7d7];
+    background-color: rgb(229 57 53 / 20%);
+  }
+
+  .wa-call-composer-wrap {
+    @apply mx-auto w-full max-w-[560px] shrink-0 px-4 pb-2;
+  }
+
+  .wa-call-composer {
+    @apply flex items-center gap-2 rounded-full p-1.5;
+    background-color: theme('colors.wa.callBubbleIn');
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 8%);
+  }
+
+  .wa-call-input {
+    @apply h-10 min-w-0 flex-1 rounded-full border-0 bg-transparent px-3 text-[14px] text-white shadow-none;
+  }
+
+  .wa-call-input::placeholder {
+    color: theme('colors.wa.callMuted');
+  }
+
+  .wa-call-input:focus-visible {
+    @apply ring-0 ring-offset-0;
+    box-shadow: none;
+  }
+
+  .wa-call-controls {
+    @apply flex shrink-0 flex-col items-center gap-4 px-6 pb-5 pt-2;
+  }
+
+  .wa-call-actions {
+    @apply flex items-center justify-center gap-9;
+  }
+
+  .wa-call-action {
+    @apply flex flex-col items-center gap-1.5 text-[11px];
+    color: rgb(255 255 255 / 74%);
+  }
+
+  .wa-call-hangup {
+    @apply flex flex-col items-center gap-1.5;
+  }
+
+  .wa-call-hangup-label {
+    @apply text-[11px] font-medium;
+    color: rgb(255 255 255 / 74%);
   }
 
   .call-end {
-    @apply mt-9 inline-flex h-[92px] w-[92px] cursor-pointer flex-col items-center justify-center gap-1 rounded-full border-0 text-caption font-semibold text-white transition-colors;
-    background-color: theme('colors.call.end');
+    @apply shrink-0 cursor-pointer rounded-full border-0 p-0 text-white transition-colors;
+    background-color: theme('colors.wa.end');
   }
 
   .call-end:hover {
-    background-color: theme('colors.call.endHover');
+    background-color: theme('colors.wa.endHover');
+    color: #ffffff;
   }
 
-  .call-detail {
-    @apply mt-auto pt-6 text-caption;
-    color: theme('colors.call.muted');
+  .call-end:active {
+    transform: scale(0.95);
   }
 
-  .call-summary {
-    @apply mt-5 w-full max-w-[540px] rounded-xl border p-5 text-left text-body;
-    border-color: theme('colors.call.ring');
-    background-color: theme('colors.call.panel');
+  .wa-call-details {
+    @apply mx-auto w-full max-w-[560px] shrink-0 px-4 pb-3 text-[11px];
+    color: rgb(255 255 255 / 52%);
   }
 
-  .call-answer {
-    @apply mt-4 flex w-full max-w-[540px] items-center gap-2;
+  .wa-call-details > summary {
+    @apply cursor-pointer list-none;
   }
 
-  .call-answer input {
-    @apply h-11 flex-1 rounded-full border bg-transparent px-4 text-body;
-    border-color: theme('colors.call.ring');
-    color: theme('colors.call.text');
+  .wa-call-details > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .wa-call-details > summary::before {
+    content: '\25B8  ';
+  }
+
+  .wa-call-details[open] > summary::before {
+    content: '\25BE  ';
+  }
+
+  .wa-call-details > p {
+    @apply m-0 mt-1.5 rounded-lg p-2.5 text-[12px];
+    background-color: rgb(0 0 0 / 25%);
+    color: rgb(255 255 255 / 72%);
+  }
+
+  .wa-call-ended {
+    @apply my-auto flex w-full max-w-[420px] flex-col gap-3 self-center rounded-2xl p-5 text-left;
+    background-color: theme('colors.wa.callBubbleIn');
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 8%), 0 18px 40px rgb(0 0 0 / 35%);
+  }
+
+  .wa-call-ended-head {
+    @apply flex items-center gap-3;
+  }
+
+  .wa-call-ended-icon {
+    @apply flex h-10 w-10 shrink-0 items-center justify-center rounded-full;
+    background-color: rgb(229 57 53 / 18%);
+    color: #ff8a80;
+  }
+
+  .wa-call-ended-title {
+    @apply m-0 text-[16px] font-semibold text-white;
+  }
+
+  .wa-call-ended-sub {
+    @apply m-0 mt-0.5 text-[12px];
+    color: theme('colors.wa.callMuted');
+  }
+
+  .wa-call-ended-meta {
+    @apply m-0 text-[12px];
+    color: theme('colors.wa.callMuted');
+  }
+
+  .wa-call-archive {
+    @apply flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-[11.5px];
+    background-color: rgb(255 255 255 / 6%);
+    color: theme('colors.wa.callMuted');
+  }
+
+  .wa-call-ended-transcript {
+    @apply text-[12px];
+    color: theme('colors.wa.callMuted');
+  }
+
+  .wa-call-ended-transcript > summary {
+    @apply cursor-pointer list-none font-medium text-white/80;
+  }
+
+  .wa-call-ended-transcript > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .wa-call-ended-transcript > summary::before {
+    content: '\25B8  ';
+  }
+
+  .wa-call-ended-transcript[open] > summary::before {
+    content: '\25BE  ';
+  }
+
+  .wa-call-ended-transcript ul {
+    @apply m-0 mt-1.5 flex list-none flex-col gap-1 p-0;
+  }
+
+  .wa-call-ended-transcript strong {
+    color: theme('colors.wa.callText');
+  }
+
+  .wa-call-outcome {
+    @apply m-0 rounded-lg px-3.5 py-3 text-[13px];
+    background-color: rgb(255 255 255 / 6%);
+    color: theme('colors.wa.callText');
+  }
+
+  .wa-call-outcome.is-busy {
+    @apply flex items-center gap-2;
+    color: theme('colors.wa.callMuted');
+  }
+
+  .wa-call-outcome.is-saved {
+    @apply flex items-start gap-2.5;
+    background-color: rgb(0 168 132 / 18%);
+    color: #d9fdd3;
+  }
+
+  .wa-call-outcome.is-warn {
+    color: #ffd7d7;
+    background-color: rgb(229 57 53 / 16%);
+  }
+
+  .wa-call-outcome strong {
+    @apply block text-[13.5px] font-semibold;
+  }
+
+  .wa-call-outcome p {
+    @apply m-0 mt-0.5 text-[12px];
+    color: rgb(255 255 255 / 70%);
+  }
+
+  @media (max-width: 640px) {
+    .wa-call-avatar {
+      height: 72px;
+      width: 72px;
+    }
+
+    .wa-call-name {
+      font-size: 19px;
+    }
+
+    .wa-call-actions {
+      gap: 2.25rem;
+    }
   }
 
   /* ---- staff shell -----------------------------------------------------------------------
@@ -2910,8 +3118,8 @@
   padding: 16px 18px;
   border-radius: 12px;
   background: #ffffff;
-  border: 1px solid #e7e4e0;
-  box-shadow: 0 1px 2px rgb(28 25 23 / 6%);
+  border: 1px solid #e2ddd5;
+  box-shadow: 0 1px 1px rgb(11 20 26 / 10%);
 }
 
 .call-ended-head {
@@ -2928,8 +3136,8 @@
   height: 32px;
   flex: 0 0 auto;
   border-radius: 999px;
-  background: #ebe8e4;
-  color: #1c1917;
+  background: #d9fdd3;
+  color: #008069;
 }
 
 .call-ended-title {
@@ -2937,19 +3145,19 @@
   font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.012em;
-  color: #1c1917;
+  color: #111b21;
 }
 
 .call-ended-reason {
   margin: 2px 0 0;
   font-size: 12px;
-  color: #777169;
+  color: #667781;
 }
 
 .call-ended-range {
   margin: 0;
   font-size: 11px;
-  color: #777169;
+  color: #667781;
 }
 
 .call-ended-recording {
@@ -2967,7 +3175,7 @@
   height: 38px;
   flex: 0 0 auto;
   border-radius: 999px;
-  background: #087f68;
+  background: #008069;
   color: #ffffff;
 }
 
@@ -2982,14 +3190,14 @@
 .call-ended-recording-body strong {
   font-size: 13px;
   font-weight: 600;
-  color: #1c1917;
+  color: #111b21;
 }
 
 .call-ended-bar {
   display: block;
   height: 4px;
   border-radius: 999px;
-  background: #e7e4e0;
+  background: #e9edef;
 }
 
 .call-ended-bar > span {
@@ -2997,18 +3205,18 @@
   width: 8%;
   height: 100%;
   border-radius: 999px;
-  background: #087f68;
+  background: #00a884;
 }
 
 .call-ended-clock {
   font-size: 11px;
-  color: #777169;
+  color: #667781;
 }
 
 .call-ended-note {
   margin: 4px 0 0;
   font-size: 11px;
-  color: #777169;
+  color: #667781;
 }
 
 .call-ended-transcript {
@@ -3018,20 +3226,20 @@
   padding: 0;
   font-size: 12px;
   font-weight: 600;
-  color: #1c1917;
+  color: #111b21;
   cursor: pointer;
 }
 
 .call-ended-transcript-body {
   margin: 0;
   font-size: 12px;
-  color: #777169;
+  color: #667781;
 }
 
 .call-ended-time {
   align-self: flex-end;
   font-size: 10px;
-  color: #777169;
+  color: #667781;
 }
 
 .composer-status-center {
