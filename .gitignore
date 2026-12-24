@@ -29,3 +29,6 @@ test-results/
 /docs/DECISION-HISTORY.md
 /docs/PROVENANCE.md
 /docs/SESSION-REFERENCE.md
+
+.vercel
+.env*
