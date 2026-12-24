@@ -412,11 +412,12 @@
   }
 
   .caller-chrome {
-    @apply flex shrink-0 items-center gap-3 border-b px-5;
+    @apply relative z-[1] flex shrink-0 items-center gap-3 border-b px-5;
     height: 84px;
     background-color: theme('colors.wa.header');
     border-color: theme('colors.wa.headerDark');
     color: #ffffff;
+    box-shadow: 0 3px 10px rgb(11 20 26 / 28%), 0 1px 2px rgb(11 20 26 / 18%);
   }
 
   .caller-avatar {
@@ -429,14 +430,11 @@
     @apply m-0 whitespace-nowrap text-[18px] font-semibold leading-tight tracking-[-0.018em] text-white;
   }
 
+  /* The scanned location is the caller's primary fact in this header, so it reads as a white chip
+   * under the desk name instead of muted secondary text. */
   .caller-subtitle {
-    @apply m-0 mt-1 flex items-center gap-1.5 text-[12.5px] leading-tight;
-    color: rgb(255 255 255 / 82%);
-  }
-
-  .caller-site {
-    @apply m-0 mt-1 font-mono text-[11px] leading-tight;
-    color: rgb(255 255 255 / 68%);
+    @apply m-0 mt-1 inline-flex max-w-full items-center gap-1.5 rounded-full px-2 py-0.5 text-[12.5px] font-semibold leading-tight text-white;
+    background-color: rgb(255 255 255 / 18%);
   }
 
   .caller-tools {
@@ -842,11 +840,6 @@
 
     .caller-subtitle {
       font-size: 12px;
-      margin-top: 2px;
-    }
-
-    .caller-site {
-      font-size: 10px;
       margin-top: 2px;
     }
 

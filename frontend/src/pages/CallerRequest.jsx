@@ -438,10 +438,9 @@ export default function CallerRequest() {
             <div className="min-w-0 flex-1">
               <h1 className="caller-title">{copy.t('Hospital desk')}</h1>
               <p className="caller-subtitle">
-                <MapPin size={12} />
+                <MapPin size={13} />
                 <span className="truncate">{locationLabel || 'Hospital request'}</span>
               </p>
-              <p className="caller-site">{SITE_NAME}</p>
             </div>
 
             <div className="caller-tools">

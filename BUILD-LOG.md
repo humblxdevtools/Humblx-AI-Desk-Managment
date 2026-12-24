@@ -1394,3 +1394,16 @@ panel said "14 unread" while the Unread tab was empty.
   so new services such as ENG_WATER_SUPPLY did not exist in production and the model path fell back to the
   catalog rules for them. hosted.go now runs the idempotent fixture seed on every hosted start, so each
   deploy brings an existing database up to the current catalog, items, teams and routes.
+
+## Caller header polish: separation shadow, location chip, no site-name line
+
+- `header.caller-chrome` now casts a shadow (`0 3px 10px rgb(11 20 26 / 28%)`, `0 1px 2px`) and sits one
+  z-layer above the canvas, so the teal WhatsApp header reads as a distinct bar over the chat wallpaper.
+- `p.caller-subtitle` (the scanned location) is the caller's primary fact in the header: it is now a white
+  chip (white text, semibold, 18% white pill) with a 13px pin icon instead of muted 82% secondary text.
+- `p.caller-site` ("P4 Synthetic Demo Hospital") was removed from the caller header and its CSS rules
+  deleted: the caller already knows the hospital they are in. The local demo context strip above the app
+  keeps the site name for demo clarity.
+- Verified: `npm run build`; Playwright probe at 412x915 and 1280x860 reports the shadow, chip background
+  `rgba(255,255,255,0.18)`, subtitle "Room 203" and zero `.caller-site` nodes; screenshots
+  `.local/header-mobile.png`, `.local/header-desktop.png`.
